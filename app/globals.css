@@ -2776,7 +2776,6 @@ html[data-theme="light"] .risk-avatar{background:#f4ecdc;border-color:#e2d4b9}
 
 
 /* Lead ZPA command centre — motion is subtle, reduced-motion friendly, and data-driven. */
-.mobile-nav.has-lead-zpa{grid-template-columns:repeat(6,minmax(0,1fr))}
 .zpa-lead-card{display:flex;align-items:center;gap:15px;min-height:0;margin:12px 0;padding:18px 20px;border-color:#463c2b;background:linear-gradient(110deg,#19150f,#0e1010 72%);animation:lead-zpa-rise .45s ease both}
 .zpa-lead-avatar,.lead-zpa-icon{width:42px;height:42px;flex:none;border-radius:13px;display:grid;place-items:center;background:#282116;color:var(--gold)}
 .zpa-lead-copy{min-width:0;flex:1}
