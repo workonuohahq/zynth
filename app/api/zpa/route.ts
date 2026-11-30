@@ -5,9 +5,13 @@ export async function GET(){
   const supabase=await createSupabaseServerClient();
   const {data:{user}}=await supabase.auth.getUser();
   if(!user)return NextResponse.json({error:"Authentication required."},{status:401});
-  const {data,error}=await supabase.rpc("zynth_zpa_dashboard",{p_user_id:user.id});
+
+  const [{data,error},{data:leadData}] = await Promise.all([
+    supabase.rpc("zynth_zpa_dashboard",{p_user_id:user.id}),
+    supabase.rpc("zynth_zpa_lead_summary",{p_user_id:user.id})
+  ]);
   if(error)return NextResponse.json({error:error.message},{status:403});
-  return NextResponse.json(data);
+  return NextResponse.json({...data,lead:leadData||null});
 }
 
 export async function POST(req:Request){
