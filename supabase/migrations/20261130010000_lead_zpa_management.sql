@@ -83,6 +83,15 @@ begin
     return null;
   end if;
 
+  if not exists (
+    select 1 from public.users u where u.id=p_zpa_id and u.account_status='active'
+  ) then
+    update public.zynth_zpa_lead_assignments
+    set status='ended', ended_at=now(), reason='ZPA account is not active', updated_at=now()
+    where zpa_id=p_zpa_id and status in ('active','unassigned');
+    return null;
+  end if;
+
   if exists (
     select 1 from public.zynth_user_roles ur
     join public.zynth_roles r on r.id=ur.role_id
@@ -337,6 +346,14 @@ begin
       and r.is_active and (ur.expires_at is null or ur.expires_at>now())
   ) then
     raise exception 'LEAD_ZPA_REQUIRES_ZPA_ROLE';
+  end if;
+  if v_role_key='lead_zpa' and exists (
+    select 1 from public.zynth_user_roles ur
+    join public.zynth_roles r on r.id=ur.role_id
+    where ur.user_id=new.user_id and r.key='admin' and ur.is_active
+      and r.is_active and (ur.expires_at is null or ur.expires_at>now())
+  ) then
+    raise exception 'ADMIN_CANNOT_BE_LEAD_ZPA';
   end if;
   return new;
 end;
