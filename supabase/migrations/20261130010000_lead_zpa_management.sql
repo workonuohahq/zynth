@@ -71,6 +71,18 @@ declare
 begin
   perform pg_advisory_xact_lock(74120511, 1);
 
+  if exists (
+    select 1 from public.zynth_user_roles ur
+    join public.zynth_roles r on r.id=ur.role_id
+    where ur.user_id=p_zpa_id and r.key='lead_zpa' and ur.is_active
+      and r.is_active and (ur.expires_at is null or ur.expires_at>now())
+  ) then
+    update public.zynth_zpa_lead_assignments
+    set status='ended', ended_at=now(), reason='Promoted to Lead ZPA', updated_at=now()
+    where zpa_id=p_zpa_id and status in ('active','unassigned');
+    return null;
+  end if;
+
   if not exists (
     select 1 from public.zynth_user_roles ur
     join public.zynth_roles r on r.id=ur.role_id
@@ -88,18 +100,6 @@ begin
   ) then
     update public.zynth_zpa_lead_assignments
     set status='ended', ended_at=now(), reason='ZPA account is not active', updated_at=now()
-    where zpa_id=p_zpa_id and status in ('active','unassigned');
-    return null;
-  end if;
-
-  if exists (
-    select 1 from public.zynth_user_roles ur
-    join public.zynth_roles r on r.id=ur.role_id
-    where ur.user_id=p_zpa_id and r.key='lead_zpa' and ur.is_active
-      and r.is_active and (ur.expires_at is null or ur.expires_at>now())
-  ) then
-    update public.zynth_zpa_lead_assignments
-    set status='ended', ended_at=now(), reason='Promoted to Lead ZPA', updated_at=now()
     where zpa_id=p_zpa_id and status in ('active','unassigned');
     return null;
   end if;
