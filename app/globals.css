@@ -2847,3 +2847,26 @@ html[data-theme="light"] .risk-avatar{background:#f4ecdc;border-color:#e2d4b9}
 @media(max-width:1000px){.lead-zpa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lead-zpa-layout{grid-template-columns:1fr}}
 @media(max-width:700px){.zpa-lead-card{align-items:flex-start;padding:15px}.zpa-lead-avatar{width:36px;height:36px}.zpa-lead-copy h2{font-size:16px}.lead-zpa-panel{padding:17px}.lead-zpa-panel-head{flex-direction:column}.lead-zpa-search-wrap{max-width:none}.lead-zpa-table-row{grid-template-columns:minmax(120px,1.2fr) minmax(60px,.7fr) minmax(75px,.8fr);gap:8px}.lead-zpa-table-row>*:nth-child(4){display:none}.lead-zpa-table-row.head>*:nth-child(4){display:none}.lead-zpa-form-row{grid-template-columns:1fr}.lead-zpa-action{width:100%}.lead-zpa-roster-card{grid-template-columns:1fr}.lead-zpa-roster-card>.lead-zpa-action{width:100%}}
 @media(prefers-reduced-motion:reduce){.zpa-lead-card,.lead-zpa-stat,.lead-zpa-skeleton{animation:none!important}.lead-zpa-progress span,.lead-zpa-roster-card,.lead-zpa-action{transition:none!important}}
+
+
+/* Lead ZPA interaction motion: staggered team arrival, live status pulse, and responsive feedback. */
+.lead-zpa-page{animation:lead-zpa-rise .38s ease both}
+.lead-zpa-roster-card{animation:lead-zpa-rise .38s ease both}
+.lead-zpa-table-row:not(.head){animation:lead-zpa-rise .3s ease both}
+.lead-zpa-table-row:not(.head):nth-child(2){animation-delay:.025s}
+.lead-zpa-table-row:not(.head):nth-child(3){animation-delay:.05s}
+.lead-zpa-table-row:not(.head):nth-child(4){animation-delay:.075s}
+.lead-zpa-table-row:not(.head):nth-child(5){animation-delay:.1s}
+.lead-zpa-table-row:not(.head):nth-child(6){animation-delay:.125s}
+.lead-zpa-table-row:not(.head):nth-child(7){animation-delay:.15s}
+.lead-zpa-table-row:not(.head):nth-child(8){animation-delay:.175s}
+.lead-zpa-table-row:not(.head):nth-child(9){animation-delay:.2s}
+.lead-zpa-table-row:not(.head):nth-child(10){animation-delay:.225s}
+.lead-zpa-status:not(.inactive) i{animation:lead-zpa-pulse 2.2s ease-in-out infinite}
+.lead-zpa-message{animation:lead-zpa-rise .28s ease both}
+.lead-zpa-action:active{transform:scale(.985)}
+@keyframes lead-zpa-pulse{0%,100%{box-shadow:0 0 0 0 #d6b36a00}50%{box-shadow:0 0 0 4px #d6b36a22}}
+@media(prefers-reduced-motion:reduce){
+ .lead-zpa-page,.lead-zpa-roster-card,.lead-zpa-table-row:not(.head),.lead-zpa-message{animation:none!important}
+ .lead-zpa-status:not(.inactive) i{animation:none!important}
+}
