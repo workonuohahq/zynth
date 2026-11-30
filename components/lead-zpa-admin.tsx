@@ -34,7 +34,7 @@ export default function LeadZpaAdmin({refreshKey=0}:{refreshKey?:number}){
    const r=await fetch("/api/admin/lead-zpa",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,...payload})});
    const j=await r.json();
    if(!r.ok)throw new Error(j.error||"The Lead ZPA action could not be completed.");
-   setMessage(action==="appoint"?"Lead ZPA appointed. Existing ZPA identity and investor attribution were preserved.":action==="revoke"?"Lead ZPA role removed. Their assigned team has been redistributed.":"ZPA assignment updated and audited.");
+   setMessage(action==="appoint"?"Lead ZPA appointed. Existing ZPA identity and investor attribution were preserved.":action==="revoke"?"Lead ZPA role removed. Their ordinary ZPA role and personal referral identity remain active; their assigned team has been redistributed.":"ZPA assignment updated and audited.");
    await load();
   }catch(e){setMessage(e instanceof Error?e.message:"Action failed.");}
   finally{setBusy("");}
@@ -48,7 +48,7 @@ export default function LeadZpaAdmin({refreshKey=0}:{refreshKey?:number}){
  const eligible=ordinaryZpas.filter((z:any)=>z.account_status==="active");
  return <section className="admin-card lead-zpa-panel">
   <div className="lead-zpa-panel-head">
-   <div><span className="muted">TEAM LEADERSHIP</span><h2>Lead ZPA command centre</h2><p>Promote existing ZPAs, monitor team allocation and manually reassign only when necessary. Lead ZPAs receive no recruitment link or code.</p></div>
+   <div><span className="muted">TEAM LEADERSHIP</span><h2>Lead ZPA command centre</h2><p>Promote existing ZPAs, monitor team allocation and manually reassign only when necessary. A Lead ZPA keeps their personal ZPA referral link, code and earnings; there is no separate team-leader recruitment code.</p></div>
    <span className="lead-zpa-icon"><UsersRound size={18}/></span>
   </div>
   <div className="lead-zpa-kpis">
@@ -72,7 +72,7 @@ export default function LeadZpaAdmin({refreshKey=0}:{refreshKey?:number}){
     <div className="lead-zpa-roster">
      {leads.map((l:any)=><div className="lead-zpa-roster-card" key={l.id}>
       <div>
-       <div className="lead-zpa-person"><span className="avatar"><UsersRound size={14}/></span><span><b>{l.name||"Lead ZPA"}</b><small>{l.code||"Lead identity pending"} · {l.account_status}</small></span></div>
+       <div className="lead-zpa-person"><span className="avatar"><UsersRound size={14}/></span><span><b>{l.name||"Lead ZPA"}</b><small>Personal ZPA ID: {l.code||"Pending"} · Lead ZPA · {l.account_status}</small></span></div>
        <div className="lead-zpa-roster-metrics"><span>Team members<b>{l.team_size||0}</b></span><span>Qualified this month<b>{l.qualified_count||0}</b></span><span>Qualified capital<b>{money(l.qualified_capital)}</b></span><span>Appointed<b>{date(l.appointed_at)}</b></span></div>
       </div>
       <button className="lead-zpa-action danger" disabled={!!busy} onClick={()=>{if(window.confirm("Remove this Lead ZPA role? Their team will be reassigned automatically. Their ordinary ZPA identity and earnings will remain intact."))mutate("revoke",{user_id:l.id})}}><UserMinus size={13}/> Remove Lead</button>
@@ -81,7 +81,7 @@ export default function LeadZpaAdmin({refreshKey=0}:{refreshKey?:number}){
     </div>
    </div>
   </div>
-  <div className="lead-zpa-panel-head" style={{marginTop:22}}><div><span className="muted">TEAM ALLOCATION</span><h2>ZPA assignment directory</h2><p>Every active ZPA has one Lead ZPA at a time, or remains unassigned until a leader is available.</p></div><button className="lead-zpa-action secondary" onClick={load} disabled={!!busy}><RefreshCw size={13}/> Refresh</button></div>
+  <div className="lead-zpa-panel-head" style={{marginTop:22}}><div><span className="muted">TEAM ALLOCATION</span><h2>ZPA assignment directory</h2><p>Every active non-leader ZPA has one Lead ZPA at a time, or remains unassigned until a leader is available. A Lead ZPA remains an active personal ZPA but is not placed beneath another team leader.</p></div><button className="lead-zpa-action secondary" onClick={load} disabled={!!busy}><RefreshCw size={13}/> Refresh</button></div>
   <div className="lead-zpa-table">
    <div className="lead-zpa-table-row head"><span>ZPA</span><span>Performance</span><span>Current leader</span><span>Admin override</span></div>
    {ordinaryZpas.map((z:any)=><div className="lead-zpa-table-row" key={z.id}>
