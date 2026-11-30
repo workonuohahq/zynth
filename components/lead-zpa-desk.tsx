@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {useEffect,useMemo,useState} from "react";
 import {Activity,RefreshCw,Search,ShieldCheck,Target,UsersRound,WalletCards,TrendingUp} from "lucide-react";
 
@@ -42,6 +43,15 @@ export default function LeadZpaDesk(){
    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Qualified investors <span className="lead-zpa-stat-icon"><Target size={15}/></span></div><strong>{overview.qualified_investors||0}</strong><small>Team total for this month</small></div>
    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Qualified capital <span className="lead-zpa-stat-icon"><WalletCards size={15}/></span></div><strong>{money(overview.qualified_capital)}</strong><small>Capital from qualified acquisitions</small></div>
   </section>
+  <section className="panel lead-zpa-panel">
+   <div className="lead-zpa-panel-head"><div><span className="muted">YOUR PERSONAL ZPA PERFORMANCE</span><h2>Individual acquisitions</h2><p>These are your own referral results, separate from the team totals below. They continue to count under your ordinary ZPA identity.</p></div><Target size={18}/></div>
+   <div className="lead-zpa-kpis">
+    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Qualified this month</div><strong>{data?.personal?.qualified_investors||0}</strong><small>Your personal acquisitions</small></div>
+    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">In qualification</div><strong>{data?.personal?.qualifying_investors||0}</strong><small>Your own qualifying investors</small></div>
+    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Awaiting investment</div><strong>{data?.personal?.awaiting_investment||0}</strong><small>Your attributed registrations</small></div>
+    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Qualified capital</div><strong>{money(data?.personal?.qualified_capital)}</strong><small>Your personal referral capital</small></div>
+   </div>
+  </section>
   <section className="lead-zpa-layout">
    <div className="panel lead-zpa-panel">
     <div className="lead-zpa-panel-head"><div><span className="muted">TEAM PULSE</span><h2>Acquisition pipeline</h2><p>Current status of investors acquired by your assigned team. Investor identities and personal records remain private.</p></div><Activity size={18}/></div>
@@ -51,11 +61,11 @@ export default function LeadZpaDesk(){
     <div className="notice">Only verified first-investment qualification counts toward team performance. Registrations and top-ups are not treated as new qualified investors.</div>
    </div>
    <div className="panel lead-zpa-panel">
-    <div className="lead-zpa-panel-head"><div><span className="muted">YOUR APPOINTMENT</span><h2>{data?.profile?.name||"Lead ZPA"}</h2><p>Lead ZPA ID: <b>{data?.profile?.code||"Identity unavailable"}</b></p></div><span className="lead-zpa-icon"><TrendingUp size={18}/></span></div>
+    <div className="lead-zpa-panel-head"><div><span className="muted">YOUR APPOINTMENT</span><h2>{data?.profile?.name||"Lead ZPA"}</h2><p>Personal ZPA ID: <b>{data?.profile?.code||"Identity unavailable"}</b></p></div><span className="lead-zpa-icon"><TrendingUp size={18}/></span></div>
     <div className="health-row"><span>Appointed</span><b>{date(data?.profile?.appointed_at)}</b></div>
     <div className="health-row"><span>Assignment model</span><b>Balanced random</b></div>
     <div className="health-row"><span>Team allocation</span><b>Admin-controlled</b></div>
-    <div className="notice">ZYNTH assigns new ZPAs to eligible Lead ZPAs with the smallest active teams. You cannot recruit, reject or transfer team members yourself.</div>
+    <div className="notice">Your personal ZPA referral link and earnings remain active alongside this leadership role. There is no separate team-leader recruitment code. ZYNTH assigns new ZPAs to eligible Lead ZPAs with the smallest active teams; you cannot recruit, reject or transfer team members yourself.</div><Link className="text-action" href="/dashboard/zpa">Open my personal ZPA workspace</Link>
    </div>
   </section>
   <section className="panel lead-zpa-panel">
