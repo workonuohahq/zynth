@@ -139,7 +139,20 @@ begin
      or not public.zynth_has_role(auth.uid(),'admin') then
     raise exception 'ADMIN_AUTHORIZATION_REQUIRED';
   end if;
-  if not public.zynth_has_role(p_zpa_id,'zpa') then
+  if not exists(
+    select 1 from public.users u
+    where u.id=p_zpa_id and u.account_status='active'
+      and (
+        u.role::text='zpa'
+        or exists(
+          select 1 from public.zynth_user_roles ur
+          join public.zynth_roles r on r.id=ur.role_id
+          where ur.user_id=u.id and r.key='zpa'
+            and ur.is_active and r.is_active
+            and (ur.expires_at is null or ur.expires_at>now())
+        )
+      )
+  ) then
     raise exception 'USER_IS_NOT_ZPA';
   end if;
   if p_zpa_id=p_investor_id then
@@ -148,7 +161,20 @@ begin
   if exists(select 1 from public.users where id=p_investor_id and account_status<>'active') then
     raise exception 'ACCOUNT_NOT_ELIGIBLE';
   end if;
-  if public.zynth_has_role(p_investor_id,'zpa') then
+  if exists(
+    select 1 from public.users u
+    where u.id=p_investor_id
+      and (
+        u.role::text='zpa'
+        or exists(
+          select 1 from public.zynth_user_roles ur
+          join public.zynth_roles r on r.id=ur.role_id
+          where ur.user_id=u.id and r.key='zpa'
+            and ur.is_active and r.is_active
+            and (ur.expires_at is null or ur.expires_at>now())
+        )
+      )
+  ) then
     raise exception 'ZPA_USER_CANNOT_BE_ACQUIRED';
   end if;
   if exists(select 1 from public.users where id=p_investor_id and referred_by is not null) then
@@ -163,11 +189,9 @@ begin
 
   insert into public.zynth_zpa_acquisitions(zpa_id,investor_id,attribution_source)
   values(p_zpa_id,p_investor_id,'admin') returning * into a;
-
   insert into public.audit_logs(actor_user_id,action,target_type,target_id,metadata)
   values(auth.uid(),'zpa.attribution_admin','zpa_acquisition',a.id,
     jsonb_build_object('zpa_id',p_zpa_id,'investor_id',p_investor_id));
-
   return jsonb_build_object('ok',true,'acquisition_id',a.id);
 end;
 $function$;
