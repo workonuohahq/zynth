@@ -25,15 +25,17 @@ export async function POST(req:Request){
       const qualificationDays=Number(b.qualification_period_days);
       const settlementDays=Number(b.settlement_period_days);
       const capitalRate=Number(b.capital_incentive_rate);
-      if(!Number.isFinite(qualificationDays)||!Number.isFinite(settlementDays)||!Number.isFinite(capitalRate)){
+      const minimumQualifyingInvestment=Number(b.minimum_qualifying_investment);
+      if(!Number.isFinite(qualificationDays)||!Number.isFinite(settlementDays)||!Number.isFinite(capitalRate)||!Number.isFinite(minimumQualifyingInvestment)){
         return NextResponse.json({error:"Invalid ZPA settings."},{status:400});
       }
-      ({data,error}=await supabase.rpc("zynth_admin_zpa_settings",{
+      ({data,error}=await supabase.rpc("zynth_admin_zpa_settings_v2",{
         p_admin_id:user.id,
         p_enabled:Boolean(b.enabled),
         p_qualification_days:qualificationDays,
         p_settlement_days:settlementDays,
-        p_capital_rate:capitalRate
+        p_capital_rate:capitalRate,
+        p_minimum_qualifying_investment:minimumQualifyingInvestment
       }));
     }else if(b.action==="milestones"){
       if(!Array.isArray(b.milestones))return NextResponse.json({error:"Milestones must be an array."},{status:400});
