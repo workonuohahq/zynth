@@ -412,8 +412,10 @@ begin
         and e.status not in ('failed','reversed')),
     'total_credited',(select coalesce(sum(amount),0) from public.zynth_zpa_earnings e
       where e.zpa_id=p_user_id and e.status in ('available','withdrawn')),
-    'total_withdrawn',(select coalesce(sum(e.withdrawn_amount),0)
-      from public.zynth_zpa_earnings e where e.zpa_id=p_user_id),
+    'total_withdrawn',(select coalesce(sum((x.value->>'amount')::numeric),0)
+      from public.withdrawal_requests w
+      cross join lateral jsonb_array_elements(coalesce(w.metadata->'zpa_allocations','[]'::jsonb)) as x(value)
+      where w.user_id=p_user_id and w.status='paid'),
     'total_paid',(select coalesce(sum((x.value->>'amount')::numeric),0)
       from public.withdrawal_requests w
       cross join lateral jsonb_array_elements(coalesce(w.metadata->'zpa_allocations','[]'::jsonb)) as x(value)
