@@ -246,7 +246,7 @@ begin
       where id=a.id;
       update public.zynth_zpa_earnings e0
       set status='pending',
-          settlement_due_at=now()+make_interval(days=coalesce(
+          settlement_due_at=now()+make_interval(days=>coalesce(
             nullif(e0.metadata->>'settlement_period_days','')::integer,s.settlement_period_days
           )),
           updated_at=now()
