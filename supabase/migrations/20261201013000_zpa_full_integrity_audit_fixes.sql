@@ -128,6 +128,53 @@ $function$;
 revoke all on function public.zynth_admin_zpa_milestones(uuid,jsonb) from public,anon;
 grant execute on function public.zynth_admin_zpa_milestones(uuid,jsonb) to authenticated;
 
+create or replace function public.zynth_admin_zpa_attribute(
+  p_admin_id uuid,p_zpa_id uuid,p_investor_id uuid
+)
+returns jsonb language plpgsql security definer set search_path to ''
+as $function$
+declare a public.zynth_zpa_acquisitions%rowtype;
+begin
+  if auth.uid() is null or auth.uid()<>p_admin_id
+     or not public.zynth_has_role(auth.uid(),'admin') then
+    raise exception 'ADMIN_AUTHORIZATION_REQUIRED';
+  end if;
+  if not public.zynth_has_role(p_zpa_id,'zpa') then
+    raise exception 'USER_IS_NOT_ZPA';
+  end if;
+  if p_zpa_id=p_investor_id then
+    raise exception 'SELF_ZPA_ATTRIBUTION_NOT_ALLOWED';
+  end if;
+  if exists(select 1 from public.users where id=p_investor_id and account_status<>'active') then
+    raise exception 'ACCOUNT_NOT_ELIGIBLE';
+  end if;
+  if public.zynth_has_role(p_investor_id,'zpa') then
+    raise exception 'ZPA_USER_CANNOT_BE_ACQUIRED';
+  end if;
+  if exists(select 1 from public.users where id=p_investor_id and referred_by is not null) then
+    raise exception 'INVESTOR_ALREADY_ATTRIBUTED_TO_REFERRER';
+  end if;
+  if exists(select 1 from public.zynth_investments where user_id=p_investor_id) then
+    raise exception 'INVESTOR_ALREADY_INVESTED';
+  end if;
+  if exists(select 1 from public.zynth_zpa_acquisitions where investor_id=p_investor_id) then
+    raise exception 'INVESTOR_ALREADY_ATTRIBUTED';
+  end if;
+
+  insert into public.zynth_zpa_acquisitions(zpa_id,investor_id,attribution_source)
+  values(p_zpa_id,p_investor_id,'admin') returning * into a;
+
+  insert into public.audit_logs(actor_user_id,action,target_type,target_id,metadata)
+  values(auth.uid(),'zpa.attribution_admin','zpa_acquisition',a.id,
+    jsonb_build_object('zpa_id',p_zpa_id,'investor_id',p_investor_id));
+
+  return jsonb_build_object('ok',true,'acquisition_id',a.id);
+end;
+$function$;
+
+revoke all on function public.zynth_admin_zpa_attribute(uuid,uuid,uuid) from public,anon;
+grant execute on function public.zynth_admin_zpa_attribute(uuid,uuid,uuid) to authenticated;
+
 create or replace function public.zynth_zpa_on_first_investment()
 returns trigger language plpgsql security definer set search_path to ''
 as $function$
