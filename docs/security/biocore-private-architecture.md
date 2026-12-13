@@ -22,7 +22,7 @@ The existing Supabase Auth identity remains authoritative. BioCore must not crea
 
 Vercel Functions are serverless compute, not a permanently running private machine. Their endpoints are internet-reachable and must be protected by server-side authentication and authorization. They do not provide a private network boundary around an inference process in the same way as a private container service.
 
-The current ZYNTH Vercel project is on the Hobby plan. Current Vercel documentation describes a standard function ceiling of 2 GB memory / 1 vCPU, a 250 MB compressed Node.js function bundle (500 MB for Python), and a 4.5 MB request/response body limit by default. Fluid Compute changes duration limits, but does not provide a GPU. These limits can change and must be rechecked before model deployment.
+The current ZYNTH Vercel project is on the Hobby plan. The standard function baseline is 2 GB memory / 1 vCPU, a 250 MB function package-size limit (500 MB for Python), and a 4.5 MB request/response body limit. Vercel has beta options for Large Functions up to 5 GB with Fluid Compute, and 20 MiB request bodies; the larger body limit requires Performance memory (4 GB), which is not available on the current Hobby plan. Do not assume either beta is available to this project. Fluid Compute does not provide a GPU. These limits can change and must be rechecked before model deployment.
 
 Consequences:
 
