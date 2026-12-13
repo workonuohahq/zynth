@@ -424,7 +424,11 @@ begin
     if v_existing.policy_version <> p_policy_version then
       raise exception 'BIOCORE_IDEMPOTENCY_CONFLICT';
     end if;
-    return jsonb_build_object('state','withdrawn','eventId',v_existing.id,'updatedAt',v_existing.recorded_at);
+    return jsonb_build_object(
+      'state', coalesce(v_state.state,'not_consented'),
+      'eventId', v_existing.id,
+      'updatedAt', coalesce(v_state.updated_at,v_existing.recorded_at)
+    );
   end if;
 
   insert into biocore.consent_events(
@@ -473,6 +477,8 @@ declare
   v_now timestamptz := now();
 begin
   if p_user_id is null
+     or p_limit is null
+     or p_window_seconds is null
      or p_action is null
      or p_action not in ('consent_read','consent_write','consent_withdraw')
      or p_limit not between 1 and 60
