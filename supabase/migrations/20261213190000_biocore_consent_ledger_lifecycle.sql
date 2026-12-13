@@ -143,15 +143,8 @@ security definer
 set search_path = pg_catalog, biocore
 as $$
 declare
-  v_had_template boolean;
   v_changed integer;
 begin
-  select exists (
-    select 1 from biocore.enrollments
-    where user_id = p_user_id
-      and encrypted_template is not null
-  ) into v_had_template;
-
   update biocore.enrollments
      set status = 'revoked',
          revoked_at = coalesce(revoked_at, now()),
@@ -174,10 +167,6 @@ begin
     values (p_user_id, gen_random_uuid(), 'enrollment_revoked', 'allowed');
   end if;
 
-  if v_had_template then
-    insert into biocore.security_events(user_id, correlation_id, event_type, outcome)
-    values (p_user_id, gen_random_uuid(), 'template_deleted', 'allowed');
-  end if;
 end;
 $$;
 
