@@ -258,7 +258,8 @@ begin
     from biocore.consent_events
    where user_id = p_user_id and idempotency_key = p_idempotency_key;
   if found then
-    if v_existing.event_type <> case when p_decision = 'granted' then 'consent_granted' else 'consent_declined' end
+    if (p_decision = 'granted' and v_existing.event_type <> 'consent_granted')
+       or (p_decision = 'declined' and v_existing.event_type <> 'consent_declined')
        or v_existing.notice_version <> v_notice.notice_version
        or v_existing.notice_digest <> v_notice.notice_digest
        or v_existing.policy_version <> p_policy_version then
