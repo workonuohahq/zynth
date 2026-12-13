@@ -38,3 +38,35 @@ test("route boundary validates the existing PWA credential itself",async()=>{
  assert.match(source,/validatePwaCredential\(supabase, data\.user\.id, pwaToken\)/);
  assert.match(source,/kind:"forbidden"/);
 });
+
+test("Next.js 16 runtime config and proxy entrypoint are consolidated",async()=>{
+ const config=await read("../../next.config.mjs");
+ const proxy=await read("../../proxy.ts");
+ assert.match(config,/poweredByHeader:\s*false/);
+ assert.match(config,/reactStrictMode:\s*true/);
+ assert.match(proxy,/export async function proxy\(/);
+ assert.doesNotMatch(proxy,/export async function middleware\(/);
+});
+test("Next.js 16, React 19 and Node.js runtime versions are pinned",async()=>{
+ const pkg=JSON.parse(await read("../../package.json"));
+ assert.equal(pkg.dependencies.next,"16.5.1");
+ assert.equal(pkg.dependencies.react,"19.3.1");
+ assert.equal(pkg.dependencies["react-dom"],"19.3.1");
+ assert.match(pkg.engines.node,/>=22/);
+});
+test("dynamic API route handlers await Next.js 16 params",async()=>{
+ for(const route of [
+  "../../app/api/account/statements/[id]/pdf/route.ts",
+  "../../app/api/admin/kyc/[id]/route.ts",
+  "../../app/api/admin/users/[id]/route.ts",
+  "../../app/api/admin/withdrawals/[id]/route.ts",
+  "../../app/api/deposits/[id]/route.ts",
+  "../../app/api/payments/nowpayments/[id]/route.ts",
+  "../../app/api/strategies/[id]/intelligence/route.ts",
+  "../../app/api/withdrawals/[id]/route.ts"
+ ]){
+  const source=await read(route);
+  assert.match(source,/params:\s*Promise</,route);
+  assert.match(source,/await params/,route);
+ }
+});

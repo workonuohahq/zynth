@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -41,21 +42,22 @@ const descriptions: Record<string, string> = {
   failed: "The payout could not be completed. Review the reason below.",
 };
 
-export default function WithdrawalDetail({ params }: { params: { id: string } }) {
+export default function WithdrawalDetail() {
+  const { id } = useParams<{ id: string }>();
   const [w, setW] = useState<any>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const load = () =>
-    fetch(`/api/withdrawals/${params.id}`, { cache: "no-store" })
+    fetch(`/api/withdrawals/${id}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setW(d?.withdrawal || null))
       .catch(() => {});
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [id]);
 
   async function cancel() {
     if (
@@ -72,7 +74,7 @@ export default function WithdrawalDetail({ params }: { params: { id: string } })
       const r = await fetch("/api/withdrawals/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ withdrawalId: params.id }),
+        body: JSON.stringify({ withdrawalId: id }),
       });
       const d = await r.json();
 

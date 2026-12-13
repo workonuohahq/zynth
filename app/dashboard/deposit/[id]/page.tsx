@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, Copy, ExternalLink, LockKeyhole, ShieldCheck, WalletCards } from "lucide-react";
 
 type Settings = {
@@ -13,7 +14,8 @@ type DepositRequest = { id:string; amount:number; fee_amount:number; total_amoun
 
 const money=(n:number)=>`₦${Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 
-export default function DepositPaymentPage({params}:{params:{id:string}}){
+export default function DepositPaymentPage(){
+  const {id}=useParams<{id:string}>();
   const [returnTo,setReturnTo]=useState("/dashboard/investments");
   useEffect(()=>{const raw=new URLSearchParams(window.location.search).get("returnTo")||"/dashboard/investments";setReturnTo(raw.startsWith("/dashboard/")?raw:"/dashboard/investments");},[]);
   const [request,setRequest]=useState<DepositRequest|null>(null);
@@ -24,14 +26,14 @@ export default function DepositPaymentPage({params}:{params:{id:string}}){
 
   async function load(){
     try{
-      const r=await fetch(`/api/deposits/${params.id}`,{cache:"no-store"});
+      const r=await fetch(`/api/deposits/${id}`,{cache:"no-store"});
       const d=await r.json();
       if(!r.ok) throw new Error(d.error||"Unable to load payment page.");
       setRequest(d.request);setSettings(d.settings);
     }catch(e){setError(e instanceof Error?e.message:"Unable to load payment page.");}
     finally{setLoading(false);}
   }
-  useEffect(()=>{load();const t=setInterval(load,10000);return()=>clearInterval(t)},[params.id]);
+  useEffect(()=>{load();const t=setInterval(load,10000);return()=>clearInterval(t)},[id]);
 
   const methods=useMemo(()=>{
     if(!settings)return [];

@@ -1,15 +1,17 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import {ArrowLeft,CheckCircle2,Clock3,Copy,LockKeyhole,ShieldCheck,XCircle} from "lucide-react";
 
 const money=(n:any)=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
 const label=(c:string)=>({usdttrc20:"USDT · TRON (TRC20)",usdtbsc:"USDT · BNB Smart Chain",usdterc20:"USDT · Ethereum (ERC20)",usdtsol:"USDT · Solana",usdtmatic:"USDT · Polygon",usdc:"USDC",usdcspl:"USDC · Solana",usdcmatic:"USDC · Polygon"} as any)[c]||String(c||"").toUpperCase();
 
-export default function CryptoPaymentPage({params}:{params:{id:string}}){
+export default function CryptoPaymentPage(){
+ const {id}=useParams<{id:string}>();
  const[p,setP]=useState<any>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[copied,setCopied]=useState(false);
- async function load(){try{const r=await fetch("/api/payments/nowpayments/"+params.id,{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load payment.");setP(d.payment)}catch(e:any){setError(e?.message||"Unable to load payment.")}finally{setLoading(false)}}
- useEffect(()=>{load();const t=setInterval(load,7000);return()=>clearInterval(t)},[params.id]);
+ async function load(){try{const r=await fetch("/api/payments/nowpayments/"+id,{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load payment.");setP(d.payment)}catch(e:any){setError(e?.message||"Unable to load payment.")}finally{setLoading(false)}}
+ useEffect(()=>{load();const t=setInterval(load,7000);return()=>clearInterval(t)},[id]);
  async function copy(){if(!p?.pay_address)return;await navigator.clipboard.writeText(p.pay_address);setCopied(true);setTimeout(()=>setCopied(false),1600)}
  if(loading)return <main style={{minHeight:"100vh",background:"#070706",color:"#f4efe7",padding:16}}><div style={{maxWidth:620,margin:"18vh auto",textAlign:"center",fontSize:13}}>Loading secure crypto checkout…</div></main>;
  if(error||!p)return <main style={{minHeight:"100vh",background:"#070706",color:"#f4efe7",padding:16}}><div style={{maxWidth:620,margin:"18vh auto",textAlign:"center"}}><b>{error||"Payment unavailable."}</b><Link href="/dashboard/investments" style={{display:"block",marginTop:14,color:"#d6c59f",fontSize:12}}>Return to investments</Link></div></main>;
