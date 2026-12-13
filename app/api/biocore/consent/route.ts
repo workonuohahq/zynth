@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -13,6 +14,14 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const headers = { "Cache-Control": "no-store" };
+
+function isPublishedNoticeValid(notice: any): boolean {
+  if (!notice || typeof notice.noticeBody !== "string"
+      || typeof notice.noticeDigest !== "string"
+      || !/^[0-9a-f]{64}$/i.test(notice.noticeDigest)) return false;
+  const digest = createHash("sha256").update(notice.noticeBody, "utf8").digest("hex");
+  return digest === notice.noticeDigest.toLowerCase();
+}
 
 async function consumeLimit(admin: ReturnType<typeof createSupabaseAdminClient>, userId: string, action: string, limit: number) {
   const { data, error } = await admin.rpc("zynth_biocore_consume_rate_limit", {
@@ -38,7 +47,7 @@ export async function GET(request: Request) {
       admin.rpc("zynth_biocore_current_notice"),
       admin.rpc("zynth_biocore_get_consent_state", { p_user_id: auth.userId })
     ]);
-    if (notice.error || state.error) {
+    if (notice.error || state.error || (notice.data !== null && !isPublishedNoticeValid(notice.data))) {
       return NextResponse.json({ error: "BIOCORE_UNAVAILABLE" }, { status: 503, headers });
     }
 
@@ -80,7 +89,7 @@ export async function POST(request: Request) {
     }
 
     const { data: notice, error: noticeError } = await admin.rpc("zynth_biocore_current_notice");
-    if (noticeError || !notice) {
+    if (noticeError || !isPublishedNoticeValid(notice)) {
       return NextResponse.json({ error: "CONSENT_NOTICE_UNAVAILABLE" }, { status: 503, headers });
     }
     if (notice.noticeVersion !== body.noticeVersion) {
