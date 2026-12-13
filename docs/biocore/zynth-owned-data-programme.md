@@ -1,39 +1,36 @@
-# ZYNTH BioCore owned-data programme
+# ZYNTH-owned training programme: implementation and collection gates
 
-Status: programme specification only. This document does not authorise collection.
+This programme is planning and metadata tooling only. It does not authorise participant recruitment, recording or training.
 
-## Purpose and boundaries
+## Dataset sources and model rights
 
-ZYNTH will develop and evaluate its own face-embedding and presentation-attack-detection models if third-party pretrained artifacts cannot be cleared for the intended production use. Training-data collection is separate from account biometric enrolment. Enrolling an account must never silently enrol that person into model training.
+- Do not use WIDER FACE for ZYNTH production training or validation unless its rights holder provides a licence explicitly permitting the intended use. Published dataset metadata identifies CC BY-NC-ND 4.0 terms; a separate MIT licence on YuNet model files does not by itself establish training dataset rights.
+- Do not use CelebA-Spoof for production PAD training: its official repository limits dataset and software use to non-commercial research and education.
+- Do not use SFace pretrained weights until exact checkpoint and training-data rights are documented by an authorised rights holder.
+- Do not scrape public photos, social media, CCTV, customer KYC records or production enrolment captures.
 
-Production account faces, KYC records, scraped photographs, social-media images, public CCTV and third-party customer records are prohibited as training data.
+## Collection controls
 
-## Participant safeguards
+Each participant must separately opt into model training. This is distinct from consent to enrol a ZYNTH account biometric. Participation must be voluntary and declining must not affect account access. Withdrawal must stop future use and trigger the documented deletion and retraining assessment.
 
-Before collecting any image or video, ZYNTH must have an independently reviewed participant information sheet, explicit recorded and revocable research consent, a documented lawful basis, a privacy-impact assessment, a non-coercive recruitment process, a withdrawal route, and approved retention/deletion schedules. Training, validation and independent test participation must be separate choices. Training consent is not account-enrolment consent.
+Before collecting any sample, ZYNTH must complete and approve:
+1. Participant information sheet and separate training consent notice.
+2. Nigeria Data Protection Act and GAID applicability review and a DPIA vetted by an appropriately accredited Data Protection Officer where required.
+3. Purpose, lawful basis, controller/processor roles, retention, access, deletion and cross-border transfer analysis.
+4. Independent ethics/privacy review, capture protocol, safeguarding and complaint route.
+5. Dataset licence/rights evidence and model-release governance.
+6. Budget and independent evaluation plan.
 
-## Dataset design
+## Technical controls implemented
 
-Record pseudonymous participant ID, consent version, capture session, camera/device class, resolution, lighting, environment, capture protocol, label provenance, annotator/reviewer, permitted use, retention deadline and deletion status. Identity-disjoint train, validation and test splits are mandatory. The independent test set must be held by a reviewer who does not tune the model. No person may occur across splits.
+The training-dataset module validates metadata-only manifests and requires separate ZYNTH_BIOCORE_MODEL_TRAINING consent. It rejects withdrawn consent, non-participant-capture sources, expired retention deadlines and demographic attributes without separate consent. A manifest is not eligible unless dataset rights and privacy review are explicitly marked approved. Split assignment is deterministic and subject-disjoint: all sessions from one participant go to exactly one of train, validation or test.
 
-Demographic fairness dimensions may be collected only where lawful, necessary, proportionate and separately consented. Sampling and evaluation must be adequate for relevant Nigerian/African population groups; do not infer sensitive attributes from images.
+Only pseudonymous participant keys and media hashes belong in dataset manifests. Raw images and videos must live in a separate encrypted, access-controlled research store; never in Git, CI, issue trackers, analytics or logs. CI tests use synthetic metadata only.
 
-## Recognition evaluation
+## Initial model plan
 
-Evaluate one-to-one verification only. Report false-match and false-non-match rates at pre-registered operating points, ROC/DET curves, confidence intervals, failure-to-acquire rates, device and lighting strata, and performance across adequately sampled population groups. A single aggregate accuracy figure is insufficient.
-
-## PAD evaluation
-
-The PAD corpus must include consented bona fide presentations and controlled attack instruments: printed-photo, display replay, mask and camera/injection scenarios. Record attack instrument, device, illumination, protocol and ground-truth adjudication. Test unseen attack instruments and devices. Report APCER, BPCER and failure-to-acquire with confidence intervals and protocol details. A challenge-response script or single-frame classifier is not proof of liveness.
-
-Commission independent testing using an ISO/IEC 30107-3-aligned methodology before any production claim. Do not claim iBeta certification or ISO compliance unless independently obtained and documented.
-
-## Security and governance
-
-Raw media must be encrypted in transit and at rest, access-controlled, segregated from production and automatically deleted on a defined schedule. Keep a data inventory, consent ledger, access audit, dataset version manifest and cryptographic hashes. Restrict raw-media access to trained named personnel. Never place biometric samples in Git, CI artifacts, analytics, support tickets or logs.
-
-Every model release must pin source commit, training code, dependency lockfile, dataset manifest and hashes, model artifact hash, training configuration, model card, licence/ownership record, evaluation report and reviewer approval.
-
-## Initial programme decision
-
-Planning and synthetic-pipeline engineering may proceed. Participant recruitment, capture, dataset upload and training must not begin until the information sheet, consent materials, lawful basis, privacy review, budget and independent evaluation plan are approved.
+1. PAD dataset: consented bona-fide and controlled print, display replay, mask and injection attack capture.
+2. Face detection/alignment: train or acquire a checkpoint only with documented rights; evaluate across Nigerian devices and lighting.
+3. Face embedding: train a ZYNTH-owned model on separately consented identity-labelled participants; identity-disjoint validation and test.
+4. Keep the final test set access-controlled and held by an independent evaluator.
+5. Publish model card, artifact hash, dataset manifest hash, evaluation report and reviewer approval for every release.
