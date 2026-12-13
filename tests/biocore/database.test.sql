@@ -99,8 +99,8 @@ begin
 
   select count(*) into v_count from biocore.security_events
    where user_id='11111111-1111-4111-8111-111111111111'
-     and event_type='template_deleted';
-  if v_count <> 1 then raise exception 'expected one template deletion audit event, got %',v_count; end if;
+     and event_type='enrollment_revoked';
+  if v_count <> 1 then raise exception 'expected one enrolment revocation audit event, got %',v_count; end if;
 
   select id into v_event_id from biocore.consent_events
    where user_id='11111111-1111-4111-8111-111111111111'
