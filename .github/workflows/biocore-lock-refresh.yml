@@ -1,0 +1,31 @@
+name: BioCore dependency lock refresh
+on:
+  push:
+    branches: ["feat/biocore-image-pipeline-training-program"]
+    paths: ["package.json"]
+permissions:
+  contents: write
+jobs:
+  refresh-lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/biocore-image-pipeline-training-program
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Regenerate lockfile from pinned package manifest
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit generated lockfile
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "Lockfile already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore: refresh pinned BioCore runtime lockfile"
+          git push origin HEAD:feat/biocore-image-pipeline-training-program
