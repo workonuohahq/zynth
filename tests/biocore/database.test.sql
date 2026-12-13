@@ -130,6 +130,20 @@ begin
 end;
 $$;
 
+-- A decline must revoke any existing template and expire pending challenges.
+insert into biocore.enrollments(
+  user_id,status,consent_notice_version,consented_at,encrypted_template,
+  encryption_key_version,model_id,model_version,template_format_version
+) values (
+  '22222222-2222-4222-8222-222222222222','active','test-face-v1',now(),
+  decode(repeat('12',32),'hex'),'synthetic-kms-v0','synthetic-test-model','0.0-test','test-v1'
+);
+insert into biocore.challenges(user_id,purpose,nonce_hash,state,expires_at)
+values (
+  '22222222-2222-4222-8222-222222222222','login',
+  decode(repeat('34',32),'hex'),'pending',now()+interval '5 minutes'
+);
+
 -- A declined decision is persisted and must not create an enrolment.
 set role service_role;
 select public.zynth_biocore_record_consent(
@@ -153,6 +167,24 @@ begin
 end;
 $$;
 reset role;
+
+do $
+declare
+  v_status text;
+  v_ciphertext bytea;
+  v_challenge_state text;
+begin
+  select status,encrypted_template into v_status,v_ciphertext
+    from biocore.enrollments
+   where user_id='22222222-2222-4222-8222-222222222222';
+  if v_status <> 'revoked' or v_ciphertext is not null then
+    raise exception 'decline did not revoke existing template';
+  end if;
+  select state into v_challenge_state from biocore.challenges
+   where user_id='22222222-2222-4222-8222-222222222222';
+  if v_challenge_state <> 'expired' then raise exception 'decline did not expire challenge'; end if;
+end;
+$;
 
 -- The per-user fixed-window limiter is atomic and enforced server-side.
 set role service_role;
