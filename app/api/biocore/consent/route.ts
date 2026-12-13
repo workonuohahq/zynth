@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { BIOCORE_CONSENT_FLOW_ENABLED } from "@/lib/biocore/policy.mjs";
 import {
   bioCoreAuthFailure,
   bioCoreReadJson,
@@ -73,6 +74,17 @@ export async function POST(request: Request) {
   if (auth.kind !== "authenticated") return bioCoreAuthFailure(auth);
   const recentAuthFailure = bioCoreRecentAuthFailure(auth);
   if (recentAuthFailure) return recentAuthFailure;
+
+  // The server enforces this gate. Hiding the dashboard controls alone is not
+  // sufficient protection against direct API requests. Keep false until the
+  // approved notice is published, the migration is safely deployed, and the
+  // privacy/security release approvals have been recorded.
+  if (!BIOCORE_CONSENT_FLOW_ENABLED) {
+    return NextResponse.json(
+      { error: "BIOCORE_CONSENT_UNAVAILABLE", message: "Biometric consent collection is not currently available." },
+      { status: 503, headers: { ...headers, "Retry-After": "300" } }
+    );
+  }
 
   const body = await bioCoreReadJson(request);
   if (!body || Object.keys(body).some(key => !["decision", "noticeVersion", "idempotencyKey"].includes(key))) {
