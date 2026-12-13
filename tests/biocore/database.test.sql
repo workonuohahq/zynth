@@ -19,6 +19,18 @@ insert into biocore.consent_notices(
   now()
 );
 
+do $
+begin
+  begin
+    update biocore.consent_notices set notice_body='tampered notice text' where notice_version='test-face-v1';
+    raise exception 'notice immutability unexpectedly allowed update';
+  exception when others then
+    if sqlerrm = 'notice immutability unexpectedly allowed update' then raise; end if;
+    if sqlerrm <> 'BIOCORE_NOTICE_IMMUTABLE' then raise; end if;
+  end;
+end;
+$;
+
 -- Only the trusted server role can call the exposed RPC wrappers.
 set role service_role;
 select public.zynth_biocore_current_notice();
@@ -36,6 +48,11 @@ select public.zynth_biocore_record_consent(
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 );
+select public.zynth_biocore_begin_enrollment(
+  '11111111-1111-4111-8111-111111111111',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+);
+-- Repeating begin returns the same pending enrolment rather than duplicating it.
 select public.zynth_biocore_begin_enrollment(
   '11111111-1111-4111-8111-111111111111',
   'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
@@ -62,6 +79,13 @@ insert into biocore.challenges(
 );
 
 set role service_role;
+select public.zynth_biocore_withdraw_consent(
+  '11111111-1111-4111-8111-111111111111',
+  'test-policy-v1',
+  'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+);
+-- Withdrawal retries with the same idempotency key must not append a new event.
 select public.zynth_biocore_withdraw_consent(
   '11111111-1111-4111-8111-111111111111',
   'test-policy-v1',
