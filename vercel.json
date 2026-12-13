@@ -1,5 +1,17 @@
 {
   "framework": "nextjs",
-  "buildCommand": "npm run build"
-  ,"crons":[{"path":"/api/cron/statements","schedule":"15 0 * * *"}]
+  "buildCommand": "npm run build",
+  "crons": [
+    {
+      "path": "/api/cron/statements",
+      "schedule": "15 0 * * *"
+    }
+  ],
+  "functions": {
+    "app/api/biocore/**/*.ts": {
+      "regions": [
+        "dub1"
+      ]
+    }
+  }
 }
