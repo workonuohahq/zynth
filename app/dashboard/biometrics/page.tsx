@@ -34,7 +34,8 @@ export default function BiometricsPage() {
 
   useEffect(() => { void refresh(); }, []);
 
-  const ready = Boolean(status?.enabled && status?.enrollmentEnabled && status?.verificationEnabled && status?.inferenceEnabled);\n  const canEnable = Boolean(ready && status?.consentFlowEnabled);
+  const ready = Boolean(status?.enabled && status?.enrollmentEnabled && status?.verificationEnabled && status?.inferenceEnabled);
+  const canEnable = Boolean(ready && status?.consentFlowEnabled);
 
   return (
     <section className="dashboard-content">
