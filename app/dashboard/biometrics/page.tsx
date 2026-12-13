@@ -34,8 +34,8 @@ export default function BiometricsPage() {
 
   useEffect(() => { void refresh(); }, []);
 
-  const ready = Boolean(status?.enabled && status?.enrollmentEnabled && status?.verificationEnabled && status?.inferenceEnabled);
-  const canEnable = Boolean(ready && status?.consentFlowEnabled);
+  const capabilitiesReady = Boolean(status?.enabled && status?.enrollmentEnabled && status?.verificationEnabled && status?.inferenceEnabled);
+  const canEnable = Boolean(capabilitiesReady && status?.consentFlowEnabled);
 
   return (
     <section className="dashboard-content">
@@ -53,17 +53,19 @@ export default function BiometricsPage() {
         <section className="panel profile-card">
           <div className="profile-avatar"><Camera size={24} /></div>
           <span className="muted">BIOMETRIC VERIFICATION</span>
-          <h2>{ready ? "Available to set up" : "Not yet available"}</h2>
-          <p>{ready
-            ? "Biometric enrolment is available. You will be asked to review the notice and actively consent before any biometric information is collected."
+          <h2>{canEnable ? "Available to set up" : "Not yet available"}</h2>
+          <p>{canEnable
+            ? "Biometric verification is ready for an explicit consent step. No biometric information is collected until you review the notice and affirmatively agree."
             : "ZYNTH is preparing this feature. No camera capture, face analysis, biometric template creation or matching is currently active."}</p>
           <div className="account-note">
-            <b>{ready ? "Your choice comes first." : "Your account remains protected."}</b>
+            <b>{canEnable ? "Your choice comes first." : "Your account remains protected."}</b>
             <p>Biometric verification will be optional. Declining or withdrawing consent will not remove access to ordinary account verification methods.</p>
           </div>
-          <button type="button" className="fund-btn secondary-dark" disabled={!canEnable} aria-describedby="biocore-activation-note">Enable biometric verification</button>\n          <p id="biocore-activation-note" className="muted">{canEnable ? "Review the consent notice before proceeding." : "Activation is locked until consent recording, secure enrolment, liveness protection and independent security checks are complete."}</p>\n          {loading && <div className="security-loading"><RefreshCw className="spin" size={18} /> Checking feature availability…</div>}
+          <button type="button" className="fund-btn secondary-dark" disabled={!canEnable} aria-describedby="biocore-activation-note">Enable biometric verification</button>
+          <p id="biocore-activation-note" className="muted">{canEnable ? "Review the consent notice before proceeding." : "Activation is locked until consent recording, secure enrolment, liveness protection and independent security checks are complete."}</p>
+          {loading && <div className="security-loading"><RefreshCw className="spin" size={18} /> Checking feature availability…</div>}
           {error && <div className="notice" role="status">{error}</div>}
-          {!loading && !error && <span className={ready ? "security-current" : "security-coming"}>{ready ? "ENROLMENT AVAILABLE" : "IN DEVELOPMENT"}</span>}
+          {!loading && !error && <span className={canEnable ? "security-current" : "security-coming"}>{canEnable ? "READY FOR CONSENT" : "IN DEVELOPMENT"}</span>}
         </section>
 
         <section className="panel">
