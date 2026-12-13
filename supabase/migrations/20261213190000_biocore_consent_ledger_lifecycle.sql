@@ -116,7 +116,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = pg_catalog
-as $
+as $$
 begin
   if tg_op = 'UPDATE'
      and old.is_current = true
@@ -126,7 +126,7 @@ begin
   end if;
   raise exception 'BIOCORE_NOTICE_IMMUTABLE';
 end;
-$;
+$$;
 
 drop trigger if exists biocore_consent_notices_immutable on biocore.consent_notices;
 create trigger biocore_consent_notices_immutable
@@ -467,7 +467,7 @@ returns boolean
 language plpgsql
 security definer
 set search_path = pg_catalog, biocore
-as $
+as $$
 declare
   v_count integer;
   v_now timestamptz := now();
@@ -493,7 +493,7 @@ begin
 
   return v_count <= p_limit;
 end;
-$;
+$$;
 
 revoke all on function public.zynth_biocore_current_notice() from public, anon, authenticated;
 revoke all on function public.zynth_biocore_record_consent(uuid,text,text,text,uuid,uuid) from public, anon, authenticated;
