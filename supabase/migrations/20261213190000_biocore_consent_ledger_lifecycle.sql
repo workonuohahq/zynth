@@ -70,11 +70,20 @@ create table if not exists biocore.consent_state (
 create index if not exists biocore_consent_state_status_updated
   on biocore.consent_state(state, updated_at desc);
 
+create table if not exists biocore.request_limits (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  action text not null check (action in ('consent_read','consent_write','consent_withdraw')),
+  window_started_at timestamptz not null,
+  request_count integer not null check (request_count between 1 and 1000),
+  primary key (user_id, action)
+);
+
 alter table biocore.consent_notices enable row level security;
 alter table biocore.consent_events enable row level security;
 alter table biocore.consent_state enable row level security;
+alter table biocore.request_limits enable row level security;
 
-revoke all on biocore.consent_notices, biocore.consent_events, biocore.consent_state
+revoke all on biocore.consent_notices, biocore.consent_events, biocore.consent_state, biocore.request_limits
   from public, anon, authenticated, service_role;
 revoke all on schema biocore from public, anon, authenticated, service_role;
 
@@ -445,16 +454,56 @@ begin
 end;
 $$;
 
+
+create or replace function public.zynth_biocore_consume_rate_limit(
+  p_user_id uuid,
+  p_action text,
+  p_limit integer,
+  p_window_seconds integer
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, biocore
+as $
+declare
+  v_count integer;
+  v_now timestamptz := now();
+begin
+  if p_user_id is null
+     or p_action not in ('consent_read','consent_write','consent_withdraw')
+     or p_limit not between 1 and 60
+     or p_window_seconds not between 1 and 3600 then
+    raise exception 'BIOCORE_INVALID_RATE_LIMIT_REQUEST';
+  end if;
+
+  insert into biocore.request_limits(user_id,action,window_started_at,request_count)
+  values (p_user_id,p_action,v_now,1)
+  on conflict (user_id,action) do update set
+    window_started_at = case
+      when biocore.request_limits.window_started_at + make_interval(secs => p_window_seconds) <= v_now
+      then v_now else biocore.request_limits.window_started_at end,
+    request_count = case
+      when biocore.request_limits.window_started_at + make_interval(secs => p_window_seconds) <= v_now
+      then 1 else biocore.request_limits.request_count + 1 end
+  returning request_count into v_count;
+
+  return v_count <= p_limit;
+end;
+$;
+
 revoke all on function public.zynth_biocore_current_notice() from public, anon, authenticated;
 revoke all on function public.zynth_biocore_record_consent(uuid,text,text,text,uuid,uuid) from public, anon, authenticated;
 revoke all on function public.zynth_biocore_get_consent_state(uuid) from public, anon, authenticated;
 revoke all on function public.zynth_biocore_begin_enrollment(uuid,uuid) from public, anon, authenticated;
 revoke all on function public.zynth_biocore_withdraw_consent(uuid,text,uuid,uuid) from public, anon, authenticated;
+revoke all on function public.zynth_biocore_consume_rate_limit(uuid,text,integer,integer) from public, anon, authenticated;
 
 grant execute on function public.zynth_biocore_current_notice() to service_role;
 grant execute on function public.zynth_biocore_record_consent(uuid,text,text,text,uuid,uuid) to service_role;
 grant execute on function public.zynth_biocore_get_consent_state(uuid) to service_role;
 grant execute on function public.zynth_biocore_begin_enrollment(uuid,uuid) to service_role;
 grant execute on function public.zynth_biocore_withdraw_consent(uuid,text,uuid,uuid) to service_role;
+grant execute on function public.zynth_biocore_consume_rate_limit(uuid,text,integer,integer) to service_role;
 
 commit;
