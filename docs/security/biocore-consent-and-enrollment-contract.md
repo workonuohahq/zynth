@@ -81,6 +81,22 @@ Before any production enrolment:
 
 Use synthetic fixtures only. Never use real customer face data, real KYC files, real financial actions, or production user records for development or testing.
 
+## Implemented database layer (isolated validation required)
+
+The additive migration `20261213190000_biocore_consent_ledger_lifecycle.sql` introduces:
+
+- `biocore.consent_notices`: immutable, versioned notice body, SHA-256 digest, purpose, and policy version. No notice is published or seeded by this migration; a real notice must pass privacy/legal approval first.
+- `biocore.consent_events`: append-only grant, decline, and withdrawal history with server timestamp, notice digest/version, policy version, correlation ID, and idempotency key. Account deletion anonymises the user reference through the narrowly permitted FK action.
+- `biocore.consent_state`: a mutable current-state projection used as the authorization gate. It is not a substitute for the event ledger.
+- Restricted `public.zynth_biocore_*` RPC wrappers. Only `service_role` can execute them; the underlying `biocore` schema/tables remain inaccessible directly to application roles. The wrappers are SECURITY DEFINER with a fixed search path and fully qualified private objects.
+- Atomic consent recording, idempotent withdrawal, pending-enrolment creation, challenge expiry, and database-side ciphertext clearing on decline/withdrawal.
+
+The migration deliberately does **not** provide a template activation/completion function or enable any API route. No model output or client-supplied biometric payload is accepted. Clearing a ciphertext column is not equivalent to deleting a KMS key: a managed envelope-encryption provider, per-enrolment key lifecycle, cryptographic erasure, rotation and restore procedures remain required before a real template can be activated.
+
+GitHub Actions runs the original private-schema migration followed by this additive migration against a disposable PostgreSQL 17.6 service. The database test uses synthetic Auth users, a synthetic notice and synthetic ciphertext only. It checks consent idempotency, pending enrolment, withdrawal, challenge expiry, ciphertext clearing, append-only ledger behaviour, account-deletion anonymisation, RLS, and RPC/table privileges. This CI database is isolated and contains no production records.
+
+This branch is not production-connected. Do not apply the migration to `hrm-production` or ZYNTH production (or any production database) until the actual migration history is reconciled, the isolated PostgreSQL test passes, the API boundary is reviewed, and the separate security/privacy/KMS/model gates are closed.
+
 ## Explicit blockers
 
 The following must be closed before implementation can be connected to real accounts:
