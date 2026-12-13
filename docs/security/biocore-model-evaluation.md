@@ -65,7 +65,7 @@ Proceed only with a YuNet + SFace 1:1 lab proof-of-concept after dependency/secu
 
 ## Platform security blocker discovered during this work
 
-The current package declares Next.js 14.2.32. GitHub Actions' npm install reports one high and one critical dependency vulnerability and warns that this Next.js release is affected by published security advisories. The Next.js December 2025 advisory identifies a fixed 14.2.35 release for its then-current issue, but later 2026 advisories affect the 14.2 line; third-party advisory aggregation reports 15.5.29 or later as a remediation floor for the current 14.x vulnerabilities. The app should be moved to a supported, patched Next.js line after a compatibility and regression plan. Do not deploy biometric capability before this is resolved.
+The former production baseline was Next.js 14.2.32. The upgrade branch now uses Next.js 16.5.1, React 19.3.1 and Node.js 22. The lockfile-backed GitHub Actions run passed npm audit --audit-level=high, the BioCore security tests, TypeScript checking and the production build. The matching Vercel preview reached READY. This resolves the identified framework-version blocker on the upgrade branch; the change is not yet live on main.
 
 References:
 - https://nextjs.org/blog/security-update-2025-12-11

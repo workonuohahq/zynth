@@ -16,7 +16,7 @@ test("status endpoint is authenticated and non-cacheable",async()=>{
  assert.match(source,/Cache-Control.*no-store/);
 });
 test("schema is isolated, RLS protected and grants no application access",async()=>{
- const sql=(await read("../../supabase/biocore/schema-draft.sql")).toLowerCase();
+ const sql=(await read("../../supabase/migrations/20261213161956_zynth_biocore_private_schema.sql")).toLowerCase();
  assert.match(sql,/create schema if not exists biocore/);
  for(const table of ["enrollments","challenges","security_events"])assert.match(sql,new RegExp("alter table biocore\\."+table+" enable row level security"));
  assert.match(sql,/revoke all on schema biocore from public, anon, authenticated, service_role/);
