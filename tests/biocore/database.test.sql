@@ -19,7 +19,7 @@ insert into biocore.consent_notices(
   now()
 );
 
-do $
+do $$
 begin
   begin
     update biocore.consent_notices set notice_body='tampered notice text' where notice_version='test-face-v1';
@@ -29,7 +29,7 @@ begin
     if sqlerrm <> 'BIOCORE_NOTICE_IMMUTABLE' then raise; end if;
   end;
 end;
-$;
+$$;
 
 -- Only the trusted server role can call the exposed RPC wrappers.
 set role service_role;
