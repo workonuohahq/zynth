@@ -34,3 +34,8 @@ Only pseudonymous participant keys and media hashes belong in dataset manifests.
 3. Face embedding: train a ZYNTH-owned model on separately consented identity-labelled participants; identity-disjoint validation and test.
 4. Keep the final test set access-controlled and held by an independent evaluator.
 5. Publish model card, artifact hash, dataset manifest hash, evaluation report and reviewer approval for every release.
+
+
+## Active liveness challenge component
+
+The active-challenge module issues a short-lived random left/right head-turn sequence and checks ordered, server-derived five-point landmark trajectories across multiple frames. It is only one signal: replayed interactive video, camera injection and sophisticated masks can defeat movement-only checks. The production adapter therefore refuses to return live unless a separately validated server-side PAD model also classifies the sequence as bona fide. No PAD model is currently approved or connected, so this adapter cannot activate production verification.
