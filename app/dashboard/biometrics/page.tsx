@@ -9,7 +9,8 @@ type BioCoreStatus = {
   enrollmentEnabled?: boolean;
   verificationEnabled?: boolean;
   inferenceEnabled?: boolean;
-  release?: string;\n  consentFlowEnabled?: boolean;
+  release?: string;
+  consentFlowEnabled?: boolean;
 };
 
 export default function BiometricsPage() {
