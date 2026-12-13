@@ -61,7 +61,9 @@ export default function BiometricsPage() {
             <b>{canEnable ? "Your choice comes first." : "Your account remains protected."}</b>
             <p>Biometric verification will be optional. Declining or withdrawing consent will not remove access to ordinary account verification methods.</p>
           </div>
-          <button type="button" className="fund-btn secondary-dark" disabled={!canEnable} aria-describedby="biocore-activation-note">Enable biometric verification</button>\n          <p id="biocore-activation-note" className="muted">{canEnable ? "Review the consent notice before proceeding." : "Activation is locked until consent recording, secure enrolment, liveness protection and independent security checks are complete."}</p>\n          {loading && <div className="security-loading"><RefreshCw className="spin" size={18} /> Checking feature availability…</div>}
+          <button type="button" className="fund-btn secondary-dark" disabled={!canEnable} aria-describedby="biocore-activation-note">Enable biometric verification</button>
+          <p id="biocore-activation-note" className="muted">{canEnable ? "Review the consent notice before proceeding." : "Activation is locked until consent recording, secure enrolment, liveness protection and independent security checks are complete."}</p>
+          {loading && <div className="security-loading"><RefreshCw className="spin" size={18} /> Checking feature availability…</div>}
           {error && <div className="notice" role="status">{error}</div>}
           {!loading && !error && <span className={canEnable ? "security-current" : "security-coming"}>{canEnable ? "READY FOR CONSENT" : "IN DEVELOPMENT"}</span>}
         </section>
