@@ -29,7 +29,7 @@ test("schema is isolated, RLS protected and grants no application access",async(
 
 test("BioCore functions are pinned to the Supabase EU region",async()=>{
  const config=JSON.parse(await read("../../vercel.json"));
- assert.deepEqual(config.functions["app/api/biocore/**/*.ts"].regions,["dub1"]);
+ for(const route of ["status","enroll","challenge","verify"])assert.deepEqual(config.functions["app/api/biocore/"+route+"/route.ts"].regions,["dub1"]);
 });
 
 test("route boundary validates the existing PWA credential itself",async()=>{
