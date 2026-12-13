@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { BIOCORE_CONSENT_FLOW_ENABLED } from "@/lib/biocore/policy.mjs";
+import { getBioCoreStatus } from "@/lib/biocore/policy.mjs";
 import {
   bioCoreAuthFailure,
   bioCoreReadJson,
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
   // sufficient protection against direct API requests. Keep false until the
   // approved notice is published, the migration is safely deployed, and the
   // privacy/security release approvals have been recorded.
-  if (!BIOCORE_CONSENT_FLOW_ENABLED) {
+  if (!getBioCoreStatus().consentFlowEnabled) {
     return NextResponse.json(
       { error: "BIOCORE_CONSENT_UNAVAILABLE", message: "Biometric consent collection is not currently available." },
       { status: 503, headers: { ...headers, "Retry-After": "300" } }
