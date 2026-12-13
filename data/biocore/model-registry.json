@@ -1,0 +1,8 @@
+{
+  "registryVersion": 1,
+  "policy": "docs/biocore/model-and-dataset-provenance.md",
+  "releaseEligible": false,
+  "models": [],
+  "datasets": [],
+  "note": "Intentionally empty. No model weights or datasets are approved for production yet."
+}
