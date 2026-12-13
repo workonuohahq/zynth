@@ -23,7 +23,7 @@ export async function getBioCoreAuthResult(request: Request): Promise<BioCoreAut
     const rawAuthTime = claimsData?.claims?.auth_time;
     const authTime = typeof rawAuthTime === "number"
       ? rawAuthTime
-      : typeof rawAuthTime === "string" && /^\\d+$/.test(rawAuthTime)
+      : typeof rawAuthTime === "string" && /^\d+$/.test(rawAuthTime)
         ? Number(rawAuthTime)
         : null;
 
