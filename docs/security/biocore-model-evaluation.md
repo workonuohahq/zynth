@@ -71,3 +71,15 @@ References:
 - https://nextjs.org/blog/security-update-2025-12-11
 - https://npmscan.io/package/npm/next%4014.2
 - https://vercel.com/docs/functions/limitations
+
+
+## Data-region and residency gate
+
+The current Vercel deployment metadata shows the application's functions in iad1 (Washington, D.C., USA), while the Supabase database is in eu-west-1 (Ireland). The BioCore-only function pattern is therefore pinned in vercel.json to dub1 (Dublin, eu-west-1), without changing the rest of the application. A CI test protects this setting.
+
+This reduces cross-region movement for BioCore requests and database access; it is not a guarantee that all processing or operational metadata remains in Ireland. Vercel's compliance documentation states that Vercel and its service providers may process data in the United States and other locations. Complete a processor/DPA and cross-border transfer assessment before any biometric data is submitted. Verify the actual deployed function region from Vercel deployment metadata and runtime telemetry after deployment.
+
+References:
+- https://vercel.com/docs/functions/configuring-functions/region
+- https://vercel.com/docs/regions
+- https://vercel.com/docs/security/compliance
