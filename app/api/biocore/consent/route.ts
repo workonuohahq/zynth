@@ -30,7 +30,7 @@ async function consumeLimit(admin: ReturnType<typeof createSupabaseAdminClient>,
     p_limit: limit,
     p_window_seconds: 60
   });
-  return !error && data === true;
+  return error ? null : data === true;
 }
 
 export async function GET(request: Request) {
@@ -39,7 +39,11 @@ export async function GET(request: Request) {
 
   try {
     const admin = createSupabaseAdminClient();
-    if (!(await consumeLimit(admin, auth.userId, "consent_read", 30))) {
+    const readAllowed = await consumeLimit(admin, auth.userId, "consent_read", 30);
+    if (readAllowed === null) {
+      return NextResponse.json({ error: "BIOCORE_UNAVAILABLE" }, { status: 503, headers });
+    }
+    if (!readAllowed) {
       return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: { ...headers, "Retry-After": "60" } });
     }
 
@@ -84,7 +88,11 @@ export async function POST(request: Request) {
 
   try {
     const admin = createSupabaseAdminClient();
-    if (!(await consumeLimit(admin, auth.userId, "consent_write", 5))) {
+    const writeAllowed = await consumeLimit(admin, auth.userId, "consent_write", 5);
+    if (writeAllowed === null) {
+      return NextResponse.json({ error: "BIOCORE_UNAVAILABLE" }, { status: 503, headers });
+    }
+    if (!writeAllowed) {
       return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: { ...headers, "Retry-After": "60" } });
     }
 
