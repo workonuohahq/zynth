@@ -182,7 +182,7 @@ export default function BiometricsPage() {
           {consent?.notice ? (
             <div className="account-note">
               <b>Notice {consent.notice.noticeVersion}</b>
-              <p className="consent-notice-body">{consent.notice.noticeBody}</p>
+              <p className="consent-notice-body" style={{ whiteSpace: "pre-wrap" }}>{consent.notice.noticeBody}</p>
               {canRecordConsent ? (
                 <div className="flex flex-wrap gap-2 mt-3">
                   <button type="button" className="fund-btn" onClick={() => void recordConsent("granted")} disabled={submitting}>
