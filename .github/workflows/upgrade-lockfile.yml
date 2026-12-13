@@ -21,6 +21,5 @@ jobs:
           if git diff --quiet -- package-lock.json; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
           git commit -m "chore: lock dependencies for Next.js 16 upgrade"
           git push origin HEAD
