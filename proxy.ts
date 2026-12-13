@@ -18,7 +18,7 @@ function isProtectedApi(path:string,method:string){return path.startsWith("/api/
 function getRoleKeys(rows:unknown){if(!Array.isArray(rows))return new Set<string>();return new Set(rows.map((r:any)=>typeof r==="string"?r:r?.role_key).filter((r):r is string=>typeof r==="string"));}
 function denied(code:string,message:string){return NextResponse.json({error:message,code,message},{status:403});}
 
-export async function middleware(request:NextRequest){
+export async function proxy(request:NextRequest){
   let response=NextResponse.next({request});
   const path=request.nextUrl.pathname;
 

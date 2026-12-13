@@ -6,23 +6,28 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test:biocore": "node --test tests/biocore/*.test.mjs"
+    "test:biocore": "node --test tests/biocore/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run test:biocore"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.57.0",
     "lucide-react": "^0.468.0",
-    "next": "14.2.32",
+    "next": "16.5.1",
     "qrcode.react": "^4.2.0",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "web-push": "^3.6.7"
   },
   "devDependencies": {
-    "@types/node": "^20.17.0",
-    "@types/react": "^18.3.0",
-    "@types/react-dom": "^18.3.0",
-    "typescript": "^5.6.0",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3",
     "@types/web-push": "^3.6.4"
+  },
+  "engines": {
+    "node": ">=22.12.0 <23"
   }
 }

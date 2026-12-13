@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import {ArrowLeft,BarChart3,Clock3,Gauge,ShieldCheck,WalletCards} from "lucide-react";
 
 const money=(n:any)=>n==null||!Number.isFinite(Number(n))?"Not configured":"₦"+Number(n).toLocaleString("en-NG",{maximumFractionDigits:0});
@@ -9,9 +10,10 @@ const labels:any={"7d":"7D","30d":"30D","90d":"90D","since_inception":"Since inc
 
 function Chart({series}:{series:any[]}){if(!series?.length)return <div className="strategy-chart-empty"><BarChart3 size={22}/><span>No confirmed NAV history yet.</span></div>;const w=900,h=280,p=24,v=series.map(x=>Number(x.nav)),min=Math.min(...v),max=Math.max(...v),range=max-min||1,pts=series.map((x,i)=>{const xx=p+i/Math.max(series.length-1,1)*(w-p*2),yy=h-p-(Number(x.nav)-min)/range*(h-p*2);return xx+","+yy}).join(" ");return <div className="strategy-chart"><svg viewBox={"0 0 "+w+" "+h}><polyline points={pts} fill="none" className="chart-line"/></svg><div className="chart-caption"><span>{series[0]?.date}</span><b>₦{Number(series[series.length-1]?.nav||0).toFixed(4)}</b><span>{series[series.length-1]?.date}</span></div></div>}
 
-export default function StrategyPage({params}:{params:{id:string}}){
+export default function StrategyPage(){
+ const {id}=useParams<{id:string}>();
  const[period,setPeriod]=useState("since_inception"),[d,setD]=useState<any>(),[loading,setLoading]=useState(true),[error,setError]=useState("");
- useEffect(()=>{setLoading(true);fetch("/api/strategies/"+params.id+"/intelligence?period="+period,{cache:"no-store"}).then(async r=>{const x=await r.json();if(!r.ok)throw Error(x.error||"Unable to load strategy.");return x}).then(setD).catch(e=>setError(e.message)).finally(()=>setLoading(false))},[params.id,period]);
+ useEffect(()=>{setLoading(true);fetch("/api/strategies/"+id+"/intelligence?period="+period,{cache:"no-store"}).then(async r=>{const x=await r.json();if(!r.ok)throw Error(x.error||"Unable to load strategy.");return x}).then(setD).catch(e=>setError(e.message)).finally(()=>setLoading(false))},[id,period]);
  if(loading&&!d)return <section className="dashboard-content dashboard-spacing-page"><div className="premium-empty"><BarChart3 size={22}/><h3>Loading strategy intelligence</h3></div></section>;
  if(error)return <section className="dashboard-content dashboard-spacing-page"><div className="notice">{error}</div></section>;
  const s=d?.strategy||{},p=d?.performance||{},r=d?.risk||{},b=d?.behaviour||{},c=d?.capacity||{},l=d?.liquidity||{};

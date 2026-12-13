@@ -3,7 +3,7 @@
 Status: implementation architecture approved for the existing stack
 Target branch: `main`
 Runtime status: biometric processing not implemented; all biometric operations must remain disabled
-Production database: unchanged
+Production database: private BioCore schema added; no existing records changed
 Production application behaviour: unchanged
 
 ## Product goal
@@ -22,7 +22,7 @@ The existing Supabase Auth identity remains authoritative. BioCore must not crea
 
 Vercel Functions are serverless compute, not a permanently running private machine. Their endpoints are internet-reachable and must be protected by server-side authentication and authorization. They do not provide a private network boundary around an inference process in the same way as a private container service.
 
-The current ZYNTH Vercel project is on the Hobby plan. Current Vercel documentation describes a standard function ceiling of 2 GB memory / 1 vCPU, a 250 MB compressed Node.js function bundle (500 MB for Python), and a 4.5 MB request/response body limit by default. Fluid Compute changes duration limits, but does not provide a GPU. These limits can change and must be rechecked before model deployment.
+The current ZYNTH Vercel project is on the Hobby plan. The standard function baseline is 2 GB memory / 1 vCPU, a 250 MB function package-size limit (500 MB for Python), and a 4.5 MB request/response body limit. Vercel has beta options for Large Functions up to 5 GB with Fluid Compute, and 20 MiB request bodies; the larger body limit requires Performance memory (4 GB), which is not available on the current Hobby plan. Do not assume either beta is available to this project. Fluid Compute does not provide a GPU. These limits can change and must be rechecked before model deployment.
 
 Consequences:
 
@@ -46,11 +46,10 @@ No other hosting service or biometric vendor is part of this design.
 
 Use a dedicated schema such as `biocore`, not the existing public profile tables.
 
-Candidate tables, to be added only after migration history is reconciled:
+Tables created by the isolated BioCore migration (no application grants or policies):
 
 - `enrollments`: user UUID, status, consent/notice version, timestamps, model and template version, encrypted template bytes, encryption key version.
 - `challenges`: opaque challenge ID, user UUID, purpose, created/expiry time, status and attempt count.
-- `consumed_nonces`: unique nonce hash and expiry, enforcing one-time use atomically.
 - `security_events`: minimal event type, result, model version, timestamp and correlation ID; never frames, templates, credentials or raw embeddings.
 
 Security rules:
@@ -65,7 +64,7 @@ Security rules:
 - Keep encryption keys in server-only Vercel environment variables, separate from the Supabase service-role credential; never commit or paste secrets into chat. Document key rotation and recovery before enrolment.
 - Do not use pgvector for this first 1:1 verification design. A decrypted template should be compared only inside the server-side verification process; similarity search is not required.
 
-The live database migration history and repository migration history were previously found to be inconsistent. Do not apply BioCore migrations, repair migration history, or alter existing financial, user, KYC, security, device/session or audit records until that mismatch is reconciled and a reviewed migration is prepared.
+The live database migration history and repository migration history remain inconsistent. One isolated, additive BioCore schema migration has been applied and recorded; it does not modify existing financial, user, KYC, security, device/session or audit records. Do not run bulk supabase db push, repair migration history, or apply unrelated migrations until the mismatch is reconciled.
 
 ## Biometric media and retention
 
@@ -106,7 +105,7 @@ Model artifacts must be pinned by immutable version and cryptographic digest, li
 3. Run inference proof-of-concept in isolated test fixtures only; benchmark cold/warm latency, memory, CPU, bundle size, payload and concurrency.
 4. Verify model code and weights licensing and provenance.
 5. Complete PAD attack testing and demographic performance evaluation.
-6. Reconcile Supabase migration histories; prepare and review a dedicated isolated-schema migration.
+6. Reconcile the remaining Supabase migration-history mismatch before further schema work.
 7. Implement encryption/key rotation, RLS/grants, challenge lifecycle, atomic replay prevention, rate limits and audit controls.
 8. Complete independent security review, privacy impact assessment and regression testing.
 9. Test internal consenting accounts with no financial authority.
@@ -115,8 +114,8 @@ Model artifacts must be pinned by immutable version and cryptographic digest, li
 ## Current state
 
 - Existing login, session and PWA code remains authoritative.
-- No BioCore tables or biometric migrations have been applied.
+- The private biocore schema and three empty tables exist in Supabase; RLS is enabled and no application role has schema/table grants.
 - No raw biometric data has been collected or stored.
 - No face matching or PAD model has been enabled.
-- The architecture document is the only BioCore-related change currently released.
+- The isolated schema is deployed, but the app has no database access to it and all biometric APIs remain disabled.
 - The next implementation work must stay inside this Vercel/GitHub/Supabase boundary.

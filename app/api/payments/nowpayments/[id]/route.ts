@@ -7,12 +7,13 @@ import {normalizeNowStatus,nowRequest} from "@/lib/nowpayments";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function GET(_req:Request,{params}:{params:{id:string}}){
+export async function GET(_req:Request,{params}:{params:Promise<{id:string}>}){
+  const {id}=await params;
   const client=await createSupabaseServerClient();
   const {data:{user}}=await client.auth.getUser();
   if(!user)return NextResponse.json({error:"Authentication required."},{status:401});
 
-  const key=String(params.id||"").trim();
+  const key=String(id||"").trim();
   if(!key)return NextResponse.json({error:"Crypto payment reference is required."},{status:400});
 
   let {data,error}=await client
