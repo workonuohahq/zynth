@@ -102,10 +102,27 @@ create trigger biocore_consent_events_append_only
 before update or delete on biocore.consent_events
 for each row execute function biocore.reject_consent_ledger_mutation();
 
+create or replace function biocore.reject_notice_mutation()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog
+as $
+begin
+  if tg_op = 'UPDATE'
+     and old.is_current = true
+     and new.is_current = false
+     and (to_jsonb(new) - 'is_current') = (to_jsonb(old) - 'is_current') then
+    return new;
+  end if;
+  raise exception 'BIOCORE_NOTICE_IMMUTABLE';
+end;
+$;
+
 drop trigger if exists biocore_consent_notices_immutable on biocore.consent_notices;
 create trigger biocore_consent_notices_immutable
 before update or delete on biocore.consent_notices
-for each row execute function biocore.reject_consent_ledger_mutation();
+for each row execute function biocore.reject_notice_mutation();
 
 -- Internal transaction helper: immediately disables the user's biometric path,
 -- clears ciphertext metadata, revokes challenges, and writes non-payload audit
@@ -203,7 +220,7 @@ begin
   if p_user_id is null or p_correlation_id is null or p_idempotency_key is null then
     raise exception 'BIOCORE_INVALID_REQUEST';
   end if;
-  if p_decision not in ('granted','declined') then
+  if p_decision is null or p_decision not in ('granted','declined') then
     raise exception 'BIOCORE_INVALID_DECISION';
   end if;
   if p_policy_version is null or length(p_policy_version) not between 1 and 100 then
@@ -223,15 +240,7 @@ begin
   perform 1 from auth.users where id = p_user_id;
   if not found then raise exception 'BIOCORE_ACCOUNT_NOT_FOUND'; end if;
 
-  insert into biocore.consent_state(
-    user_id,state,purpose,notice_version,notice_digest,policy_version,
-    latest_event_id,consented_at,withdrawn_at
-  ) values (
-    p_user_id,'declined','face_verification',v_notice.notice_version,
-    v_notice.notice_digest,p_policy_version,gen_random_uuid(),null,null
-  )
-  on conflict (user_id) do nothing;
-
+  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
   perform 1 from biocore.consent_state where user_id = p_user_id for update;
 
   select * into v_existing
@@ -244,9 +253,10 @@ begin
        or v_existing.policy_version <> p_policy_version then
       raise exception 'BIOCORE_IDEMPOTENCY_CONFLICT';
     end if;
-    return (
-      select jsonb_build_object('state',s.state,'eventId',s.latest_event_id,'updatedAt',s.updated_at)
-      from biocore.consent_state s where s.user_id = p_user_id
+    return jsonb_build_object(
+      'state', case when v_existing.event_type = 'consent_granted' then 'consented' else 'declined' end,
+      'eventId', v_existing.id,
+      'updatedAt', v_existing.recorded_at
     );
   end if;
 
@@ -262,17 +272,24 @@ begin
 
   v_state := case when p_decision = 'granted' then 'consented' else 'declined' end;
 
-  update biocore.consent_state
-     set state = v_state,
-         purpose = 'face_verification',
-         notice_version = v_notice.notice_version,
-         notice_digest = v_notice.notice_digest,
-         policy_version = p_policy_version,
-         latest_event_id = v_event_id,
-         consented_at = case when v_state = 'consented' then v_now else null end,
-         withdrawn_at = null,
-         updated_at = v_now
-   where user_id = p_user_id;
+  insert into biocore.consent_state(
+    user_id,state,purpose,notice_version,notice_digest,policy_version,
+    latest_event_id,consented_at,withdrawn_at,updated_at
+  ) values (
+    p_user_id,v_state,'face_verification',v_notice.notice_version,
+    v_notice.notice_digest,p_policy_version,v_event_id,
+    case when v_state = 'consented' then v_now else null end,null,v_now
+  )
+  on conflict (user_id) do update set
+    state = excluded.state,
+    purpose = excluded.purpose,
+    notice_version = excluded.notice_version,
+    notice_digest = excluded.notice_digest,
+    policy_version = excluded.policy_version,
+    latest_event_id = excluded.latest_event_id,
+    consented_at = excluded.consented_at,
+    withdrawn_at = null,
+    updated_at = excluded.updated_at;
 
   if v_state = 'declined' then
     perform biocore.revoke_user_enrollment_data(p_user_id);
@@ -384,12 +401,7 @@ begin
   perform 1 from auth.users where id=p_user_id;
   if not found then raise exception 'BIOCORE_ACCOUNT_NOT_FOUND'; end if;
 
-  insert into biocore.consent_state(
-    user_id,state,purpose,policy_version,latest_event_id,withdrawn_at
-  ) values (
-    p_user_id,'withdrawn','face_verification',p_policy_version,gen_random_uuid(),v_now
-  ) on conflict (user_id) do nothing;
-
+  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
   select * into v_state from biocore.consent_state where user_id=p_user_id for update;
 
   select * into v_existing from biocore.consent_events
@@ -398,7 +410,10 @@ begin
     if v_existing.event_type <> 'consent_withdrawn' then
       raise exception 'BIOCORE_IDEMPOTENCY_CONFLICT';
     end if;
-    return jsonb_build_object('state',v_state.state,'eventId',v_state.latest_event_id,'updatedAt',v_state.updated_at);
+    if v_existing.policy_version <> p_policy_version then
+      raise exception 'BIOCORE_IDEMPOTENCY_CONFLICT';
+    end if;
+    return jsonb_build_object('state','withdrawn','eventId',v_existing.id,'updatedAt',v_existing.recorded_at);
   end if;
 
   insert into biocore.consent_events(
@@ -409,14 +424,20 @@ begin
     v_state.notice_digest,p_policy_version,p_correlation_id,p_idempotency_key
   ) returning id into v_event_id;
 
-  update biocore.consent_state
-     set state='withdrawn',
-         policy_version=p_policy_version,
-         latest_event_id=v_event_id,
-         consented_at=null,
-         withdrawn_at=v_now,
-         updated_at=v_now
-   where user_id=p_user_id;
+  insert into biocore.consent_state(
+    user_id,state,purpose,notice_version,notice_digest,policy_version,
+    latest_event_id,consented_at,withdrawn_at,updated_at
+  ) values (
+    p_user_id,'withdrawn','face_verification',v_state.notice_version,
+    v_state.notice_digest,p_policy_version,v_event_id,null,v_now,v_now
+  )
+  on conflict (user_id) do update set
+    state='withdrawn',
+    policy_version=excluded.policy_version,
+    latest_event_id=excluded.latest_event_id,
+    consented_at=null,
+    withdrawn_at=excluded.withdrawn_at,
+    updated_at=excluded.updated_at;
 
   perform biocore.revoke_user_enrollment_data(p_user_id);
 
