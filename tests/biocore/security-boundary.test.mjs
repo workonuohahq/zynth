@@ -5,14 +5,14 @@ const read=(path)=>readFile(new URL(path,import.meta.url),"utf8");
 
 test("mutating routes authenticate before fail-closed response",async()=>{
  for(const route of ["../../app/api/biocore/enroll/route.ts","../../app/api/biocore/challenge/route.ts","../../app/api/biocore/verify/route.ts"]){
-  const source=await read(route);const auth=source.indexOf("getBioCoreAuthResult()");const disabled=source.indexOf("bioCoreDisabledResponse()");
+  const source=await read(route);const auth=source.indexOf("getBioCoreAuthResult(request)");const disabled=source.indexOf("bioCoreDisabledResponse()");
   assert.ok(auth>=0,route+" must authenticate");assert.ok(disabled>auth,route+" must fail closed after auth");
   assert.match(source,/runtime = "nodejs"/);assert.doesNotMatch(source,/request\.json\(|formData\(|arrayBuffer\(/);
  }
 });
 test("status endpoint is authenticated and non-cacheable",async()=>{
  const source=await read("../../app/api/biocore/status/route.ts");
- assert.ok(source.indexOf("getBioCoreAuthResult()")<source.indexOf("getBioCoreStatus()"));
+ assert.ok(source.indexOf("getBioCoreAuthResult(request)")<source.indexOf("getBioCoreStatus()"));
  assert.match(source,/Cache-Control.*no-store/);
 });
 test("schema is isolated, RLS protected and grants no application access",async()=>{
@@ -30,4 +30,11 @@ test("schema is isolated, RLS protected and grants no application access",async(
 test("BioCore functions are pinned to the Supabase EU region",async()=>{
  const config=JSON.parse(await read("../../vercel.json"));
  assert.deepEqual(config.functions["app/api/biocore/**/*.ts"].regions,["dub1"]);
+});
+
+test("route boundary validates the existing PWA credential itself",async()=>{
+ const source=await read("../../lib/biocore/server.ts");
+ assert.match(source,/PWA_TOKEN_HEADER/);
+ assert.match(source,/validatePwaCredential\(supabase, data\.user\.id, pwaToken\)/);
+ assert.match(source,/kind:"forbidden"/);
 });
