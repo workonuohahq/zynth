@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { ArrowRight, LockKeyhole, ShieldCheck, Zap } from "lucide-react";
 
-export default function Home({ searchParams }: { searchParams?: { error?: string; error_code?: string; error_description?: string } }) {
-  if (searchParams?.error || searchParams?.error_code) {
-    const expired = searchParams.error_code === "otp_expired";
+export default async function Home({ searchParams }: { searchParams?: Promise<{ error?: string; error_code?: string; error_description?: string }> }) {
+  const resolvedSearchParams = await searchParams;
+  if (resolvedSearchParams?.error || resolvedSearchParams?.error_code) {
+    const expired = resolvedSearchParams.error_code === "otp_expired";
     return (
       <main className="auth-shell auth-result-shell">
         <div className="auth-card auth-result-card">
