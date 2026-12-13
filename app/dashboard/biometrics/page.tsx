@@ -59,9 +59,25 @@ export default function BiometricsPage() {
             <b>{ready ? "Your choice comes first." : "Your account remains protected."}</b>
             <p>Biometric verification will be optional. Declining or withdrawing consent will not remove access to ordinary account verification methods.</p>
           </div>
+          <div className="biometric-activation-control">
+            <button
+              type="button"
+              className="fund-btn"
+              disabled
+              aria-describedby="biometric-activation-help"
+              title="Biometric enrolment is not yet approved for production."
+            >
+              <ShieldCheck size={16} /> Enable biometric verification
+            </button>
+            <small id="biometric-activation-help">
+              {loading
+                ? "Checking whether the service is available…"
+                : "Not available yet. This control will only be enabled after consent recording, encrypted template storage, withdrawal and deletion, liveness testing, and independent security review are complete."}
+            </small>
+          </div>
           {loading && <div className="security-loading"><RefreshCw className="spin" size={18} /> Checking feature availability…</div>}
           {error && <div className="notice" role="status">{error}</div>}
-          {!loading && !error && <span className={ready ? "security-current" : "security-coming"}>{ready ? "ENROLMENT AVAILABLE" : "IN DEVELOPMENT"}</span>}
+          {!loading && !error && <span className={ready ? "security-current" : "security-coming"}>{ready ? "SERVICE GATES NOT YET CLEARED" : "IN DEVELOPMENT"}</span>}
         </section>
 
         <section className="panel">
