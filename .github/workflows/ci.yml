@@ -30,3 +30,46 @@ jobs:
         run: npm run typecheck
       - name: Build
         run: npm run build
+
+  biocore-database:
+    name: BioCore isolated PostgreSQL lifecycle tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.6
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: biocore_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d biocore_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: biocore_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Bootstrap isolated Supabase auth roles
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN;"
+          psql -v ON_ERROR_STOP=1 -c "CREATE ROLE authenticated NOLOGIN;"
+          psql -v ON_ERROR_STOP=1 -c "CREATE ROLE service_role NOLOGIN BYPASSRLS;"
+          psql -v ON_ERROR_STOP=1 -c "CREATE SCHEMA auth;"
+          psql -v ON_ERROR_STOP=1 -c "CREATE TABLE auth.users (id uuid PRIMARY KEY);"
+      - name: Apply BioCore schema and lifecycle migrations
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261213161956_zynth_biocore_private_schema.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261213190000_biocore_consent_ledger_lifecycle.sql
+      - name: Verify consent, withdrawal, deletion and grants
+        run: psql -v ON_ERROR_STOP=1 -f tests/biocore/database.test.sql
