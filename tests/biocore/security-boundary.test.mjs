@@ -26,3 +26,8 @@ test("schema is isolated, RLS protected and grants no application access",async(
  assert.doesNotMatch(sql,/create policy/);
  assert.doesNotMatch(sql,/raw_image|raw_video|selfie_url|image_url|video_url/);
 });
+
+test("BioCore functions are pinned to the Supabase EU region",async()=>{
+ const config=JSON.parse(await read("../../vercel.json"));
+ assert.deepEqual(config.functions["app/api/biocore/**/*.ts"].regions,["dub1"]);
+});
