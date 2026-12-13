@@ -8,7 +8,22 @@
     }
   ],
   "functions": {
-    "app/api/biocore/**/*.ts": {
+    "app/api/biocore/status/route.ts": {
+      "regions": [
+        "dub1"
+      ]
+    },
+    "app/api/biocore/enroll/route.ts": {
+      "regions": [
+        "dub1"
+      ]
+    },
+    "app/api/biocore/challenge/route.ts": {
+      "regions": [
+        "dub1"
+      ]
+    },
+    "app/api/biocore/verify/route.ts": {
       "regions": [
         "dub1"
       ]
