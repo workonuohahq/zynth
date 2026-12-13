@@ -97,7 +97,7 @@ export default function BiometricsPage() {
       }
       setActionMessage(decision === "granted"
         ? "Your consent choice was recorded. Biometric enrolment is still locked and no face data has been collected."
-        : "Your decision to decline was recorded. No biometric enrolment has been started.");
+        : "Your decision to decline was recorded. Any pending or active biometric enrolment has been revoked.");
       await refresh();
     } catch (e) {
       setActionMessage(e instanceof Error ? e.message : "Unable to record your choice.");
@@ -123,7 +123,7 @@ export default function BiometricsPage() {
         }
         throw new Error("Consent withdrawal could not be completed. Please try again.");
       }
-      setActionMessage("Your consent has been withdrawn. Pending biometric enrolments and challenges have been revoked.");
+      setActionMessage("Your consent has been withdrawn. Biometric enrolments and pending challenges have been revoked.");
       await refresh();
     } catch (e) {
       setActionMessage(e instanceof Error ? e.message : "Unable to withdraw consent.");
