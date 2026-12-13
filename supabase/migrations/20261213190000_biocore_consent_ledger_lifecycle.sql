@@ -140,7 +140,7 @@ begin
   select exists (
     select 1 from biocore.enrollments
     where user_id = p_user_id
-      and (status in ('pending','active') or encrypted_template is not null)
+      and encrypted_template is not null
   ) into v_had_template;
 
   update biocore.enrollments
