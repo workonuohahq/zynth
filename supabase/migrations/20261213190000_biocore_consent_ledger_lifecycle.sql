@@ -182,6 +182,8 @@ end;
 $$;
 
 revoke all on function biocore.revoke_user_enrollment_data(uuid) from public, anon, authenticated, service_role;
+revoke all on function biocore.reject_consent_ledger_mutation() from public, anon, authenticated, service_role;
+revoke all on function biocore.reject_notice_mutation() from public, anon, authenticated, service_role;
 
 -- Returns only the currently published notice. No notice is seeded by this
 -- migration: publication requires privacy/legal approval of the actual wording.
@@ -471,6 +473,7 @@ declare
   v_now timestamptz := now();
 begin
   if p_user_id is null
+     or p_action is null
      or p_action not in ('consent_read','consent_write','consent_withdraw')
      or p_limit not between 1 and 60
      or p_window_seconds not between 1 and 3600 then
