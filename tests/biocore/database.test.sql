@@ -168,7 +168,7 @@ end;
 $$;
 reset role;
 
-do $
+do $$
 declare
   v_status text;
   v_ciphertext bytea;
@@ -184,11 +184,11 @@ begin
    where user_id='22222222-2222-4222-8222-222222222222';
   if v_challenge_state <> 'expired' then raise exception 'decline did not expire challenge'; end if;
 end;
-$;
+$$;
 
 -- The per-user fixed-window limiter is atomic and enforced server-side.
 set role service_role;
-do $
+do $$
 declare
   v_allowed boolean;
 begin
@@ -201,7 +201,7 @@ begin
   );
   if v_allowed then raise exception 'second request bypassed rate limit'; end if;
 end;
-$;
+$$;
 reset role;
 
 -- Account deletion anonymises immutable consent events, while deleting the
