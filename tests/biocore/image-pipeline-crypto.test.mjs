@@ -42,3 +42,22 @@ test("encrypts and authenticates template bytes with context-bound AES-GCM",asyn
 test("refuses to encrypt without a managed key provider",async()=>{
  await assert.rejects(encryptBioCoreTemplate({plaintext:new Uint8Array([1]),context:{userId:"u",enrollmentId:"e",templateFormatVersion:"v1",modelVersion:"m"}}),e=>e instanceof BioCoreCryptoError&&e.code==="KEY_PROVIDER_UNAVAILABLE");
 });
+
+
+test("runs server-side decode, detector adapter and alignment as one pipeline",async()=>{
+ const pixels=new Uint8Array(200*200*3).fill(80);
+ const sharpFactory=()=>({
+  metadata:async()=>({format:"jpeg",width:200,height:200,pages:1}),
+  rotate(){return this;},removeAlpha(){return this;},toColourspace(){return this;},raw(){return this;},
+  toBuffer:async()=>({data:pixels,info:{width:200,height:200,channels:3}})
+ });
+ const {processBioCoreImageFrame}=await import("../../lib/biocore/image-pipeline.mjs");
+ const result=await processBioCoreImageFrame(new Uint8Array([1]),{
+  sharpFactory,
+  detector:async frame=>{
+   assert.equal(frame.width,200);assert.equal(frame.channels,3);
+   return [{confidence:0.99,landmarks:[{x:65,y:65},{x:95,y:65},{x:80,y:82},{x:69,y:99},{x:91,y:99}]}];
+  }
+ });
+ assert.equal(result.alignedFace.width,112);assert.equal(result.detectorConfidence,0.99);
+});
