@@ -79,7 +79,8 @@ export async function POST(request: Request) {
   // sufficient protection against direct API requests. Keep false until the
   // approved notice is published, the migration is safely deployed, and the
   // privacy/security release approvals have been recorded.
-  if (!getBioCoreStatus().consentFlowEnabled) {
+  const consentFlowEnabled = (getBioCoreStatus() as { consentFlowEnabled?: boolean }).consentFlowEnabled === true;
+  if (!consentFlowEnabled) {
     return NextResponse.json(
       { error: "BIOCORE_CONSENT_UNAVAILABLE", message: "Biometric consent collection is not currently available." },
       { status: 503, headers: { ...headers, "Retry-After": "300" } }
