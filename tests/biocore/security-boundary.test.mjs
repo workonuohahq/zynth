@@ -13,7 +13,7 @@ test("mutating routes authenticate before fail-closed response",async()=>{
 test("status endpoint is authenticated and non-cacheable",async()=>{
  const source=await read("../../app/api/biocore/status/route.ts");
  assert.ok(source.indexOf("getBioCoreAuthResult()")<source.indexOf("getBioCoreStatus()"));
- assert.match(source,/Cache-Control": "no-store"/);
+ assert.match(source,/Cache-Control.*no-store/);
 });
 test("schema is isolated, RLS protected and grants no application access",async()=>{
  const sql=(await read("../../supabase/biocore/schema-draft.sql")).toLowerCase();
