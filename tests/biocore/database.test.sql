@@ -114,8 +114,9 @@ begin
     if sqlerrm <> 'BIOCORE_APPEND_ONLY_LEDGER' then raise; end if;
   end;
 
-  if has_table_privilege('service_role','biocore.consent_events','SELECT') then
-    raise exception 'service_role unexpectedly has direct ledger table access';
+  if has_table_privilege('service_role','biocore.consent_events','SELECT')
+     or has_table_privilege('service_role','biocore.request_limits','SELECT') then
+    raise exception 'service_role unexpectedly has direct private table access';
   end if;
   if has_function_privilege('anon','public.zynth_biocore_record_consent(uuid,text,text,text,uuid,uuid)','EXECUTE') then
     raise exception 'anon unexpectedly can execute consent RPC';
@@ -151,6 +152,24 @@ begin
   end;
 end;
 $$;
+reset role;
+
+-- The per-user fixed-window limiter is atomic and enforced server-side.
+set role service_role;
+do $
+declare
+  v_allowed boolean;
+begin
+  v_allowed := public.zynth_biocore_consume_rate_limit(
+    '22222222-2222-4222-8222-222222222222','consent_read',1,60
+  );
+  if not v_allowed then raise exception 'first request was unexpectedly rate limited'; end if;
+  v_allowed := public.zynth_biocore_consume_rate_limit(
+    '22222222-2222-4222-8222-222222222222','consent_read',1,60
+  );
+  if v_allowed then raise exception 'second request bypassed rate limit'; end if;
+end;
+$;
 reset role;
 
 -- Account deletion anonymises immutable consent events, while deleting the
