@@ -12,7 +12,7 @@ test("consent writes are blocked by a server-side release gate", async () => {
   assert.match(policy, /consentFlowEnabled:\s*BIOCORE_CONSENT_FLOW_ENABLED/);
   assert.match(route, /import \{ BIOCORE_CONSENT_FLOW_ENABLED \} from "@\/lib\/biocore\/policy\.mjs"/);
 
-  const gate = route.indexOf("if (!BIOCORE_CONSENT_FLOW_ENABLED)");
+  const gate = route.indexOf("if (!getBioCoreStatus().consentFlowEnabled)");
   const databaseClient = route.indexOf("createSupabaseAdminClient()", route.indexOf("export async function POST"));
   assert.ok(gate >= 0, "POST must enforce the server-side consent gate");
   assert.ok(databaseClient > gate, "the gate must run before any consent database operation");
