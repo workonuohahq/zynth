@@ -34,6 +34,17 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
   }, [userId]);
 
   useEffect(() => {
+    const onLockNow = () => { const updated = readConfig(userId); setConfig(updated); setLocked(Boolean(updated?.enabled)); };
+    const onConfigUpdated = () => { setConfig(readConfig(userId)); };
+    window.addEventListener("zynth:lock-now", onLockNow);
+    window.addEventListener("zynth:lock-config-updated", onConfigUpdated);
+    return () => {
+      window.removeEventListener("zynth:lock-now", onLockNow);
+      window.removeEventListener("zynth:lock-config-updated", onConfigUpdated);
+    };
+  }, [userId]);
+
+  useEffect(() => {
     if (!ready || !config?.enabled) return;
     const lock = () => setLocked(true);
     const reset = () => {
@@ -41,19 +52,13 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
       timer.current = setTimeout(lock, 5 * 60 * 1000);
     };
     const onVisibility = () => { if (document.visibilityState === "hidden") lock(); else reset(); };
-    const onLockNow = () => { const updated = readConfig(userId); setConfig(updated); setLocked(Boolean(updated?.enabled)); };
-    const onConfigUpdated = () => { setConfig(readConfig(userId)); };
     ["pointerdown", "keydown", "touchstart"].forEach(event => window.addEventListener(event, reset, { passive: true }));
     document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("zynth:lock-now", onLockNow);
-    window.addEventListener("zynth:lock-config-updated", onConfigUpdated);
     reset();
     return () => {
       if (timer.current) clearTimeout(timer.current);
       ["pointerdown", "keydown", "touchstart"].forEach(event => window.removeEventListener(event, reset));
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("zynth:lock-now", onLockNow);
-      window.removeEventListener("zynth:lock-config-updated", onConfigUpdated);
     };
   }, [ready, config]);
 
