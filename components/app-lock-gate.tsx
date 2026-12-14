@@ -16,6 +16,20 @@ function readConfig(userId: string): LockConfig | null {
   try { const raw = localStorage.getItem(keyFor(userId)); return raw ? JSON.parse(raw) as LockConfig : null; } catch { return null; }
 }
 function bytes(length: number) { const v = new Uint8Array(length); crypto.getRandomValues(v); return v; }
+function derEcdsaToRaw(signature: Uint8Array): Uint8Array {
+  if (signature[0] !== 0x30) throw new Error("Invalid ECDSA signature.");
+  let offset = 2;
+  if (signature[1] & 0x80) offset += (signature[1] & 0x7f);
+  if (signature[offset] !== 0x02) throw new Error("Invalid ECDSA signature.");
+  const rLength = signature[offset + 1]; const rStart = offset + 2; offset = rStart + rLength;
+  if (signature[offset] !== 0x02) throw new Error("Invalid ECDSA signature.");
+  const sLength = signature[offset + 1]; const sStart = offset + 2;
+  const raw = new Uint8Array(64);
+  const r = signature.slice(rStart, rStart + rLength).slice(-32);
+  const s = signature.slice(sStart, sStart + sLength).slice(-32);
+  raw.set(r, 32 - r.length); raw.set(s, 64 - s.length);
+  return raw;
+}
 
 export default function AppLockGate({ userId, children }: { userId: string; children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -111,7 +125,8 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
       const publicKey = await crypto.subtle.importKey("spki", decode(config.publicKey), algorithm, false,
         [config.publicKeyAlgorithm === -7 ? "verify" : "verify"]);
       const verifyAlgorithm = config.publicKeyAlgorithm === -7 ? { name: "ECDSA", hash: "SHA-256" } : { name: "RSASSA-PKCS1-v1_5" };
-      const valid = await crypto.subtle.verify(verifyAlgorithm, publicKey, response.signature, signedData);
+      const signature = config.publicKeyAlgorithm === -7 ? derEcdsaToRaw(new Uint8Array(response.signature)) : response.signature;
+      const valid = await crypto.subtle.verify(verifyAlgorithm, publicKey, signature, signedData);
       if (!valid) throw new Error("Device signature verification failed.");
       setLocked(false); setMessage("");
     } catch { setMessage("Device verification failed or was cancelled. Use your PIN or pattern."); }
