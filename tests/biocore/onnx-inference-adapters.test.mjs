@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createBioCoreOnnxInferenceAdapters, BioCoreInferenceAdapterError } from "../../lib/biocore/onnx-inference-adapters.mjs";
+import { createBioCoreOnnxInferenceAdapters } from "../../lib/biocore/onnx-inference-adapters.mjs";
 
 const tensor = { dims: [1, 3, 112, 112], data: new Float32Array(3 * 112 * 112) };
 const tasks = ["face_detection", "face_embedding", "face_liveness"];
@@ -28,10 +28,16 @@ test("runs detector, embedding and PAD through their dedicated model adapters", 
   assert.equal(live.live, true);
 });
 
-test("rejects malformed ONNX input tensors before execution", async () => {
-  const deps = makeDeps({ preprocessors: { face_detection: async () => ({ input: { dims: [0], data: new Float32Array(1) } }) } });
-  const adapters = createBioCoreOnnxInferenceAdapters(deps);
-  await assert.rejects(adapters.detector(new Uint8Array([1])), error => error.code === "INPUT_INVALID");
+test("rejects malformed or oversized ONNX input tensors before execution", async () => {
+  const invalidDimensions = createBioCoreOnnxInferenceAdapters(makeDeps({ preprocessors: { face_detection: async () => ({ input: { dims: [0], data: new Float32Array(1) } }) } }));
+  await assert.rejects(invalidDimensions.detector(new Uint8Array([1])), error => error.code === "INPUT_INVALID");
+  const mismatchedLength = createBioCoreOnnxInferenceAdapters(makeDeps({ preprocessors: { face_detection: async () => ({ input: { dims: [1, 3, 112, 112], data: new Float32Array(10) } }) } }));
+  await assert.rejects(mismatchedLength.detector(new Uint8Array([1])), error => error.code === "INPUT_INVALID");
+});
+
+test("does not leak preprocessing exceptions", async () => {
+  const adapters = createBioCoreOnnxInferenceAdapters(makeDeps({ preprocessors: { face_detection: async () => { throw new Error("private image bytes"); } } }));
+  await assert.rejects(adapters.detector(new Uint8Array([1])), error => error.code === "PREPROCESS_FAILED" && !error.message.includes("private"));
 });
 
 test("rejects malformed detector and embedding output", async () => {
