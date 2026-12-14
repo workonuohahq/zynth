@@ -111,7 +111,7 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
       }
       if (encode(new Uint8Array(credential.rawId)) !== config.credentialId) throw new Error("Unexpected device credential.");
       const clientData = JSON.parse(new TextDecoder().decode(response.clientDataJSON)) as { type?: string; challenge?: string; origin?: string };
-      const toBase64Url = (value: Uint8Array) => encode(value).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+      const toBase64Url = (value: Uint8Array) => encode(value).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
       if (clientData.type !== "webauthn.get" || clientData.challenge !== toBase64Url(challenge) || clientData.origin !== location.origin) {
         throw new Error("Device authentication challenge was not valid.");
       }
