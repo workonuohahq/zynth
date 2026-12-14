@@ -28,7 +28,7 @@ export default function AppLockSettingsPage() {
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
 
-  useEffect(()=>{(async()=>{const {data}=await createSupabaseBrowserClient().auth.getUser();if(data.user){setUserId(data.user.id);try{const raw=localStorage.getItem(storageKey(data.user.id));if(raw)setConfig(JSON.parse(raw));}catch{}}})();},[]);
+  useEffect(()=>{(async()=>{const {data}=await createSupabaseBrowserClient().auth.getUser();if(data.user){setUserId(data.user.id);try{const raw=localStorage.getItem(storageKey(data.user.id));if(raw){const saved=JSON.parse(raw) as LockConfig;setConfig(saved);setMethod(saved.method);}}catch{}}})();},[]);
 
   async function save() {
     if(!userId)return;
@@ -95,6 +95,7 @@ export default function AppLockSettingsPage() {
           <div className="app-lock-inline-actions"><button type="button" className="text-action" onClick={()=>stage==="create"?setPattern([]):setConfirmPattern([])}>Clear</button>{stage==="create"&&<button type="button" className="text-action" onClick={()=>{if(pattern.length>=4)setStage("confirm");else setMessage("Connect at least four points.");}}>Continue</button>}</div>
         </div>}
         <button className="fund-btn app-lock-save" onClick={()=>void save()} disabled={busy||!userId||(method==="pattern"&&stage!=="confirm")}>{busy?"Saving…":"Save app lock"}</button>
+        {config?.enabled&&<button type="button" className="fund-btn secondary-dark" onClick={()=>window.dispatchEvent(new Event("zynth:lock-now"))}>Lock now</button>}
         {config?.enabled&&<button className="fund-btn secondary-dark" onClick={disable}>Remove app lock on this device</button>}
         <div className="account-note"><b>Recovery</b><p>If you forget the PIN or pattern, sign out and sign back in to this device, then configure a new app lock. This does not change your account password or server-side sign-in.</p></div>
       </section>
