@@ -65,7 +65,7 @@ export default function AppLockSettingsPage() {
       if(!credential)throw new Error("No device credential was created.");
       const next={...(config||{}),biometric:true,credentialId:encode(new Uint8Array(credential.rawId))} as LockConfig;
       if(!next.salt||!next.verifier||!next.method)throw new Error("Set a PIN or pattern before enabling device unlock.");
-      localStorage.setItem(storageKey(userId),JSON.stringify(next));setConfig(next);
+      localStorage.setItem(storageKey(userId),JSON.stringify(next));setConfig(next);window.dispatchEvent(new Event("zynth:lock-config-updated"));
       setMessage("Device unlock is enabled. Your phone will request its own biometric or screen-lock verification.");
     }catch(error){setMessage(error instanceof Error?error.message:"Device unlock could not be enabled.");}
     finally{setBusy(false);}
@@ -73,7 +73,7 @@ export default function AppLockSettingsPage() {
 
   function disable() {
     if(!userId)return;
-    localStorage.removeItem(storageKey(userId));setConfig(null);setMessage("App lock removed from this device.");
+    localStorage.removeItem(storageKey(userId));setConfig(null);window.dispatchEvent(new Event("zynth:lock-config-updated"));setMessage("App lock removed from this device.");
   }
 
   return <section className="dashboard-content app-lock-page">
