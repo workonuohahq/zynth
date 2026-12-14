@@ -138,7 +138,7 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
     } catch { setMessage("Device verification failed or was cancelled. Use your PIN or pattern."); }
   }
 
-  if (!ready) return <>{children}</>;
+  if (!ready) return <div className="zynth-lock-screen" role="status" aria-live="polite"><div className="zynth-lock-card"><div className="zynth-lock-brand"><span>Z</span><b>ZYNTH</b></div><div className="zynth-lock-symbol"><LockKeyhole size={25}/></div><p>Checking this device…</p></div></div>;
   if (!locked || !config?.enabled) return <>{children}</>;
 
   return <div className="zynth-lock-screen" role="dialog" aria-modal="true" aria-labelledby="zynth-lock-title">
@@ -152,7 +152,7 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
         <input aria-label="6-digit PIN" autoComplete="off" inputMode="numeric" type="password" maxLength={6} pattern="[0-9]{6}" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="••••••" />
         <button disabled={pin.length !== 6}>Unlock</button>
       </form> : <div className="zynth-lock-pattern">
-        <div className="zynth-pattern-grid">{Array.from({length:9},(_,i)=><button type="button" key={i} className={pattern.includes(i)?"selected":""} onClick={()=>setPattern(p=>p.includes(i)?p:[...p,i])} aria-label={`Pattern point ${i+1}`}>{pattern.includes(i)?pattern.indexOf(i)+1:""}</button>)}</div>
+        <div className="zynth-pattern-grid">{Array.from({length:9},(_,i)=><button type="button" key={i} className={pattern.includes(i)?"selected":""} onPointerDown={event=>{event.preventDefault();setPattern(p=>p.includes(i)?p:[...p,i]);}} onPointerEnter={event=>{if(event.buttons===1)setPattern(p=>p.includes(i)?p:[...p,i]);}} aria-label={`Pattern point ${i+1}`}>{pattern.includes(i)?pattern.indexOf(i)+1:""}</button>)}</div>
         <button type="button" disabled={pattern.length < 4} onClick={()=>void unlock(pattern.join("-"))}>Unlock with pattern</button>
         <button type="button" className="zynth-lock-text-button" onClick={()=>setPattern([])}>Clear pattern</button>
       </div>}
