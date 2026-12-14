@@ -26,13 +26,15 @@ test("runs detector, embedding and PAD through dedicated model adapters", async 
   assert.equal(live.live, true);
   assert.equal(adapters.confidenceEvidence, "test-fixture-only");
 });
-test("rejects malformed tensor dimensions, mismatched data and undeclared names", async () => {
+test("rejects malformed dimensions, mismatched tensor data and unexpected input names", async () => {
   const invalidDimensions = createBioCoreOnnxInferenceAdapters(makeDeps({ preprocessors: { face_detection: async () => ({ input: { ...tensor, dims: [0] } }) } }));
   await assert.rejects(invalidDimensions.detector(new Uint8Array([1])), error => error.code === "INPUT_INVALID");
   const mismatchedLength = createBioCoreOnnxInferenceAdapters(makeDeps({ preprocessors: { face_detection: async () => ({ input: { ...tensor, data: new Float32Array(10) } }) } }));
   await assert.rejects(mismatchedLength.detector(new Uint8Array([1])), error => error.code === "INPUT_INVALID");
-  const unexpectedName = createBioCoreOnnxInferenceAdapters(makeDeps({ preprocessors: { wrong: async () => ({ wrong: tensor }) } }));
+  const unexpectedName = createBioCoreOnnxInferenceAdapters(makeDeps({ preprocessors: { face_detection: async () => ({ wrong: tensor }) } }));
   await assert.rejects(unexpectedName.detector(new Uint8Array([1])), error => error.code === "INPUT_INVALID");
+  const wrongType = createBioCoreOnnxInferenceAdapters(makeDeps({ preprocessors: { face_detection: async () => ({ input: { ...tensor, data: new Float64Array(3 * 112 * 112) } }) } }));
+  await assert.rejects(wrongType.detector(new Uint8Array([1])), error => error.code === "INPUT_INVALID");
 });
 test("does not leak preprocessing exceptions", async () => {
   const adapters = createBioCoreOnnxInferenceAdapters(makeDeps({ preprocessors: { face_detection: async () => { throw new Error("private image bytes"); } } }));
