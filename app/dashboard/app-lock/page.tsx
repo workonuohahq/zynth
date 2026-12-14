@@ -6,7 +6,7 @@ import { ArrowLeft, Fingerprint, KeyRound, LockKeyhole, ShieldCheck } from "luci
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type LockConfig = { version: 1; enabled: boolean; method: "pin" | "pattern"; salt: string; verifier: string; biometric?: boolean; credentialId?: string };
-const encode = (v: Uint8Array) => btoa(String.fromCharCode(...v));
+const encode = (v: Uint8Array) => btoa(Array.from(v, byte => String.fromCharCode(byte)).join(""));
 const decode = (v: string) => Uint8Array.from(atob(v), c => c.charCodeAt(0));
 const random = (n: number) => { const v = new Uint8Array(n); crypto.getRandomValues(v); return v; };
 const storageKey = (id: string) => `zynth:app-lock:v1:${id}`;
@@ -43,7 +43,7 @@ export default function AppLockSettingsPage() {
       const verifier=await digest(value,salt);
       const next:LockConfig={version:1,enabled:true,method,salt,verifier,biometric:false};
       localStorage.setItem(storageKey(userId),JSON.stringify(next));
-      setConfig(next);setPin("");setConfirmPin("");setPattern([]);setConfirmPattern([]);setStage("create");
+      setConfig(next);window.dispatchEvent(new Event("zynth:lock-config-updated"));setPin("");setConfirmPin("");setPattern([]);setConfirmPattern([]);setStage("create");
       setMessage("App lock saved on this device.");
     }catch{setMessage("Unable to save this lock on your device.");}
     finally{setBusy(false);}
