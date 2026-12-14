@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Fingerprint, LockKeyhole, ShieldCheck } from "lucide-react";
 
-type LockConfig = { version: 1; enabled: boolean; method: "pin" | "pattern"; salt: string; verifier: string; biometric?: boolean; credentialId?: string };
+type LockConfig = { version: 1; enabled: boolean; method: "pin" | "pattern"; salt: string; verifier: string; biometric?: boolean; credentialId?: string; publicKey?: string; publicKeyAlgorithm?: number };
 const keyFor = (userId: string) => `zynth:app-lock:v1:${userId}`;
 const decode = (v: string) => Uint8Array.from(atob(v), c => c.charCodeAt(0));
 const encode = (v: Uint8Array) => btoa(Array.from(v, byte => String.fromCharCode(byte)).join(""));
@@ -73,22 +73,48 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
   }
 
   async function unlockWithDevice() {
-    if (!config?.credentialId || !window.PublicKeyCredential || !navigator.credentials) return;
+    if (!config?.credentialId || !config.publicKey || !config.publicKeyAlgorithm || !window.PublicKeyCredential || !navigator.credentials) return;
     try {
+      const challenge = bytes(32);
       const credential = await navigator.credentials.get({
         publicKey: {
-          challenge: bytes(32),
+          challenge,
+          rpId: location.hostname,
           allowCredentials: [{ type: "public-key", id: decode(config.credentialId) }],
           userVerification: "required",
           timeout: 60000
         }
       }) as PublicKeyCredential | null;
       const response = credential?.response as AuthenticatorAssertionResponse | undefined;
-      if (!response?.authenticatorData || !(new Uint8Array(response.authenticatorData)[32] & 0x04) || !response.signature?.byteLength) {
-        throw new Error("Your device did not confirm local user verification.");
+      if (!credential || !response?.authenticatorData || !response.clientDataJSON || !response.signature) {
+        throw new Error("Incomplete device authentication response.");
       }
+      if (encode(new Uint8Array(credential.rawId)) !== config.credentialId) throw new Error("Unexpected device credential.");
+      const clientData = JSON.parse(new TextDecoder().decode(response.clientDataJSON)) as { type?: string; challenge?: string; origin?: string };
+      const toBase64Url = (value: Uint8Array) => encode(value).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+      if (clientData.type !== "webauthn.get" || clientData.challenge !== toBase64Url(challenge) || clientData.origin !== location.origin) {
+        throw new Error("Device authentication challenge was not valid.");
+      }
+      const authData = new Uint8Array(response.authenticatorData);
+      if (authData.length < 37 || !(authData[32] & 0x01) || !(authData[32] & 0x04)) throw new Error("Device user verification was not confirmed.");
+      const expectedRpHash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(location.hostname)));
+      if (expectedRpHash.some((value, index) => value !== authData[index])) throw new Error("Device identity did not match this site.");
+      const clientHash = new Uint8Array(await crypto.subtle.digest("SHA-256", response.clientDataJSON));
+      const signedData = new Uint8Array(authData.length + clientHash.length);
+      signedData.set(authData); signedData.set(clientHash, authData.length);
+      const algorithm = config.publicKeyAlgorithm === -7
+        ? { name: "ECDSA", namedCurve: "P-256" }
+        : config.publicKeyAlgorithm === -257
+          ? { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }
+          : null;
+      if (!algorithm) throw new Error("This device credential uses an unsupported algorithm.");
+      const publicKey = await crypto.subtle.importKey("spki", decode(config.publicKey), algorithm, false,
+        [config.publicKeyAlgorithm === -7 ? "verify" : "verify"]);
+      const verifyAlgorithm = config.publicKeyAlgorithm === -7 ? { name: "ECDSA", hash: "SHA-256" } : { name: "RSASSA-PKCS1-v1_5" };
+      const valid = await crypto.subtle.verify(verifyAlgorithm, publicKey, response.signature, signedData);
+      if (!valid) throw new Error("Device signature verification failed.");
       setLocked(false); setMessage("");
-    } catch { setMessage("Device verification was cancelled or unavailable. Use your PIN or pattern."); }
+    } catch { setMessage("Device verification failed or was cancelled. Use your PIN or pattern."); }
   }
 
   if (!ready) return <>{children}</>;
