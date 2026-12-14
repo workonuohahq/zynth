@@ -4,9 +4,9 @@ This module checks the completeness and policy compliance of an evaluation repor
 
 ## Required evidence
 
-Every task-specific model report must bind to the exact SHA-256 of its model artifact and the exact approved dataset-manifest digest. It must identify immutable evaluation code and protocol revisions.
+Every task-specific model report must bind to the exact SHA-256 of its model artifact and approved dataset-manifest digest. It must identify immutable evaluation code and protocol revisions and the confidence-interval method.
 
-The test partition must be identity-disjoint from training and validation, locked before evaluation, and identified by a digest. The report includes positive participant and sample counts.
+The test partition must be identity-disjoint from training and validation, locked before evaluation, and identified by a digest. Train, validation and test participant-key digests must be distinct; the test digest must match the locked test-set record. Approved release criteria set minimum test subject and sample counts.
 
 Task-specific metrics are mandatory:
 - Face detection: miss rate and false-detection rate.
@@ -19,7 +19,7 @@ Reports must include device-class and lighting subgroup results. Demographic att
 
 ## Release criteria
 
-There are deliberately no universal numeric biometric thresholds in this code. A separate, versioned release-criteria document must specify maximum error rates, minimum subgroup sample sizes and rationale. It must be independently approved and referenced by the report. The gate rejects missing, unapproved or mismatched criteria.
+There are deliberately no universal numeric biometric thresholds in this code. A separate, versioned release-criteria document must specify maximum error rates, minimum test and subgroup sample sizes, and rationale. It must be independently approved and referenced by the report. The gate rejects missing, unapproved or mismatched criteria.
 
 A successful structural validation means only that the submitted evidence satisfies the declared schema and supplied policy. It is not proof that the reported measurements are true. Independent evaluators must reproduce or audit the measurements, inspect test-set integrity and approve the final report.
 
