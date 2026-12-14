@@ -16,7 +16,13 @@ function readConfig(userId: string): LockConfig | null {
   try { const raw = localStorage.getItem(keyFor(userId)); return raw ? JSON.parse(raw) as LockConfig : null; } catch { return null; }
 }
 function bytes(length: number) { const v = new Uint8Array(length); crypto.getRandomValues(v); return v; }
-function toArrayBuffer(value: ArrayBuffer | Uint8Array<ArrayBufferLike>): ArrayBuffer {\n  if (value instanceof ArrayBuffer) return value;\n  const buffer = new ArrayBuffer(value.byteLength);\n  new Uint8Array(buffer).set(value);\n  return buffer;\n}\nfunction derEcdsaToRaw(signature: Uint8Array): Uint8Array {
+function toArrayBuffer(value: ArrayBuffer | Uint8Array<ArrayBufferLike>): ArrayBuffer {
+  if (value instanceof ArrayBuffer) return value;
+  const buffer = new ArrayBuffer(value.byteLength);
+  new Uint8Array(buffer).set(value);
+  return buffer;
+}
+function derEcdsaToRaw(signature: Uint8Array): Uint8Array {
   if (signature[0] !== 0x30) throw new Error("Invalid ECDSA signature.");
   let offset = 2;
   if (signature[1] & 0x80) offset += (signature[1] & 0x7f);
