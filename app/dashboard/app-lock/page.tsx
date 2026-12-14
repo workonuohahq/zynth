@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Fingerprint, KeyRound, LockKeyhole, ShieldCheck } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type LockConfig = { version: 1; enabled: boolean; method: "pin" | "pattern"; salt: string; verifier: string; biometric?: boolean; credentialId?: string };
+type LockConfig = { version: 1; enabled: boolean; method: "pin" | "pattern"; salt: string; verifier: string; biometric?: boolean; credentialId?: string; publicKey?: string; publicKeyAlgorithm?: number };
 const encode = (v: Uint8Array) => btoa(Array.from(v, byte => String.fromCharCode(byte)).join(""));
 const decode = (v: string) => Uint8Array.from(atob(v), c => c.charCodeAt(0));
 const random = (n: number) => { const v = new Uint8Array(n); crypto.getRandomValues(v); return v; };
@@ -53,6 +53,7 @@ export default function AppLockSettingsPage() {
     if(!userId||!window.PublicKeyCredential||!navigator.credentials){setMessage("This browser does not support device authentication.");return;}
     setBusy(true);setMessage("");
     try{
+      if(!config?.enabled)throw new Error("Set and save a PIN or pattern first.");
       const credential=await navigator.credentials.create({publicKey:{
         challenge:random(32),
         rp:{name:"ZYNTH",id:location.hostname},
@@ -63,8 +64,11 @@ export default function AppLockSettingsPage() {
         attestation:"none"
       }}) as PublicKeyCredential|null;
       if(!credential)throw new Error("No device credential was created.");
-      const next={...(config||{}),biometric:true,credentialId:encode(new Uint8Array(credential.rawId))} as LockConfig;
-      if(!next.salt||!next.verifier||!next.method)throw new Error("Set a PIN or pattern before enabling device unlock.");
+      const response=credential.response as AuthenticatorAttestationResponse;
+      const publicKey=response.getPublicKey?.();
+      const publicKeyAlgorithm=response.getPublicKeyAlgorithm?.();
+      if(!publicKey||!publicKeyAlgorithm||![-7,-257].includes(publicKeyAlgorithm))throw new Error("This device did not provide a supported local verification key.");
+      const next={...config,biometric:true,credentialId:encode(new Uint8Array(credential.rawId)),publicKey:encode(new Uint8Array(publicKey)),publicKeyAlgorithm} as LockConfig;
       localStorage.setItem(storageKey(userId),JSON.stringify(next));setConfig(next);window.dispatchEvent(new Event("zynth:lock-config-updated"));
       setMessage("Device unlock is enabled. Your phone will request its own biometric or screen-lock verification.");
     }catch(error){setMessage(error instanceof Error?error.message:"Device unlock could not be enabled.");}
@@ -102,7 +106,7 @@ export default function AppLockSettingsPage() {
       <section className="panel app-lock-panel">
         <div className="profile-avatar"><Fingerprint size={23}/></div><span className="muted">OPTIONAL DEVICE AUTHENTICATION</span><h2>Face ID or fingerprint.</h2>
         <p>Where supported, your phone can verify you with its built-in authenticator. Depending on the device, it may use Face ID, fingerprint, or the phone's screen-lock credential. ZYNTH never receives the biometric itself.</p>
-        <button className="fund-btn app-lock-save" onClick={()=>void enableDeviceUnlock()} disabled={busy||!config?.enabled}><Fingerprint size={17}/> Enable device unlock</button>
+        <button className="fund-btn app-lock-save" onClick={()=>void enableDeviceUnlock()} disabled={busy||!config?.enabled}><Fingerprint size={17}/> {config?.biometric?"Re-register device unlock":"Enable device unlock"}</button>
         <div className="account-note">Device unlock is available only on supported browsers and devices. Keep your PIN or pattern as a fallback.</div>
       </section>
       <section className="panel app-lock-panel">
