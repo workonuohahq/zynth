@@ -6,7 +6,7 @@ import { Fingerprint, LockKeyhole, ShieldCheck } from "lucide-react";
 type LockConfig = { version: 1; enabled: boolean; method: "pin" | "pattern"; salt: string; verifier: string; biometric?: boolean; credentialId?: string };
 const keyFor = (userId: string) => `zynth:app-lock:v1:${userId}`;
 const decode = (v: string) => Uint8Array.from(atob(v), c => c.charCodeAt(0));
-const encode = (v: Uint8Array) => btoa(String.fromCharCode(...v));
+const encode = (v: Uint8Array) => btoa(Array.from(v, byte => String.fromCharCode(byte)).join(""));
 async function digest(value: string, salt: string) {
   const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(value), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: decode(salt), iterations: 310000, hash: "SHA-256" }, material, 256);
@@ -41,15 +41,19 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
       timer.current = setTimeout(lock, 5 * 60 * 1000);
     };
     const onVisibility = () => { if (document.visibilityState === "hidden") lock(); else reset(); };
+    const onLockNow = () => { const updated = readConfig(userId); setConfig(updated); setLocked(Boolean(updated?.enabled)); };
+    const onConfigUpdated = () => { setConfig(readConfig(userId)); };
     ["pointerdown", "keydown", "touchstart"].forEach(event => window.addEventListener(event, reset, { passive: true }));
     document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("zynth:lock-now", lock);
+    window.addEventListener("zynth:lock-now", onLockNow);
+    window.addEventListener("zynth:lock-config-updated", onConfigUpdated);
     reset();
     return () => {
       if (timer.current) clearTimeout(timer.current);
       ["pointerdown", "keydown", "touchstart"].forEach(event => window.removeEventListener(event, reset));
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("zynth:lock-now", lock);
+      window.removeEventListener("zynth:lock-now", onLockNow);
+      window.removeEventListener("zynth:lock-config-updated", onConfigUpdated);
     };
   }, [ready, config]);
 
@@ -75,7 +79,7 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
         }
       }) as PublicKeyCredential | null;
       const response = credential?.response as AuthenticatorAssertionResponse | undefined;
-      if (!response?.authenticatorData || !(response.authenticatorData[32] & 0x04) || !response.signature?.byteLength) {
+      if (!response?.authenticatorData || !(new Uint8Array(response.authenticatorData)[32] & 0x04) || !response.signature?.byteLength) {
         throw new Error("Your device did not confirm local user verification.");
       }
       setLocked(false); setMessage("");
