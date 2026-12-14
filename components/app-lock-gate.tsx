@@ -43,11 +43,13 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
     const onVisibility = () => { if (document.visibilityState === "hidden") lock(); else reset(); };
     ["pointerdown", "keydown", "touchstart"].forEach(event => window.addEventListener(event, reset, { passive: true }));
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("zynth:lock-now", lock);
     reset();
     return () => {
       if (timer.current) clearTimeout(timer.current);
       ["pointerdown", "keydown", "touchstart"].forEach(event => window.removeEventListener(event, reset));
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("zynth:lock-now", lock);
     };
   }, [ready, config]);
 
@@ -100,6 +102,7 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
       </div>}
       {config.biometric && config.credentialId && <button type="button" className="zynth-lock-device" onClick={()=>void unlockWithDevice()}><Fingerprint size={18}/> Use Face ID / fingerprint / device unlock</button>}
       {message && <div className="zynth-lock-error" role="alert">{message}</div>}
+      <form action="/auth/signout" method="post"><button type="submit" className="zynth-lock-text-button">Sign out and recover access</button></form>
       <div className="zynth-lock-foot"><ShieldCheck size={15}/> Your lock settings stay on this device.</div>
     </div>
   </div>;
