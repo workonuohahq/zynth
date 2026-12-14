@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {Activity,Camera,LogOut,Settings,ShieldCheck,TrendingUp,UserRound,WalletCards} from "lucide-react";
+import {Activity,LogOut,LockKeyhole,Settings,ShieldCheck,TrendingUp,UserRound,WalletCards} from "lucide-react";
 
 const links=[
  {href:"/dashboard",label:"Overview",icon:WalletCards},
@@ -21,7 +21,7 @@ export default function DashboardNav({roles=[]}:{roles?:string[]}){
    <div className="side-section-label">ACCOUNT</div>
    <nav className="dashboard-links">
     <Link href="/dashboard/account" className={"nav-item "+(pathname==="/dashboard/account"?"active":"")}><Settings size={17}/><span>Account</span></Link>
-    <Link href="/dashboard/biometrics" className={"nav-item "+(pathname==="/dashboard/biometrics"?"active":"")}><Camera size={17}/><span>Biometrics</span></Link>
+    <Link href="/dashboard/app-lock" className={"nav-item "+(pathname==="/dashboard/app-lock"?"active":"")}><LockKeyhole size={17}/><span>App lock</span></Link>
    </nav>
    <div className="side-bottom"><div className="secure"><ShieldCheck size={15}/><span>Protected session</span></div><form action="/auth/signout" method="post"><button className="profile-mini"><span className="avatar"><UserRound size={14}/></span><span><b>My account</b><small>Sign out</small></span><LogOut size={14}/></button></form></div>
   </aside>
