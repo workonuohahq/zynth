@@ -158,7 +158,7 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
       </div>}
       {config.biometric && config.credentialId && <button type="button" className="zynth-lock-device" onClick={()=>void unlockWithDevice()}><Fingerprint size={18}/> Use Face ID / fingerprint / device unlock</button>}
       {message && <div className="zynth-lock-error" role="alert">{message}</div>}
-      <form action="/auth/signout" method="post"><button type="submit" className="zynth-lock-text-button">Sign out and recover access</button></form>
+      <form action="/auth/signout" method="post" onSubmit={() => { localStorage.removeItem(keyFor(userId)); }}><button type="submit" className="zynth-lock-text-button">Sign out and recover access</button></form>
       <div className="zynth-lock-foot"><ShieldCheck size={15}/> Your lock settings stay on this device.</div>
     </div>
   </div>;
