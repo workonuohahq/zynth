@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Fingerprint, LockKeyhole, ShieldCheck } from "lucide-react";
+import { clearPwaCredential, pwaFetch } from "@/lib/pwa/client";
 
 type LockConfig = { version: 1; enabled: boolean; method: "pin" | "pattern"; salt: string; verifier: string; biometric?: boolean; credentialId?: string; publicKey?: string; publicKeyAlgorithm?: number };
 const keyFor = (userId: string) => `zynth:app-lock:v1:${userId}`;
@@ -44,6 +45,7 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
   const [pin, setPin] = useState("");
   const [pattern, setPattern] = useState<number[]>([]);
   const [message, setMessage] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -81,6 +83,19 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [ready, config]);
+
+  async function signOutAndRecover() {
+    setSigningOut(true);
+    localStorage.removeItem(keyFor(userId));
+    try {
+      const response = await pwaFetch("/auth/signout", { method: "POST" });
+      await clearPwaCredential();
+      window.location.assign(response.redirected ? response.url : "/login");
+    } catch {
+      await clearPwaCredential();
+      window.location.assign("/login");
+    }
+  }
 
   async function unlock(value: string) {
     if (!config) return;
@@ -158,7 +173,7 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
       </div>}
       {config.biometric && config.credentialId && <button type="button" className="zynth-lock-device" onClick={()=>void unlockWithDevice()}><Fingerprint size={18}/> Use Face ID / fingerprint / device unlock</button>}
       {message && <div className="zynth-lock-error" role="alert">{message}</div>}
-      <form action="/auth/signout" method="post" onSubmit={() => { localStorage.removeItem(keyFor(userId)); }}><button type="submit" className="zynth-lock-text-button">Sign out and recover access</button></form>
+      <form onSubmit={event => { event.preventDefault(); void signOutAndRecover(); }}><button type="submit" disabled={signingOut} className="zynth-lock-text-button">{signingOut ? "Signing out…" : "Sign out and recover access"}</button></form>
       <div className="zynth-lock-foot"><ShieldCheck size={15}/> Your lock settings stay on this device.</div>
     </div>
   </div>;
