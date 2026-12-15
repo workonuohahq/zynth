@@ -6,27 +6,5 @@
       "path": "/api/cron/statements",
       "schedule": "15 0 * * *"
     }
-  ],
-  "functions": {
-    "app/api/biocore/status/route.ts": {
-      "regions": [
-        "dub1"
-      ]
-    },
-    "app/api/biocore/enroll/route.ts": {
-      "regions": [
-        "dub1"
-      ]
-    },
-    "app/api/biocore/challenge/route.ts": {
-      "regions": [
-        "dub1"
-      ]
-    },
-    "app/api/biocore/verify/route.ts": {
-      "regions": [
-        "dub1"
-      ]
-    }
-  }
+  ]
 }

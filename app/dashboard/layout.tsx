@@ -5,6 +5,7 @@ import NotificationBell from "@/components/notification-bell";
 import ThemeSwitcher from "@/components/theme-switcher";
 import SupportLauncher from "@/components/support-launcher";
 import PwaWorkspaceGate from "@/components/pwa-workspace-gate";
+import AppLockGate from "@/components/app-lock-gate";
 import PwaFetchBridge from "@/components/pwa-fetch-bridge";
 import PushNotificationManager from "@/components/push-notification-manager";
 
@@ -30,6 +31,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const roles = Array.isArray(roleKeys) ? roleKeys : [];
   return (
     <PwaWorkspaceGate>
+      <AppLockGate userId={user.id}>
       <PwaFetchBridge />
       <PushNotificationManager />
       <div className="dashboard-frame">
@@ -39,6 +41,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <SupportLauncher />
         <main className="dashboard-main">{children}</main>
       </div>
+      </AppLockGate>
     </PwaWorkspaceGate>
   );
 }
