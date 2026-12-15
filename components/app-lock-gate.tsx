@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Fingerprint, LockKeyhole, ShieldCheck } from "lucide-react";
+import { ArrowRight, Fingerprint, LockKeyhole, ShieldCheck } from "lucide-react";
 import { clearPwaCredential, pwaFetch } from "@/lib/pwa/client";
 
 type LockConfig = { version: 1; enabled: boolean; method: "pin" | "pattern"; salt: string; verifier: string; biometric?: boolean; credentialId?: string; publicKey?: string; publicKeyAlgorithm?: number };
@@ -165,10 +165,10 @@ export default function AppLockGate({ userId, children }: { userId: string; chil
       <p>Unlock your ZYNTH workspace to continue.</p>
       {config.method === "pin" ? <form onSubmit={e => { e.preventDefault(); void unlock(pin); }} className="zynth-lock-form">
         <input aria-label="6-digit PIN" autoComplete="off" inputMode="numeric" type="password" maxLength={6} pattern="[0-9]{6}" value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="••••••" />
-        <button disabled={pin.length !== 6}>Unlock</button>
+        <button type="submit" className="zynth-lock-submit" disabled={pin.length !== 6}><span>Unlock workspace</span><ArrowRight size={17} aria-hidden="true"/></button>
       </form> : <div className="zynth-lock-pattern">
         <div className="zynth-pattern-grid">{Array.from({length:9},(_,i)=><button type="button" key={i} className={pattern.includes(i)?"selected":""} onPointerDown={event=>{event.preventDefault();setPattern(p=>p.includes(i)?p:[...p,i]);}} onPointerEnter={event=>{if(event.buttons===1)setPattern(p=>p.includes(i)?p:[...p,i]);}} aria-label={`Pattern point ${i+1}`}>{pattern.includes(i)?pattern.indexOf(i)+1:""}</button>)}</div>
-        <button type="button" disabled={pattern.length < 4} onClick={()=>void unlock(pattern.join("-"))}>Unlock with pattern</button>
+        <button type="button" className="zynth-lock-submit" disabled={pattern.length < 4} onClick={()=>void unlock(pattern.join("-"))}><span>Unlock workspace</span><ArrowRight size={17} aria-hidden="true"/></button>
         <button type="button" className="zynth-lock-text-button" onClick={()=>setPattern([])}>Clear pattern</button>
       </div>}
       {config.biometric && config.credentialId && <button type="button" className="zynth-lock-device" onClick={()=>void unlockWithDevice()}><Fingerprint size={18}/> Use Face ID / fingerprint / device unlock</button>}
