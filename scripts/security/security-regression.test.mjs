@@ -27,7 +27,7 @@ test("push endpoint allowlist rejects SSRF and lookalike destinations",()=>{
 });
 
 import { createHmac } from "node:crypto";
-import { normalizeNowStatus, sortObject, verifyNowPaymentsSignature } from "../../lib/nowpayments.ts";
+import { normalizeNowStatus, sortObject, verifyNowPaymentsSignature } from "../../lib/nowpayments-security.ts";
 
 test("NOWPayments signatures use recursively sorted JSON and SHA-512 HMAC",()=>{
   const secret="test-only-zynth-ipn-secret";
