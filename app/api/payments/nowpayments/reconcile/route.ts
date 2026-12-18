@@ -1,8 +1,9 @@
 import {NextResponse} from "next/server";
-import {createSupabaseAdminClient} from "@/lib/supabase/admin";
+import {createClient} from "@supabase/supabase-js";
 import {decryptProviderSecret} from "@/lib/secure-provider-secrets";
 import {normalizeNowStatus,nowRequest} from "@/lib/nowpayments";
 import {constantTimeEqual} from "@/lib/security-utils";
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from "@/lib/supabase/config";
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
 function cronAuthorized(req:Request,expected:string){
@@ -13,10 +14,10 @@ function cronAuthorized(req:Request,expected:string){
 }
 export async function POST(req:Request){
   const runtimeSecret=process.env.ZYNTH_NOWPAYMENTS_RECONCILE_SECRET?.trim()||"";
-  if(!runtimeSecret)return NextResponse.json({error:"Reconciliation service is not configured."},{status:503});
+  if(!runtimeSecret||!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY)return NextResponse.json({error:"Reconciliation service is not configured."},{status:503});
   if(!cronAuthorized(req,runtimeSecret))return NextResponse.json({error:"Unauthorized."},{status:401});
   try{
-    const supabase=createSupabaseAdminClient({"x-zynth-runtime-secret":runtimeSecret});
+    const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{autoRefreshToken:false,persistSession:false},global:{headers:{"x-zynth-runtime-secret":runtimeSecret}}});
     const {data:settings,error:settingsError}=await supabase.rpc("get_nowpayments_runtime_config");
     if(settingsError||!settings?.enabled||settings.last_test_status!=="success"||!settings.api_key_ciphertext)return NextResponse.json({ok:false,error:"NOWPayments configuration unavailable."},{status:503});
     const apiKey=decryptProviderSecret(settings.api_key_ciphertext);

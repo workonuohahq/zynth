@@ -1,6 +1,7 @@
 import {NextResponse} from "next/server";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
-import {createSupabaseAdminClient} from "@/lib/supabase/admin";
+import {createClient} from "@supabase/supabase-js";
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from "@/lib/supabase/config";
 import {decryptProviderSecret} from "@/lib/secure-provider-secrets";
 import {extractMerchantCurrencies,getLiveUsdNgnRate,getNowPaymentsMinAmount,nowRequest} from "@/lib/nowpayments";
 
@@ -22,7 +23,10 @@ export async function POST(req:Request){
 
     let settings:any;
     try{
-      const {data,error}=await createSupabaseAdminClient().rpc("get_nowpayments_runtime_config");
+      const runtimeSecret=process.env.ZYNTH_NOWPAYMENTS_RECONCILE_SECRET?.trim();
+      if(!runtimeSecret||!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY)throw new Error("Crypto payment runtime is not configured.");
+      const runtimeClient=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{autoRefreshToken:false,persistSession:false},global:{headers:{"x-zynth-runtime-secret":runtimeSecret}}});
+      const {data,error}=await runtimeClient.rpc("get_nowpayments_runtime_config");
       if(error||!data) throw new Error(error?.message||"Crypto payment configuration is unavailable.");
       settings=data;
     }catch(e:any){
