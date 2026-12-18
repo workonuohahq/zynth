@@ -18,6 +18,7 @@ export async function POST(request: Request) {
         authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
         "x-real-ip": request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "",
         "user-agent": request.headers.get("user-agent") || "",
+        "x-zynth-client-id": request.cookies.get("zynth_human_check_id")?.value || "",
       },
       body: JSON.stringify({ ...body, action: "register" }),
     });

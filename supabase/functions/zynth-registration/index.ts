@@ -25,9 +25,11 @@ function shuffled<T>(items: T[]): T[] {
   return out;
 }
 async function fingerprint(req: Request) {
+  const clientId = req.headers.get("x-zynth-client-id")?.trim() || "";
   const ip = req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const identity = /^[a-f0-9-]{36}$/i.test(clientId) ? "client:" + clientId : ip;
   const agent = req.headers.get("user-agent") || "unknown";
-  const bytes = new TextEncoder().encode(ip + "|" + agent);
+  const bytes = new TextEncoder().encode(identity + "|" + agent);
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
