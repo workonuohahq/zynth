@@ -1,13 +1,12 @@
 import {NextResponse} from "next/server";
-import {createClient} from "@supabase/supabase-js";
+import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {decryptProviderSecret} from "@/lib/secure-provider-secrets";
 import {normalizeNowStatus,verifyNowPaymentsSignature} from "@/lib/nowpayments";
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from "@/lib/supabase/config";
 export const runtime="nodejs";
 export async function POST(req:Request){
   const runtimeSecret=process.env.ZYNTH_NOWPAYMENTS_RECONCILE_SECRET?.trim();
-  if(!runtimeSecret||!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY)return NextResponse.json({error:"Webhook service is not configured."},{status:503});
-  const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{autoRefreshToken:false,persistSession:false},global:{headers:{"x-zynth-runtime-secret":runtimeSecret}}});
+  if(!runtimeSecret)return NextResponse.json({error:"Webhook service is not configured."},{status:503});
+  const supabase=createSupabaseAdminClient({"x-zynth-runtime-secret":runtimeSecret});
   try{
     const raw=await req.text();const payload=JSON.parse(raw);const signature=req.headers.get("x-nowpayments-sig")||"";
     const {data:settings,error:settingsError}=await supabase.rpc("get_nowpayments_runtime_config");

@@ -1,5 +1,6 @@
 import {NextResponse} from "next/server";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {decryptProviderSecret} from "@/lib/secure-provider-secrets";
 import {extractMerchantCurrencies,getLiveUsdNgnRate,getNowPaymentsMinAmount,nowRequest} from "@/lib/nowpayments";
 
@@ -21,7 +22,7 @@ export async function POST(req:Request){
 
     let settings:any;
     try{
-      const {data,error}=await client.rpc("get_nowpayments_runtime_config");
+      const {data,error}=await createSupabaseAdminClient().rpc("get_nowpayments_runtime_config");
       if(error||!data) throw new Error(error?.message||"Crypto payment configuration is unavailable.");
       settings=data;
     }catch(e:any){
