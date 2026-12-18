@@ -55,3 +55,49 @@ test("NOWPayments object sorting preserves array order while sorting nested keys
     a:{x:1,y:2},items:[{a:2,z:1},{a:2,b:1}],z:1
   });
 });
+
+
+import { readFileSync } from "node:fs";
+
+const readProjectFile = (relativePath) =>
+  readFileSync(new URL(relativePath, import.meta.url), "utf8");
+
+test("Investor role is derived from an active ZPA-qualified investment", () => {
+  const migration = readProjectFile("../../supabase/migrations/20261218222406_zynth_investor_qualification_role_enforcement.sql");
+  assert.match(migration, /i\.status\s*=\s*'active'/);
+  assert.match(migration, /i\.principal\s*>=\s*coalesce\(s\.minimum_qualifying_investment/);
+  assert.match(migration, /qualification_period_days/);
+  assert.match(migration, /ev\.event_type\s*=\s*'redeemed'/);
+  assert.match(migration, /ev\.created_at\s*<\s*coalesce\(i\.invested_at,\s*i\.created_at\)/);
+  assert.match(migration, /INVESTOR_ROLE_IS_AUTOMATIC_ONLY/);
+  assert.match(migration, /INVESTOR_NOT_QUALIFIED/);
+  assert.match(migration, /zynth-investor-role-sync/);
+});
+
+test("Referral entry points require the automatically qualified Investor role", () => {
+  const dashboard = readProjectFile("../../app/dashboard/page.tsx");
+  const page = readProjectFile("../../app/dashboard/referrals/page.tsx");
+  const api = readProjectFile("../../app/api/referral/route.ts");
+  assert.match(dashboard, /data\.roles\?\.includes\("investor"\).*?href="\/dashboard\/referrals"/s);
+  assert.match(page, /p_role_key:\s*"investor"/);
+  assert.match(page, /if\s*\(error\s*\|\|\s*!isInvestor\)\s*redirect\("\/dashboard"\)/);
+  assert.match(api, /p_role_key:\s*"investor"/);
+  assert.match(api, /status:\s*403/);
+});
+
+test("Investor admin directory has one Manage action and no KYC-pending label", () => {
+  const directory = readProjectFile("../../components/admin-users.tsx");
+  const adminApi = readProjectFile("../../app/api/admin/users/route.ts");
+  assert.match(directory, /Manage/);
+  assert.match(directory, /investor-table-head/);
+  assert.doesNotMatch(directory, /KYC pending|KYC verified|kyc_verified/);
+  assert.match(adminApi, /roles:rolesByUser\[x\.id\]\|\|\[\]/);
+  assert.doesNotMatch(adminApi, /x\.role===\s*"user"\s*\?\s*"investor"/);
+});
+
+test("Investor role cannot be manually toggled in the admin role editor", () => {
+  const detail = readProjectFile("../../components/admin-user-detail.tsx");
+  assert.match(detail, /const automatic=r\.key===\"investor\"/);
+  assert.match(detail, /disabled=\{automatic\}/);
+  assert.match(detail, /key===\"investor\"\).*?cannot be changed manually/s);
+});
