@@ -28,7 +28,7 @@ export async function GET(request:Request){
       ...payload,
       items:(payload.items||[]).map((x:any)=>({
         ...x,
-        roles:rolesByUser[x.id]||[{key:x.role==="user"?"investor":x.role,name:x.role==="user"?"Investor":x.role}]
+        roles:rolesByUser[x.id]||[]
       }))
     });
   }catch(error){
