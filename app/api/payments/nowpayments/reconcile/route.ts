@@ -1,9 +1,8 @@
 import {NextResponse} from "next/server";
-import {createClient} from "@supabase/supabase-js";
+import {nowPaymentsBridge} from "@/lib/nowpayments-bridge";
 import {decryptProviderSecret} from "@/lib/secure-provider-secrets";
 import {normalizeNowStatus,nowRequest} from "@/lib/nowpayments";
 import {constantTimeEqual} from "@/lib/security-utils";
-import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from "@/lib/supabase/config";
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
 function cronAuthorized(req:Request,expected:string){
@@ -14,14 +13,13 @@ function cronAuthorized(req:Request,expected:string){
 }
 export async function POST(req:Request){
   const runtimeSecret=process.env.ZYNTH_NOWPAYMENTS_RECONCILE_SECRET?.trim()||"";
-  if(!runtimeSecret||!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY)return NextResponse.json({error:"Reconciliation service is not configured."},{status:503});
+  if(!runtimeSecret)return NextResponse.json({error:"Reconciliation service is not configured."},{status:503});
   if(!cronAuthorized(req,runtimeSecret))return NextResponse.json({error:"Unauthorized."},{status:401});
   try{
-    const supabase=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{autoRefreshToken:false,persistSession:false},global:{headers:{"x-zynth-runtime-secret":runtimeSecret}}});
-    const {data:settings,error:settingsError}=await supabase.rpc("get_nowpayments_runtime_config");
+    const {data:settings,error:settingsError}=await nowPaymentsBridge("config");
     if(settingsError||!settings?.enabled||settings.last_test_status!=="success"||!settings.api_key_ciphertext)return NextResponse.json({ok:false,error:"NOWPayments configuration unavailable."},{status:503});
     const apiKey=decryptProviderSecret(settings.api_key_ciphertext);
-    const {data:payments,error:listError}=await supabase.rpc("get_nowpayments_reconciliation_candidates",{p_limit:50});
+    const {data:payments,error:listError}=await nowPaymentsBridge("reconciliation_candidates",{limit:50});
     if(listError)throw listError;
     const summary={checked:0,changed:0,failed_provider_reads:0,processing_errors:0,results:[] as any[]};
     for(const cp of payments||[]){
@@ -33,12 +31,12 @@ export async function POST(req:Request){
         const actuallyPaid=provider?.actually_paid==null?null:Number(provider.actually_paid);
         let providerFee:number|null=null;
         if(provider?.fee)providerFee=Number(provider.fee?.serviceFee||0)+Number(provider.fee?.depositFee||0)+Number(provider.fee?.withdrawalFee||0);
-        const {data:processed,error:processError}=await supabase.rpc("process_nowpayments_ipn",{
-          p_payment_id:String(cp.nowpayments_payment_id),p_order_id:String(cp.order_id),p_status:providerStatus,
-          p_pay_currency:String(provider?.pay_currency||cp.pay_currency||"").toLowerCase(),p_actually_paid:actuallyPaid,
-          p_provider_fee:providerFee,p_transaction_hash:provider?.payin_hash||provider?.transaction_hash||provider?.hash||null,p_payload:provider
+        const {data:processed,error:processError,code:processCode}=await nowPaymentsBridge("process_ipn",{
+          payment_id:String(cp.nowpayments_payment_id),order_id:String(cp.order_id),status:providerStatus,
+          pay_currency:String(provider?.pay_currency||cp.pay_currency||"").toLowerCase(),actually_paid:actuallyPaid,
+          provider_fee:providerFee,transaction_hash:provider?.payin_hash||provider?.transaction_hash||provider?.hash||null,payload:provider
         });
-        if(processError)throw processError;
+        if(processError)throw new Error(processCode||processError);
         summary.changed++;summary.results.push({payment_id:String(cp.nowpayments_payment_id),from:cp.payment_status,to:providerStatus,processed});
       }catch(e:any){
         if(String(e?.message||"").includes("NOWPayments request failed"))summary.failed_provider_reads++;else summary.processing_errors++;
