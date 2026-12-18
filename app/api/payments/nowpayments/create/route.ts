@@ -23,7 +23,7 @@ export async function POST(req:Request){
     let settings:any;
     try{
       const {data,error}=await nowPaymentsBridge("config");
-      if(error||!data) throw new Error(error?.message||"Crypto payment configuration is unavailable.");
+      if(error||!data) throw new Error(error||"Crypto payment configuration is unavailable.");
       settings=data;
     }catch(e:any){
       console.error("[ZYNTH_NOWPAYMENTS_CONFIG_FAILED]",String(e?.message||e).slice(0,500));
