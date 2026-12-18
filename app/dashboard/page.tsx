@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, BarChart3, Bell, BriefcaseBusiness, Check, ChevronDown, ChevronRight, Gift, ShieldCheck, Smartphone, Target, TrendingUp, UsersRound, WalletCards, RefreshCw } from "lucide-react";
+import { ArrowUpRight, BarChart3, Bell, BriefcaseBusiness, Check, ChevronDown, ChevronRight, Gift, ShieldCheck, Smartphone, Target, TrendingUp, UsersRound, WalletCards } from "lucide-react"
 import DashboardShowcase from "@/components/dashboard-showcase";
 import ZynthLoadingScreen from "@/components/zynth-loading-screen";
 
