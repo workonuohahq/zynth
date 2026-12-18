@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
-import {Activity,ArrowUpRight,BarChart3,BookOpen,CheckCircle2,ChevronRight,Clock3,FileCheck2,FileText,Lightbulb,Plus,RefreshCw,Save,Settings2,ShieldCheck,Target,TrendingUp,UploadCloud,UserRound,X,Zap} from "lucide-react";
+import {Activity,ArrowUpRight,BarChart3,BookOpen,CheckCircle2,ChevronRight,Clock3,FileCheck2,FileText,Lightbulb,Plus,Save,Settings2,ShieldCheck,Target,TrendingUp,UploadCloud,UserRound,X,Zap} from "lucide-react";
+import ZynthLoadingScreen from "@/components/zynth-loading-screen";
 import TraderRulesView from "@/components/trader-rules-view";
 const money=(n:any)=>`₦${Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 const pct=(n:any)=>`${Number(n||0).toFixed(2)}%`;
@@ -28,7 +29,7 @@ export default function TraderPage(){
  async function propose(){setMsg("");const r=await fetch("/api/trader/strategies",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:newName,description:newDesc,startingBalance:newStart,minimumInvestment:newMin,maximumInvestment:newMax})});const j=await r.json();setMsg(r.ok?"Strategy submitted for admin review.":j.error||"Unable to submit strategy.");if(r.ok){setNewName("");setNewDesc("");await load();setTab("strategies");}}
  async function saveProfile(){setSaving(true);setMsg("");const r=await fetch("/api/trader/profile",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify(profile)});const j=await r.json();setSaving(false);setMsg(r.ok?"Trader profile saved.":j.error||"Unable to save profile.");if(r.ok)await load();}
  const nav=[["overview","Command Center",Activity],["strategies","Strategy Book",BookOpen],["report","Daily Reporting",FileCheck2],["performance","Performance",BarChart3],["rules","Rules & Standards",FileText],["ideas","Playbook & Ideas",Lightbulb],["settings","Profile & Settings",Settings2]];
- if(loading)return <section className="dashboard-content"><div className="trader-pro-shell"><div className="trader-loading"><RefreshCw className="spin" size={18}/><span>Loading trader command center…</span></div></div></section>;
+ if(loading)return <section className="dashboard-content"><div className="trader-pro-shell"><ZynthLoadingScreen compact /></div></section>;
  return <section className="dashboard-content"><div className="trader-pro-shell">
   <header className="trader-pro-hero"><div className="trader-pro-hero-main"><div className="trader-pro-kicker"><span>ZYNTH / TRADER OPERATIONS</span><i><ShieldCheck size={11}/> CONTROLLED ACCESS</i></div><h1>Run your strategies with precision.</h1><p>A dedicated operating desk for strategy management, daily reporting, performance intelligence and trader governance.</p><div className="trader-hero-meta"><span><ShieldCheck size={13}/> Verified trader workspace</span><span><Activity size={13}/> {data.strategies.filter((s:any)=>s.status==="active").length} active strategies</span><span><Clock3 size={13}/> Manual settlement workflow</span></div></div><div className="trader-pro-identity"><div className="trader-avatar-xl">{initials}</div><strong>{profile.display_name||data.user?.full_name||"Trader"}</strong><span>{profile.country||"Country not set"}</span><em>{profile.status||"active"}</em></div></header>
   <div className="trader-pro-nav">{nav.map(([id,label,I]:any)=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}><I size={14}/><span>{label}</span>{id==="report"&&stats.pending>0&&<b>{stats.pending}</b>}</button>)}</div>
