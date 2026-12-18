@@ -10,6 +10,7 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -88,7 +89,23 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
         <form onSubmit={submit}>
           {mode === "signup" && <input autoComplete="name" placeholder="Full name" value={name} onChange={e => setName(e.target.value)} required maxLength={120} />}
           <input autoComplete="email" type="email" placeholder="Email address" value={email} onChange={e => setEmail(e.target.value)} required maxLength={254} />
-          <input autoComplete={mode === "login" ? "current-password" : "new-password"} type="password" placeholder="Password (minimum 8 characters)" minLength={8} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} required />
+          <div className="auth-password-field">
+            <input autoComplete={mode === "login" ? "current-password" : "new-password"} type={showPassword ? "text" : "password"} placeholder="Password (minimum 8 characters)" minLength={8} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} required />
+            <button
+              className="auth-password-toggle"
+              type="button"
+              onClick={() => setShowPassword(visible => !visible)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              title={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? (
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0112 5c5.2 0 9 4.5 10 7-.4 1-1.2 2.2-2.3 3.3M6.2 6.2C3.8 7.7 2.5 10.1 2 12c1 2.5 4.8 7 10 7 1.3 0 2.5-.3 3.6-.8"/></svg>
+              ) : (
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              )}
+            </button>
+          </div>
           {mode === "signup" && <HumanCheck onAnswer={onChallengeAnswer} />}
           <button className="primary auth-submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create secure account"}</button>
         </form>
