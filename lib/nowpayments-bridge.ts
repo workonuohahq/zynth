@@ -7,7 +7,7 @@ export type NowPaymentsBridgeResult<T=any> = {
 };
 
 export async function nowPaymentsBridge<T=any>(
-  action: "config" | "reconciliation_candidates" | "process_ipn",
+  action: "config" | "reconciliation_candidates" | "process_ipn" | "record_payment",
   payload: Record<string,unknown> = {}
 ): Promise<NowPaymentsBridgeResult<T>> {
   const runtimeSecret=process.env.ZYNTH_NOWPAYMENTS_RECONCILE_SECRET?.trim();

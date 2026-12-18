@@ -46,6 +46,44 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, data: data || [] });
   }
 
+  if (action === "record_payment") {
+    const userId = String(body.user_id || "");
+    const depositId = String(body.deposit_id || "");
+    const payCurrency = String(body.pay_currency || "");
+    const ngnAmount = Number(body.ngn_amount);
+    const usdAmount = Number(body.usd_amount);
+    const usdNgnRate = Number(body.usd_ngn_rate);
+    const fxSource = String(body.fx_source || "");
+    const payment = body.payment;
+
+    if (!userId || !depositId || !payCurrency.trim() ||
+        !Number.isFinite(ngnAmount) || !Number.isFinite(usdAmount) ||
+        !Number.isFinite(usdNgnRate) || !payment || typeof payment !== "object" || Array.isArray(payment)) {
+      return json({ ok: false, error: "Invalid payment record.", code: "INVALID_PAYMENT_RECORD" }, 400);
+    }
+
+    const { data, error } = await supabase.rpc("record_nowpayments_payment_server", {
+      p_user_id: userId,
+      p_deposit_id: depositId,
+      p_pay_currency: payCurrency,
+      p_ngn_amount: ngnAmount,
+      p_usd_amount: usdAmount,
+      p_usd_ngn_rate: usdNgnRate,
+      p_fx_source: fxSource,
+      p_payment: payment,
+    });
+    if (error) {
+      const code = String(error.message || "PAYMENT_RECORD_FAILED");
+      const statusCode = code === "UNAUTHORIZED" ? 401
+        : code === "DEPOSIT_NOT_FOUND" ? 404
+        : code === "DEPOSIT_NOT_PENDING" || code === "PAYMENT_ORDER_MISMATCH" ||
+          code === "PAYMENT_CURRENCY_MISMATCH" || code === "DEPOSIT_AMOUNT_MISMATCH" ? 409
+        : code.startsWith("INVALID_") || code.includes("CURRENCY") || code.includes("MISMATCH") ? 400 : 500;
+      return json({ ok: false, error: "Unable to record payment.", code }, statusCode);
+    }
+    return json({ ok: true, data });
+  }
+
   if (action === "process_ipn") {
     const paymentId = String(body.payment_id || "");
     const orderId = String(body.order_id || "");

@@ -98,8 +98,11 @@ export async function POST(req:Request){
 
       if(!payment?.payment_id||!payment?.pay_address) throw new Error("NOWPayments returned an incomplete payment instruction.");
 
-      const {data:record,error:recordError}=await client.rpc("record_nowpayments_payment_v2",{p_deposit_id:deposit.id,p_pay_currency:payCurrency,p_ngn_amount:ngnAmount,p_usd_amount:usdAmount,p_usd_ngn_rate:usdNgnRate,p_fx_source:fx.source,p_payment:payment});
-      if(recordError) throw recordError;
+      const {data:record,error:recordError,code:recordCode}=await nowPaymentsBridge("record_payment",{
+        user_id:user.id,deposit_id:deposit.id,pay_currency:payCurrency,ngn_amount:ngnAmount,
+        usd_amount:usdAmount,usd_ngn_rate:usdNgnRate,fx_source:fx.source,payment
+      });
+      if(recordError) throw new Error(recordCode||recordError);
       return NextResponse.json({ok:true,payment:record});
     }catch(e:any){
       await client.rpc("fail_nowpayments_checkout",{p_deposit_id:deposit.id,p_reason:"Crypto checkout could not be created: "+(e?.message||"provider error")});
