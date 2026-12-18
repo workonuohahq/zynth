@@ -63,7 +63,7 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
           return;
         }
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) setMessage(error.message);
+        if (error) { setMessage(error.message); setChallengeId(""); setAnswer(""); setChallengeVersion(version => version + 1); }
         else { await applyAttribution(data.user); await applyZpaAttribution(data.user); router.push("/dashboard"); }
       } else {
         const response = await fetch("/api/register", {
