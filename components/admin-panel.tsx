@@ -171,7 +171,7 @@ const closePreview=()=>{setPreview(null);setMt5CopyState("");};
   </section>
  </section>}
 
-   {tab==="investors"&&<section className="admin-section"><section className="admin-card admin-users-card"><div className="admin-card-head"><div><span className="muted">INVESTOR DIRECTORY</span><h2>Investors</h2><p>Account status and portfolio controls.</p></div></div><AdminUsers initialUsers={[]} refreshKey={refreshKey}/></section></section>}
+   {tab==="investors"&&<section className="admin-section"><section className="admin-card admin-users-card"><div className="admin-card-head"><div><span className="muted">INVESTOR DIRECTORY</span><h2>Investors</h2><p>Qualified investors only. Investor access is earned through a retained, active strategy position.</p></div></div><AdminUsers initialUsers={[]} refreshKey={refreshKey}/></section></section>}
 
    {tab==="risk"&&<AdminRisk/>} 
    {tab==="traders"&&<AdminTraders onSaved={load} refreshKey={refreshKey}/>}
