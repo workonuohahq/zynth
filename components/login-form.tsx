@@ -16,6 +16,7 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
   const [busy, setBusy] = useState(false);
   const [challengeId, setChallengeId] = useState("");
   const [answer, setAnswer] = useState("");
+  const [challengeVersion, setChallengeVersion] = useState(0);
   const [refCode] = useState(referralCode || "");
   const [partnerCode] = useState(zpaCode || "");
   const onChallengeAnswer = useCallback((id: string, value: string) => { setChallengeId(id); setAnswer(value); }, []);
@@ -47,6 +48,20 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
       if (partnerCode) { localStorage.removeItem("zynth_referral_code"); localStorage.setItem("zynth_zpa_code", partnerCode); }
       else if (refCode) localStorage.setItem("zynth_referral_code", refCode);
       if (mode === "login") {
+        const verification = await fetch("/api/human-check/verify", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          cache: "no-store",
+          body: JSON.stringify({ challengeId, answer }),
+        });
+        const verificationResult = await verification.json().catch(() => ({}));
+        if (!verification.ok || verificationResult.ok !== true) {
+          setMessage(verificationResult.error || "Complete the human verification before signing in.");
+          setChallengeId("");
+          setAnswer("");
+          setChallengeVersion(version => version + 1);
+          return;
+        }
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) setMessage(error.message);
         else { await applyAttribution(data.user); await applyZpaAttribution(data.user); router.push("/dashboard"); }
@@ -59,7 +74,7 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
         const result = await response.json().catch(() => ({}));
         if (!response.ok) {
           setMessage(result.error || "We could not create your account. Please try again.");
-          if (result.code === "HUMAN_CHECK_FAILED" || result.code === "HUMAN_CHECK_REQUIRED") onChallengeAnswer("", "");
+          if (result.code === "HUMAN_CHECK_FAILED" || result.code === "HUMAN_CHECK_REQUIRED") { onChallengeAnswer("", ""); setChallengeVersion(version => version + 1); }
           return;
         }
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -106,11 +121,11 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
               )}
             </button>
           </div>
-          {mode === "signup" && <HumanCheck onAnswer={onChallengeAnswer} />}
+          <HumanCheck key={`${mode}-${challengeVersion}`} onAnswer={onChallengeAnswer} />
           <button className="primary auth-submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create secure account"}</button>
         </form>
         {message && <div className="auth-message" role="alert">{message}</div>}
-        <button className="switch" type="button" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); setChallengeId(""); setAnswer(""); }}>
+        <button className="switch" type="button" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); setChallengeId(""); setAnswer(""); setChallengeVersion(version => version + 1); }}>
           {mode === "login" ? "New to ZYNTH? Create an account" : "Already have an account? Sign in"}
         </button>
         {mode === "signup" && <p className="auth-copy" style={{fontSize:10,marginTop:14}}>By creating an account, you agree to use ZYNTH responsibly. Email confirmation is not required; keep your login details secure.</p>}
