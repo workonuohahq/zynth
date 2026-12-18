@@ -14,7 +14,6 @@ type Row = {
   investment_count?: number;
   active_investments?: number;
   account_status?: string;
-  kycVerified?: boolean;
   created_at: string;
 };
 
@@ -33,7 +32,6 @@ export default function AdminUsers({
   const [rows, setRows] = useState<Row[]>(initialUsers || []);
   const [total, setTotal] = useState(initialUsers?.length || 0);
   const [activeTotal, setActiveTotal] = useState(0);
-  const [verifiedTotal, setVerifiedTotal] = useState(0);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -54,7 +52,6 @@ export default function AdminUsers({
       setRows(Array.isArray(payload.items) ? payload.items : []);
       setTotal(Number(payload.total || 0));
       setActiveTotal(Number(payload.active_total || 0));
-      setVerifiedTotal(Number(payload.verified_total || 0));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : (segment === "members" ? "Unable to load members." : "Unable to load investors."));
     } finally {
@@ -77,7 +74,7 @@ export default function AdminUsers({
           <>
             <div><small>REGISTERED MEMBERS</small><strong>{total.toLocaleString("en-NG")}</strong></div>
             <div><small>ACTIVE ACCOUNTS</small><strong>{activeTotal.toLocaleString("en-NG")}</strong></div>
-            <div><small>IDENTITY VERIFIED</small><strong>{verifiedTotal.toLocaleString("en-NG")}</strong></div>
+            <div><small>OTHER ACCOUNT STATES</small><strong>{Math.max(total - activeTotal, 0).toLocaleString("en-NG")}</strong></div>
           </>
         ) : (
           <>
@@ -112,7 +109,7 @@ export default function AdminUsers({
           {isMembers ? (
             <>
               <span role="columnheader">Account status</span>
-              <span role="columnheader">Verification</span>
+              <span role="columnheader">Joined</span>
             </>
           ) : (
             <>
@@ -140,8 +137,8 @@ export default function AdminUsers({
                   <b>{(row.account_status || "unknown").replaceAll("_", " ")}</b>
                 </div>
                 <div className="investor-position-cell" role="cell">
-                  <small>Verification</small>
-                  <b>{row.kycVerified ? "Verified" : "Not verified"}</b>
+                  <small>Joined</small>
+                  <b>{row.created_at ? new Date(row.created_at).toLocaleDateString("en-NG") : "—"}</b>
                 </div>
               </>
             ) : (
