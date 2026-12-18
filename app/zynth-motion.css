@@ -90,3 +90,14 @@ button:focus-visible,a:focus-visible{outline:2px solid #d6b36a;outline-offset:3p
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
  .zynth-showcase-dots button{transition:none}
 }
+
+
+/* Control plane and trader desk share the same calm motion language. */
+.admin-frame{animation:zynth-enter .5s cubic-bezier(.2,.75,.25,1) both}
+.admin-main>.admin-topbar,.admin-main>.admin-kpis,.admin-main>.admin-priority,.admin-main>.admin-wide-card{animation:zynth-enter .5s ease both}
+.admin-main>.admin-kpis{animation-delay:.06s}.admin-main>.admin-priority{animation-delay:.12s}.admin-main>.admin-wide-card{animation-delay:.18s}
+.admin-kpi,.admin-card,.trader-pro-card,.trader-strategy-pro,.trader-pro-nav button{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background-color .22s ease}
+.admin-kpi:hover,.admin-card:hover,.trader-pro-card:hover{transform:translateY(-2px);border-color:#57472e;box-shadow:0 14px 34px #0004}
+.trader-pro-shell{animation:zynth-enter .5s cubic-bezier(.2,.75,.25,1) both}
+.trader-pro-nav button:hover{transform:translateY(-2px)}
+.zynth-route-loading{min-height:60vh;display:grid;place-items:center}
