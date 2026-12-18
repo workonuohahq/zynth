@@ -3049,3 +3049,12 @@ html[data-theme="light"] .risk-avatar{background:#f4ecdc;border-color:#e2d4b9}
  .user-detail-tabs button{padding:9px}
 }
 @media(prefers-reduced-motion:reduce){.user-summary-grid>div{transition:none}.user-summary-grid>div:hover{transform:none}}
+
+
+/* Accessible show/hide control for authentication passwords */
+.auth-password-field{position:relative;width:100%;display:flex;align-items:center}
+.auth-password-field>input{width:100%;padding-right:52px!important}
+.auth-password-field .auth-password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border:1px solid transparent;border-radius:9px;background:transparent;color:#a69b86;cursor:pointer;transition:color .18s ease,background .18s ease,border-color .18s ease}
+.auth-password-field .auth-password-toggle:hover{color:#e1c17f;background:rgba(214,179,106,.09);border-color:rgba(214,179,106,.18)}
+.auth-password-field .auth-password-toggle:focus-visible{outline:2px solid #d6b36a;outline-offset:2px}
+.auth-password-field .auth-password-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
