@@ -101,3 +101,26 @@ test("Investor role cannot be manually toggled in the admin role editor", () => 
   assert.match(detail, /disabled=\{automatic\}/);
   assert.match(detail, /key===\"investor\"\).*?cannot be changed manually/s);
 });
+
+
+test("Member directory is restricted to standard non-investor accounts", () => {
+  const migration = readProjectFile("../../supabase/migrations/20261218230000_zynth_admin_member_directory.sql");
+  const api = readProjectFile("../../app/api/admin/users/route.ts");
+  const directory = readProjectFile("../../components/admin-users.tsx");
+  assert.match(migration, /auth\.uid\(\) is null/);
+  assert.match(migration, /zynth_has_role\(auth\.uid\(\), 'admin'\)/);
+  assert.match(migration, /u\.role::text = 'user'/);
+  assert.match(migration, /not private\.zynth_has_qualified_investment\(u\.id\)/);
+  assert.match(migration, /r\.key in \('admin', 'trader', 'zpa', 'lead_zpa'\)/);
+  assert.match(api, /segment==="members"\?"admin_members_list":"admin_users_list"/);
+  assert.match(directory, /segment === "members"/);
+  assert.match(directory, /"Member"/);
+  assert.match(directory, /Manage/);
+});
+
+test("Ordinary user accounts are clearly identified as Members without creating elevated access", () => {
+  const detail = readProjectFile("../../components/admin-user-detail.tsx");
+  assert.match(detail, /p\.role==="user"\?"Member account"/);
+  assert.match(detail, /Member — default account type/);
+  assert.match(detail, /no additional platform roles/);
+});

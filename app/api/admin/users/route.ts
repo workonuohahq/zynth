@@ -8,7 +8,8 @@ export async function GET(request:Request){
     const {supabase,user}=await adminClient();
     if(!user)return NextResponse.json({error:"Admin authorization required."},{status:403});
     const url=new URL(request.url);
-    const {data,error}=await supabase.rpc("admin_users_list",{
+    const segment=url.searchParams.get("segment")==="members"?"members":"investors";
+    const {data,error}=await supabase.rpc(segment==="members"?"admin_members_list":"admin_users_list",{
       p_search:url.searchParams.get("q")||null,
       p_status:url.searchParams.get("status")||null,
       p_kyc:url.searchParams.get("kyc")||null,
@@ -28,6 +29,7 @@ export async function GET(request:Request){
       ...payload,
       items:(payload.items||[]).map((x:any)=>({
         ...x,
+        kycVerified:Boolean(x.kyc_verified),
         roles:rolesByUser[x.id]||[]
       }))
     });
