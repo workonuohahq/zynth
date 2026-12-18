@@ -1,0 +1,92 @@
+/* ZYNTH motion system — restrained, fast and accessible. */
+@keyframes zynth-enter{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes zynth-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes zynth-orbit{to{transform:rotate(360deg)}}
+@keyframes zynth-shimmer{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@keyframes zynth-loader-pulse{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes zynth-progress{0%{transform:translateX(-110%)}100%{transform:translateX(240%)}}
+@keyframes zynth-showcase-copy{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+.dashboard-main>.dashboard-content,.dashboard-main>.trader-content,.dashboard-main>.admin-main,
+.landing,.auth-card{animation:zynth-enter .55s cubic-bezier(.2,.75,.25,1) both}
+.dashboard-content>.dashboard-header,.dashboard-content>.zynth-showcase,.dashboard-content>.push-notification-panel,
+.dashboard-content>.wealth-hero,.dashboard-content>.quick-actions,.dashboard-content>.dashboard-grid,
+.dashboard-content>.activity-panel{animation:zynth-enter .55s cubic-bezier(.2,.75,.25,1) both}
+.dashboard-content>.zynth-showcase{animation-delay:.06s}
+.dashboard-content>.push-notification-panel{animation-delay:.1s}
+.dashboard-content>.wealth-hero{animation-delay:.14s}
+.dashboard-content>.quick-actions{animation-delay:.18s}
+.dashboard-content>.dashboard-grid{animation-delay:.22s}
+.dashboard-content>.activity-panel{animation-delay:.26s}
+
+.dashboard-sidebar .nav-item,.mobile-nav a,.fund-btn,.primary,.secondary-cta,.landing-cta,
+.quick-action,.vault-card,.panel,.wealth-hero,.theme-switch,.notification-bell,
+.zynth-showcase-arrow,.zynth-showcase-link{transition:transform .22s ease,border-color .22s ease,background-color .22s ease,box-shadow .22s ease,color .22s ease}
+.dashboard-sidebar .nav-item:hover,.mobile-nav a:hover{transform:translateX(3px)}
+.quick-action:hover,.vault-card:hover{transform:translateY(-3px);border-color:#65502f;box-shadow:0 14px 32px #0004}
+.fund-btn:hover,.primary:hover,.landing-cta:hover{transform:translateY(-2px);box-shadow:0 9px 24px #0005}
+.theme-switch:hover,.notification-bell:hover{transform:translateY(-2px) rotate(-2deg)}
+button:focus-visible,a:focus-visible{outline:2px solid #d6b36a;outline-offset:3px}
+
+.landing-visual{perspective:900px}
+.vault-preview{animation:zynth-float 7s ease-in-out infinite;transform-style:preserve-3d}
+.visual-glow{animation:zynth-loader-pulse 5s ease-in-out infinite}
+.landing-features>div{transition:transform .22s ease,border-color .22s ease}
+.landing-features>div:hover{transform:translateY(-5px);border-color:#6a5432}
+
+.zynth-showcase{--showcase-accent:#d6b36a;--showcase-glow:#d6b36a20;position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(180px,.8fr);align-items:center;gap:18px;min-height:208px;margin:0 0 18px;padding:25px 26px 48px;border:1px solid #3b3020;border-radius:20px;background:radial-gradient(ellipse at 78% 45%,var(--showcase-glow),transparent 48%),linear-gradient(115deg,#17140f 0%,#11110f 58%,#0d1010 100%);box-shadow:0 18px 44px #0003}
+.zynth-showcase:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.24;background:linear-gradient(110deg,transparent 20%,#ffffff08 45%,transparent 68%);background-size:220% 100%;animation:zynth-shimmer 12s linear infinite}
+.zynth-showcase-green{--showcase-accent:#8fc5a0;--showcase-glow:#4b9b6920}
+.zynth-showcase-blue{--showcase-accent:#91b9dc;--showcase-glow:#5799cf20}
+.zynth-showcase-copy{min-width:0;animation:zynth-showcase-copy .35s ease both}
+.zynth-showcase-eyebrow{display:inline-flex;align-items:center;gap:7px;color:var(--showcase-accent);font-size:9px;font-weight:900;letter-spacing:.16em}
+.zynth-showcase-copy h2{max-width:510px;margin:12px 0 8px;color:#f4f0e8;font-size:clamp(21px,2.4vw,30px);font-weight:720;letter-spacing:-.045em;line-height:1.12}
+.zynth-showcase-copy p{max-width:480px;margin:0;color:#a49b8b;font-size:12px;line-height:1.7}
+.zynth-showcase-link{display:inline-flex;align-items:center;gap:7px;margin-top:15px;color:var(--showcase-accent);font-size:11px;font-weight:800;text-decoration:none}
+.zynth-showcase-link:hover{gap:11px}
+.zynth-showcase-art{position:relative;display:grid;place-items:center;min-height:126px}
+.zynth-showcase-icon{z-index:1;display:grid;place-items:center;width:82px;height:82px;border:1px solid color-mix(in srgb,var(--showcase-accent) 42%,transparent);border-radius:26px;background:linear-gradient(145deg,#292317,#151611);color:var(--showcase-accent);box-shadow:0 15px 38px #0006,0 0 35px var(--showcase-glow);animation:zynth-float 5s ease-in-out infinite}
+.zynth-showcase-orbit{position:absolute;width:132px;height:82px;border:1px solid color-mix(in srgb,var(--showcase-accent) 24%,transparent);border-radius:50%;transform:rotate(-24deg);animation:zynth-orbit 24s linear infinite}
+.zynth-showcase-orbit.orbit-two{width:158px;height:100px;transform:rotate(58deg);animation-direction:reverse;animation-duration:32s}
+.zynth-showcase-spark{position:absolute;color:var(--showcase-accent);font-size:20px;animation:zynth-float 3.6s ease-in-out infinite}
+.zynth-showcase-spark.spark-one{top:8px;right:18%}.zynth-showcase-spark.spark-two{bottom:10px;left:18%;animation-delay:-1.5s}
+.zynth-showcase-controls{position:absolute;right:22px;bottom:17px;display:flex;align-items:center;gap:7px}
+.zynth-showcase-dots{display:flex;align-items:center;gap:5px;margin-right:8px}
+.zynth-showcase-dots button{width:6px;height:6px;padding:0;border:0;border-radius:99px;background:#625a4d;transition:width .2s ease,background .2s ease}
+.zynth-showcase-dots button.active{width:20px;background:var(--showcase-accent)}
+.zynth-showcase-pause,.zynth-showcase-arrow{display:grid;place-items:center;height:27px;min-width:27px;padding:0 7px;border:1px solid #393226;border-radius:8px;background:#17150f;color:#a99c83;font-size:9px}
+.zynth-showcase-pause:hover,.zynth-showcase-arrow:hover{border-color:var(--showcase-accent);color:#fff;transform:translateY(-2px)}
+
+.zynth-loading-screen{min-height:clamp(260px,45vh,440px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:35px 20px;text-align:center}
+.zynth-loading-screen.is-compact{min-height:220px}
+.zynth-loader-mark{position:relative;display:grid;place-items:center;width:56px;height:56px;border:1px solid #51432c;border-radius:19px;background:linear-gradient(145deg,#211b11,#11120f);color:#d6b36a;box-shadow:0 12px 35px #0005}
+.zynth-loader-mark svg{animation:zynth-orbit 8s linear infinite}
+.zynth-loader-mark i{position:absolute;right:7px;top:7px;width:7px;height:7px;border-radius:50%;background:#d6b36a;box-shadow:0 0 12px #d6b36a;animation:zynth-loader-pulse 1.5s ease-in-out infinite}
+.zynth-loader-brand{color:#d6b36a;font-size:9px;font-weight:950;letter-spacing:.28em}
+.zynth-loading-screen strong{max-width:340px;color:#e9e4d9;font-size:13px;font-weight:650;letter-spacing:-.01em}
+.zynth-loader-track{position:relative;overflow:hidden;width:150px;height:3px;border-radius:99px;background:#29251e}
+.zynth-loader-track i{position:absolute;inset:0 auto 0 0;width:45%;border-radius:inherit;background:linear-gradient(90deg,transparent,#d6b36a,transparent);animation:zynth-progress 1.6s ease-in-out infinite}
+.zynth-loading-screen small{display:flex;align-items:center;gap:5px;color:#777166;font-size:9px}
+
+@media(max-width:700px){
+ .zynth-showcase{grid-template-columns:minmax(0,1fr) 112px;gap:8px;min-height:190px;padding:20px 16px 48px;border-radius:16px}
+ .zynth-showcase-art{min-height:112px}
+ .zynth-showcase-icon{width:66px;height:66px;border-radius:21px}
+ .zynth-showcase-icon svg{width:28px;height:28px}
+ .zynth-showcase-orbit{width:105px;height:68px}.zynth-showcase-orbit.orbit-two{width:124px;height:80px}
+ .zynth-showcase-copy h2{font-size:21px}
+ .zynth-showcase-copy p{font-size:10px;line-height:1.55}
+ .zynth-showcase-controls{right:14px;bottom:12px}
+}
+@media(max-width:420px){
+ .zynth-showcase{grid-template-columns:minmax(0,1fr) 82px;padding:18px 13px 48px}
+ .zynth-showcase-art{min-height:95px}
+ .zynth-showcase-icon{width:58px;height:58px;border-radius:18px}
+ .zynth-showcase-orbit{width:86px;height:56px}.zynth-showcase-orbit.orbit-two{width:100px;height:68px}
+ .zynth-showcase-copy h2{font-size:18px}
+ .zynth-showcase-copy p{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ .zynth-showcase-dots button{transition:none}
+}
