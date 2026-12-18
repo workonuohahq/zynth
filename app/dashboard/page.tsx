@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, BarChart3, Bell, BriefcaseBusiness, Check, ChevronDown, ChevronRight, Gift, ShieldCheck, Smartphone, Target, TrendingUp, UsersRound, WalletCards, RefreshCw } from "lucide-react";
+import DashboardShowcase from "@/components/dashboard-showcase";
+import ZynthLoadingScreen from "@/components/zynth-loading-screen";
 
 const money=(n:any)=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
 
@@ -56,7 +58,7 @@ export default function DashboardPage(){
   useEffect(()=>{ void inspectPush(); },[]);
   const p=data.summary||{};
   const name=data.profile?.full_name?.split(" ")[0]||"there";
-  if(loading)return <section className="dashboard-content"><div className="trader-loading"><RefreshCw className="spin" size={18}/><span>Loading your secure portfolio…</span></div></section>;
+  if(loading)return <section className="dashboard-content"><ZynthLoadingScreen compact /></section>;
 
   async function enablePush(){
     setPushBusy(true); setPushMessage("");
@@ -100,6 +102,7 @@ export default function DashboardPage(){
   }
   return <section className="dashboard-content">
     <header className="dashboard-header premium-header"><div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / PORTFOLIO</span><span className="live-dot"><i/> LIVE ACCOUNT</span></div><h1>Welcome back, {name}.</h1><p>Your portfolio follows confirmed strategy performance — not fixed promises.</p></div><div className="header-actions"><Link className="fund-btn" href="/dashboard/investments"><TrendingUp size={17}/> Explore strategies</Link><Link className="fund-btn secondary-dark" href="/dashboard/withdraw">Withdraw</Link></div></header>
+    <DashboardShowcase />
     {pushStatus!=="unsupported" && pushStatus!=="loading" && <section className={"panel push-notification-panel dashboard-push-prompt "+(pushOpen?"is-open":"is-collapsed")} aria-label="Device notifications">
       <button className="push-notification-summary" type="button" onClick={()=>setPushOpen(v=>!v)} aria-expanded={pushOpen} aria-controls="device-notification-details">
         <span className="push-notification-copy">
