@@ -45,6 +45,11 @@ export async function POST(request:Request){
    const status=/PIN_|BENEFICIARY_COOLING|INSUFFICIENT|INVALID_AMOUNT|INVALID_WITHDRAWAL_SOURCE|USER_NOT_FOUND|WITHDRAWAL_TOO_SMALL|AUTHORIZATION|PENDING_DEPOSIT_EXISTS|PENDING_WITHDRAWAL_EXISTS|ACCOUNT_RESTRICTED|WITHDRAWALS_DISABLED|BENEFICIARY_REQUIRED|BENEFICIARY_NOT_FOUND|ZPA_ACCESS_REQUIRED/.test(code)?400:503;
    return NextResponse.json({error:messages[code]||"Unable to submit withdrawal.",code},{status});
   }
+  if(data?.ok===false){
+   const code=String(data.code||"INVALID_PIN");
+   const status=code==="PIN_LOCKED"?429:400;
+   return NextResponse.json({error:messages[code]||"Withdrawal authorization failed.",code},{status});
+  }
   return NextResponse.json({ok:true,withdrawal:data});
  }catch(error){console.error(error);return NextResponse.json({error:"Unable to submit withdrawal."},{status:500});}
 }
