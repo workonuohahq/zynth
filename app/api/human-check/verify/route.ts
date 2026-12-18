@@ -16,7 +16,7 @@ export async function POST(request: Request) {
         "x-zynth-registration-secret": bridgeSecret,
         apikey: SUPABASE_PUBLISHABLE_KEY,
         authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
-        "x-real-ip": clientId,
+        "x-real-ip": request.cookies.get("zynth_human_check_id")?.value || "",
         "user-agent": request.headers.get("user-agent") || "",
         "x-zynth-client-id": request.cookies.get("zynth_human_check_id")?.value || "",
       },
