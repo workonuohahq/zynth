@@ -23,14 +23,17 @@ export async function POST(req:Request){
   if(action==="create"){
     const subject=String(b.subject||"").trim(); if(subject.length<3)return NextResponse.json({error:"Please provide a short subject."},{status:400});
     if(body.length<1)return NextResponse.json({error:"Please describe what you need help with."},{status:400});
-    const {data:ticket,error}=await s.from("zynth_support_tickets").insert({user_id:user.id,subject,category:String(b.category||"general"),priority:String(b.priority||"normal")}).select("*").single();
+    if(subject.length>160||body.length>5000)return NextResponse.json({error:"Subject or message is too long."},{status:400});
+    const category=String(b.category||"general");
+    if(!["general","account","deposit","withdrawal","investment","redemption","referral","technical","security"].includes(category))return NextResponse.json({error:"Invalid support category."},{status:400});
+    const {data:ticket,error}=await s.from("zynth_support_tickets").insert({user_id:user.id,subject,category,priority:"normal"}).select("*").single();
     if(error)return NextResponse.json({error:error.message},{status:400});
     const {data:message,error:me}=await s.from("zynth_support_messages").insert({ticket_id:ticket.id,sender_user_id:user.id,sender_role:"user",body,is_internal:false}).select("*").single();
-    if(me){await s.from("zynth_support_tickets").delete().eq("id",ticket.id).eq("user_id",user.id);return NextResponse.json({error:me.message},{status:400});}
+    if(me)return NextResponse.json({error:"Ticket created, but the first message could not be saved. Please retry in this conversation."},{status:400});
     return NextResponse.json({ticket,message});
   }
   if(action==="message"){
-    const ticketId=String(b.ticketId||""); if(!ticketId||!body)return NextResponse.json({error:"Message cannot be empty."},{status:400});
+    const ticketId=String(b.ticketId||""); if(!ticketId||!body||body.length>5000)return NextResponse.json({error:"Message must contain 1–5000 characters."},{status:400});
     const {data:ticket}=await s.from("zynth_support_tickets").select("id,status").eq("id",ticketId).eq("user_id",user.id).single();
     if(!ticket)return NextResponse.json({error:"Support conversation not found."},{status:404});
     const {data:message,error}=await s.from("zynth_support_messages").insert({ticket_id:ticketId,sender_user_id:user.id,sender_role:"user",body,is_internal:false}).select("*").single();

@@ -1,0 +1,9 @@
+REVOKE SELECT ON TABLE public.zynth_investment_events FROM PUBLIC, anon;
+REVOKE SELECT ON TABLE public.zynth_nav_history FROM PUBLIC, anon;
+REVOKE SELECT ON TABLE public.zynth_profit_lots FROM PUBLIC, anon;
+REVOKE SELECT ON TABLE public.zynth_referral_codes FROM PUBLIC, anon;
+REVOKE SELECT ON TABLE public.zynth_referral_rewards FROM PUBLIC, anon;
+REVOKE SELECT ON TABLE public.zynth_referral_settings FROM PUBLIC, anon;
+REVOKE SELECT ON TABLE public.zynth_referrals FROM PUBLIC, anon;
+REVOKE SELECT ON TABLE public.zynth_settlements FROM PUBLIC, anon;
+REVOKE SELECT ON TABLE public.zynth_strategies FROM PUBLIC, anon;
