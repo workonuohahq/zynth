@@ -2869,3 +2869,68 @@ html[data-theme="light"] .risk-avatar{background:#f4ecdc;border-color:#e2d4b9}
  .lead-zpa-page,.lead-zpa-roster-card,.lead-zpa-table-row:not(.head),.lead-zpa-message{animation:none!important}
  .lead-zpa-status:not(.inactive) i{animation:none!important}
 }
+
+
+/* Investor directory — clean hierarchy, clear metrics, one decisive action. */
+.investor-directory{display:grid;gap:18px;min-width:0}
+.investor-directory-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.investor-directory-metrics>div{min-width:0;padding:15px 16px;border:1px solid var(--line,#29231a);border-radius:12px;background:linear-gradient(145deg,#121412,#0c0e0d)}
+.investor-directory-metrics small{display:block;color:#777;font-size:9px;font-weight:850;letter-spacing:.11em}
+.investor-directory-metrics strong{display:block;margin-top:8px;color:#eee8dc;font-size:clamp(17px,2vw,23px);font-weight:720;letter-spacing:-.04em;overflow-wrap:anywhere}
+.investor-directory-search{display:flex;align-items:center;gap:9px}
+.investor-search-field{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:43px;padding:0 13px;border:1px solid #343027;border-radius:10px;background:#0a0c0b;color:#9e927d}
+.investor-search-field:focus-within{border-color:#8a6d3b;box-shadow:0 0 0 3px #b88b3e16}
+.investor-search-field input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#eee;font:inherit;font-size:12px}
+.investor-search-field input::placeholder{color:#68645c}
+.investor-search-button{min-height:43px;padding:0 17px}
+.investor-directory-error{padding:10px 12px;border:1px solid #643737;border-radius:9px;background:#211313;color:#e1a1a1;font-size:11px}
+.investor-table{overflow:hidden;border:1px solid var(--line,#29231a);border-radius:13px;background:#0d0f0e}
+.investor-table-head,.investor-table-row{display:grid;grid-template-columns:minmax(230px,1.65fr) minmax(140px,1fr) minmax(120px,.8fr) minmax(105px,.7fr);align-items:center;gap:16px;padding:13px 17px}
+.investor-table-head{background:#131512;border-bottom:1px solid #302b22;color:#827b6d;font-size:8px;font-weight:900;letter-spacing:.13em;text-transform:uppercase}
+.investor-action-heading{text-align:right}
+.investor-table-row{min-height:78px;border-bottom:1px solid #24241f;color:#e8e2d8;transition:background .2s ease}
+.investor-table-row:last-of-type{border-bottom:0}
+.investor-table-row:hover{background:#151711}
+.investor-account-cell{display:flex;align-items:center;gap:12px;min-width:0}
+.investor-avatar{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border:1px solid #51432b;border-radius:12px;background:linear-gradient(145deg,#292216,#151711);color:#d6b36a}
+.investor-account-copy{display:grid;gap:3px;min-width:0}
+.investor-account-copy b{overflow:hidden;color:#f1ece3;font-size:12px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.investor-account-copy small{overflow:hidden;color:#77766f;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.investor-account-copy em{justify-self:start;margin-top:3px;padding:3px 7px;border:1px solid #5a472a;border-radius:99px;background:#241d12;color:#d6b36a;font-size:8px;font-style:normal;font-weight:850;letter-spacing:.06em;text-transform:uppercase}
+.investor-value-cell,.investor-position-cell{display:grid;gap:5px}
+.investor-value-cell b,.investor-position-cell b{color:#e9e3d8;font-size:12px;font-weight:680;font-variant-numeric:tabular-nums}
+.investor-value-cell small,.investor-position-cell small{display:none;color:#777;font-size:8px;font-weight:850;letter-spacing:.1em;text-transform:uppercase}
+.investor-manage-cell{display:flex;justify-content:flex-end}
+.investor-manage-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:0 12px;border:1px solid #5c492c;border-radius:9px;background:linear-gradient(145deg,#292113,#1b180f);color:#e5c27c;font-size:10px;font-weight:850;text-decoration:none;white-space:nowrap;transition:transform .18s ease,border-color .18s ease,background .18s ease}
+.investor-manage-button:hover{transform:translateY(-1px);border-color:#b28a4b;background:#302514}
+.investor-directory-empty,.investor-directory-loading{display:grid;justify-items:center;gap:8px;padding:42px 18px;text-align:center;color:#807a6e}
+.investor-directory-empty svg{color:#b18b4e}
+.investor-directory-empty b{color:#ddd5c8;font-size:12px}
+.investor-directory-empty p{max-width:430px;margin:0;color:#77736b;font-size:10px;line-height:1.6}
+.investor-directory-loading{font-size:11px}
+.role-option-automatic{cursor:default!important;border-style:dashed!important}
+.role-option-automatic:disabled{opacity:1!important}
+.role-option-automatic:disabled:hover{transform:none!important}
+@media(max-width:760px){
+ .investor-table-head{display:none}
+ .investor-table-row{grid-template-columns:minmax(0,1fr) minmax(90px,.55fr);gap:12px;padding:14px}
+ .investor-account-cell{grid-column:1/-1}
+ .investor-value-cell small,.investor-position-cell small{display:block}
+ .investor-position-cell{grid-column:1}
+ .investor-manage-cell{grid-column:2;grid-row:2;align-self:end}
+}
+@media(max-width:520px){
+ .investor-directory-metrics{grid-template-columns:1fr 1fr;gap:8px}
+ .investor-directory-metrics>div{padding:12px}
+ .investor-directory-metrics>div:last-child{grid-column:1/-1}
+ .investor-directory-search{align-items:stretch}
+ .investor-search-field{padding:0 10px}
+ .investor-search-button{padding:0 12px}
+ .investor-table-row{grid-template-columns:minmax(0,1fr) minmax(76px,.6fr);gap:9px;padding:12px}
+ .investor-account-cell{gap:9px}
+ .investor-avatar{width:34px;height:34px;flex-basis:34px}
+ .investor-account-copy b{font-size:11px}
+ .investor-account-copy small{font-size:9px}
+ .investor-value-cell b,.investor-position-cell b{font-size:11px}
+ .investor-manage-button{min-height:32px;padding:0 9px;font-size:9px}
+}
