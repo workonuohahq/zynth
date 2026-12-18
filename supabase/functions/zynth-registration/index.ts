@@ -73,7 +73,7 @@ Deno.serve(async (req: Request) => {
       if (kind === 0) {
         type = "pattern";
         const offset = crypto.getRandomValues(new Uint8Array(1))[0] % all.length;
-        const step = 1 + (crypto.getRandomValues(new Uint8Array(1))[0] % (all.length - 1));
+        const step = crypto.getRandomValues(new Uint8Array(1))[0] % 2 === 0 ? 1 : all.length - 1;
         sequence = [0,1,2,3].map(n => all[(offset + n * step) % all.length]);
         answer = all[(offset + 4 * step) % all.length];
         prompt = "Choose the next symbol in the sequence";
@@ -106,6 +106,34 @@ Deno.serve(async (req: Request) => {
       const { error: eventError } = await db.from("zynth_human_check_events").insert({event_type:"challenge",fingerprint:fp});
       if (eventError) throw eventError;
       return json({enabled:true,id,type,prompt,sequence:sequence.map(({id,label,glyph})=>({id,label,glyph})),options:options.map(({id,label,glyph})=>({id,label,glyph})),expiresIn:120});
+    }
+
+    if (action === "verify") {
+      if (!enabled) return json({ ok: true, skipped: true });
+      const challengeId = clean(body.challengeId, 64);
+      const answer = clean(body.answer, 40).toLowerCase();
+      if (!challengeId || !answer) {
+        return json({ ok: false, error: "Complete ZYNTH Human Check before signing in.", code: "HUMAN_CHECK_REQUIRED" }, 400);
+      }
+      const since = new Date(Date.now() - 60 * 60_000).toISOString();
+      const { count, error: failedError } = await db.from("zynth_human_check_events")
+        .select("id", { count: "exact", head: true })
+        .eq("fingerprint", fp).eq("event_type", "failed").gte("created_at", since);
+      if (failedError) throw failedError;
+      if ((count || 0) >= 20) return json({ ok: false, error: "Too many failed verification attempts. Please try again later." }, 429);
+      const { data: result, error: verifyError } = await db.rpc("zynth_human_check_consume", {
+        p_challenge_id: challengeId, p_answer: answer, p_fingerprint: fp,
+      });
+      if (verifyError) throw verifyError;
+      if (result?.ok !== true) {
+        await db.from("zynth_human_check_events").insert({ event_type: "failed", fingerprint: fp });
+        const reason = result?.reason;
+        const error = reason === "expired" ? "That challenge expired. Get a new challenge and try again."
+          : reason === "used" ? "That challenge has already been used. Get a new one."
+          : "That answer was not accepted. Check the symbols and try again.";
+        return json({ ok: false, error, code: "HUMAN_CHECK_FAILED" }, 400);
+      }
+      return json({ ok: true });
     }
 
     if (action === "register") {
