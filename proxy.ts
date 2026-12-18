@@ -66,7 +66,7 @@ export async function proxy(request:NextRequest){
   if(isAdminPage(path)){if(!isAdmin)return NextResponse.redirect(new URL("/dashboard",request.url));return response;}
   if(isTraderPage(path)){if(!isTrader)return NextResponse.redirect(new URL("/dashboard",request.url));return response;}
   if(isInvestorPage(path)){
-    if(!isInvestor){if(isAdmin)return NextResponse.redirect(new URL("/admin",request.url));if(isTrader)return NextResponse.redirect(new URL("/trader",request.url));return NextResponse.redirect(new URL("/login",request.url));}
+    if(!isInvestor){if(isAdmin)return NextResponse.redirect(new URL("/admin",request.url));if(isTrader)return NextResponse.redirect(new URL("/trader",request.url));return response;}
     return response;
   }
   if(protectedApi){
