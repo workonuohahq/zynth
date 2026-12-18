@@ -5,12 +5,15 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   try {
+    const bridgeSecret = process.env.ZYNTH_REGISTRATION_BRIDGE_SECRET?.trim();
+    if (!bridgeSecret) return NextResponse.json({ error: "Human verification is temporarily unavailable." }, { status: 503 });
     const mode = new URL(request.url).searchParams.get("mode") === "text" ? "text" : "visual";
     const response = await fetch(`${SUPABASE_URL}/functions/v1/zynth-registration`, {
       method: "POST",
       cache: "no-store",
       headers: {
         "content-type": "application/json",
+        "x-zynth-registration-secret": bridgeSecret,
         apikey: SUPABASE_PUBLISHABLE_KEY,
         authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
         "x-real-ip": request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "",
