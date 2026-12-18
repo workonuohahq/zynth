@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -26,7 +26,6 @@ Deno.serve(async (req: Request) => {
     return json({ ok: false, error: "Invalid request body." }, 400);
   }
 
-  // Validate the server-only secret through the database before every action.
   const { data: config, error: configError } = await supabase.rpc("get_nowpayments_runtime_config");
   if (configError || !config) {
     const unauthorized = configError?.message === "UNAUTHORIZED";
@@ -57,10 +56,15 @@ Deno.serve(async (req: Request) => {
     const transactionHash = body.transaction_hash == null ? null : String(body.transaction_hash);
     const payload = body.payload;
 
-    if (!paymentId || !orderId || !status || !payload || typeof payload !== "object" || Array.isArray(payload)) {
+    if (!paymentId.trim() || !orderId.trim() || !status || !payCurrency.trim() ||
+        !payload || typeof payload !== "object" || Array.isArray(payload)) {
       return json({ ok: false, error: "Invalid payment event.", code: "INVALID_PAYMENT_EVENT" }, 400);
     }
-    if ((actuallyPaid !== null && !Number.isFinite(actuallyPaid)) || (providerFee !== null && !Number.isFinite(providerFee))) {
+    if (!["waiting","confirming","confirmed","finished","failed","expired","refunded","partially_paid","sending"].includes(status)) {
+      return json({ ok: false, error: "Invalid payment status.", code: "INVALID_PAYMENT_STATUS" }, 400);
+    }
+    if ((actuallyPaid !== null && (!Number.isFinite(actuallyPaid) || actuallyPaid < 0)) ||
+        (providerFee !== null && (!Number.isFinite(providerFee) || providerFee < 0))) {
       return json({ ok: false, error: "Invalid payment amounts.", code: "INVALID_PAYMENT_AMOUNTS" }, 400);
     }
 
@@ -78,7 +82,8 @@ Deno.serve(async (req: Request) => {
       const code = String(error.message || "PROCESSING_FAILED");
       const statusCode = code === "PAYMENT_NOT_RECOGNIZED" ? 404
         : code === "PAYMENT_ORDER_MISMATCH" || code === "PAYMENT_CURRENCY_MISMATCH" ? 409
-        : code === "UNAUTHORIZED" ? 401 : 500;
+        : code === "UNAUTHORIZED" ? 401
+        : code === "INVALID_PAYMENT_STATUS" || code === "INVALID_PAYMENT_AMOUNTS" || code === "PAYMENT_CURRENCY_REQUIRED" ? 400 : 500;
       return json({ ok: false, error: "Webhook processing failed.", code }, statusCode);
     }
     return json({ ok: true, data: data || { ok: true } });
