@@ -29,7 +29,6 @@ export async function GET(request:Request){
       ...payload,
       items:(payload.items||[]).map((x:any)=>({
         ...x,
-        kycVerified:Boolean(x.kyc_verified),
         roles:rolesByUser[x.id]||[]
       }))
     });
