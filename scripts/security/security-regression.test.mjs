@@ -104,7 +104,7 @@ test("Investor role cannot be manually toggled in the admin role editor", () => 
 
 
 test("Member directory is restricted to standard non-investor accounts", () => {
-  const migration = readProjectFile("../../supabase/migrations/20261218230000_zynth_admin_member_directory.sql");
+  const migration = readProjectFile("../../supabase/migrations/20261218224434_zynth_admin_member_directory.sql");
   const api = readProjectFile("../../app/api/admin/users/route.ts");
   const directory = readProjectFile("../../components/admin-users.tsx");
   assert.match(migration, /auth\.uid\(\) is null/);
