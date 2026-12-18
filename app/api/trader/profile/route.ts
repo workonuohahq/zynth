@@ -45,7 +45,7 @@ export async function PATCH(req:Request){
     if(!Array.isArray(body.markets)||body.markets.length>20||body.markets.some((v:unknown)=>typeof v!=="string"||v.trim().length>50)){
       return NextResponse.json({error:"Invalid markets list."},{status:400});
     }
-    patch.markets=[...new Set(body.markets.map((v:string)=>v.trim()).filter(Boolean))];
+    patch.markets=Array.from(new Set(body.markets.map((v:string)=>v.trim()).filter(Boolean)));
   }
 
   if(Object.prototype.hasOwnProperty.call(body,"track_record_url")){
