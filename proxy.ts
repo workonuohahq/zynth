@@ -6,6 +6,8 @@ import { PWA_TOKEN_HEADER, validatePwaCredential } from "@/lib/pwa/server";
 const PUBLIC_API_PREFIXES=["/api/health","/api/pwa","/api/webhooks","/api/payments/nowpayments/ipn","/api/payments/nowpayments/reconcile","/api/human-check","/api/register"];
 const PUSH_API_PREFIXES=["/api/push"];
 const AUTH_ATTRIBUTION_API_PREFIXES=["/api/zpa/claim"];
+const ACCOUNT_STATUS_EXEMPT_PREFIXES=["/api/health","/api/webhooks","/api/payments/nowpayments/ipn","/api/payments/nowpayments/reconcile","/api/human-check","/api/register"];
+
 function isAuthAttributionApi(path:string,method:string){return startsWithAny(path,AUTH_ATTRIBUTION_API_PREFIXES)||(path==="/api/referral"&&method==="POST");}
 function isPath(path:string,prefix:string){return path===prefix||path.startsWith(`${prefix}/`);}
 function startsWithAny(path:string,prefixes:string[]){return prefixes.some(p=>isPath(path,p));}
@@ -15,21 +17,24 @@ function isTraderPage(path:string){return isPath(path,"/trader");}
 function isPublicApi(path:string){return startsWithAny(path,PUBLIC_API_PREFIXES);}
 function isPushApi(path:string){return startsWithAny(path,PUSH_API_PREFIXES);}
 function isProtectedApi(path:string,method:string){return path.startsWith("/api/")&&!isPublicApi(path)&&!isPushApi(path)&&!isAuthAttributionApi(path,method)&&!isPath(path,"/api/admin");}
+function isAccountGatedApi(path:string){return path.startsWith("/api/")&&!startsWithAny(path,ACCOUNT_STATUS_EXEMPT_PREFIXES);}
 function getRoleKeys(rows:unknown){if(!Array.isArray(rows))return new Set<string>();return new Set(rows.map((r:any)=>typeof r==="string"?r:r?.role_key).filter((r):r is string=>typeof r==="string"));}
-function denied(code:string,message:string){return NextResponse.json({error:message,code,message},{status:403});}
+function denied(code:string,message:string){
+  const result=NextResponse.json({error:message,code,message},{status:403});
+  result.headers.set("Cache-Control","private, no-store, max-age=0, must-revalidate");
+  result.headers.set("X-Content-Type-Options","nosniff");
+  return result;
+}
 
 export async function proxy(request:NextRequest){
   let response=NextResponse.next({request});
   const path=request.nextUrl.pathname;
-
-  // The push worker authenticates itself inside the route handler with dedicated
-  // server secrets. It must bypass both user-session and PWA workspace checks.
   if(path==="/api/push/send")return response;
-
   response.headers.set("Cache-Control","private, no-store, max-age=0, must-revalidate");
   response.headers.set("Pragma","no-cache");
   response.headers.set("X-Content-Type-Options","nosniff");
   response.headers.set("Referrer-Policy","strict-origin-when-cross-origin");
+  if(!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY)return NextResponse.json({error:"Authentication service is unavailable."},{status:503});
 
   const supabase=createServerClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{cookies:{
     getAll:()=>request.cookies.getAll(),
@@ -38,22 +43,27 @@ export async function proxy(request:NextRequest){
   const {data:{user}}=await supabase.auth.getUser();
   const protectedPage=isInvestorPage(path)||isAdminPage(path)||isTraderPage(path);
   const protectedApi=isProtectedApi(path,request.method);
-
   if(!user){
     if(protectedApi||isPushApi(path))return denied("AUTH_REQUIRED","Authentication required.");
     if(protectedPage)return NextResponse.redirect(new URL("/login",request.url));
     return response;
   }
-  if(path==="/login")return NextResponse.redirect(new URL("/dashboard",request.url));
 
-  let roles=new Set<string>();
-  if(protectedPage||protectedApi){
-    const {data}=await supabase.rpc("zynth_get_my_roles",{p_user_id:user.id});
-    roles=getRoleKeys(data);
+  if(protectedPage||isAccountGatedApi(path)){
+    const {data:account,error:accountError}=await supabase.from("users").select("account_status").eq("id",user.id).maybeSingle();
+    if(accountError||!account)return NextResponse.json({error:"Account status could not be verified."},{status:503});
+    if(account.account_status==="suspended"||account.account_status==="deactivated"){
+      if(path.startsWith("/api/"))return denied("ACCOUNT_DISABLED","Account access is unavailable.");
+      return NextResponse.redirect(new URL("/account-disabled",request.url));
+    }
+    if(account.account_status!=="active"&&account.account_status!=="restricted")return NextResponse.json({error:"Account status is not valid for access."},{status:503});
   }
+
+  if(path==="/login")return NextResponse.redirect(new URL("/dashboard",request.url));
+  let roles=new Set<string>();
+  if(protectedPage||protectedApi){const {data}=await supabase.rpc("zynth_get_my_roles",{p_user_id:user.id});roles=getRoleKeys(data);}
   const isAdmin=roles.has("admin"),isTrader=roles.has("trader"),isInvestor=roles.has("investor");
   if(isAdminPage(path)){if(!isAdmin)return NextResponse.redirect(new URL("/dashboard",request.url));return response;}
-
   if(isTraderPage(path)){if(!isTrader)return NextResponse.redirect(new URL("/dashboard",request.url));return response;}
   if(isInvestorPage(path)){
     if(!isInvestor){if(isAdmin)return NextResponse.redirect(new URL("/admin",request.url));if(isTrader)return NextResponse.redirect(new URL("/trader",request.url));return NextResponse.redirect(new URL("/login",request.url));}
@@ -67,5 +77,4 @@ export async function proxy(request:NextRequest){
   if(isPushApi(path))return response;
   return response;
 }
-
 export const config={matcher:["/dashboard/:path*","/admin/:path*","/trader/:path*","/api/:path*","/login"]};

@@ -1,5 +1,7 @@
 import {NextResponse} from "next/server";
 import webpush from "web-push";
+import { constantTimeEqual } from "@/lib/security-utils";
+import { isAllowedPushEndpoint } from "@/lib/push-endpoint";
 
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
@@ -15,9 +17,14 @@ const categoryFor=(type:string)=>{
 
 const authorized=(req:Request)=>{
   const secret=process.env.ZYNTH_PUSH_WORKER_SECRET?.trim();
-  return Boolean(secret && req.headers.get("x-zynth-push-secret")===secret);
+  return constantTimeEqual(secret,req.headers.get("x-zynth-push-secret"));
 };
 
+function safeNotificationPath(value:unknown){
+  const fallback="/dashboard/notifications";
+  if(typeof value!=="string"||!value.startsWith("/")||value.startsWith("//"))return fallback;
+  try{const parsed=new URL(value,"https://zynth.invalid");if(parsed.origin!=="https://zynth.invalid")return fallback;return parsed.pathname+parsed.search+parsed.hash;}catch{return fallback;}
+}
 function describePushError(error:any){
   return {
     statusCode:Number(error?.statusCode||0)||null,
@@ -95,7 +102,7 @@ export async function POST(req:Request){
     return NextResponse.json({ok:true,status:"skipped",reason:"broadcast_push_disabled"});
   }
 
-  const url=typeof metadata.action_url==="string"&&metadata.action_url.startsWith("/")?metadata.action_url:"/dashboard/notifications";
+  const url=safeNotificationPath(metadata.action_url);
   const payload=JSON.stringify({
     title:notice.title,
     body:notice.body,
@@ -107,6 +114,7 @@ export async function POST(req:Request){
 
   let delivered=0,revoked=0,failed=0;
   for(const subscription of subscriptions){
+    if(!isAllowedPushEndpoint(subscription.endpoint)||!subscription.p256dh||!subscription.auth){failed++;console.warn("[ZYNTH_PUSH_BLOCKED_ENDPOINT]",{notificationId,subscriptionId:subscription.id});continue;}
     try{
       await webpush.sendNotification(
         {endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},
@@ -135,7 +143,7 @@ export async function POST(req:Request){
       console.error("[ZYNTH_PUSH_DELIVERY_FAILED]",{
         notificationId,
         subscriptionId:subscription.id,
-        endpointHost:(()=>{try{return new URL(subscription.endpoint).host}catch{return "invalid"}})(),
+        endpointHost:new URL(subscription.endpoint).hostname,
         ...detail
       });
     }
@@ -158,6 +166,3 @@ export async function POST(req:Request){
   return NextResponse.json({ok:delivered>0,status,delivered,failed,revoked});
 }
 
-export async function GET(req:Request){
-  return POST(req);
-}

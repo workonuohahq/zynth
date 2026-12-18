@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { constantTimeEqual } from "@/lib/security-utils";
 
 export async function POST(request: Request) {
-  const secret = process.env.ZYNTH_DEPOSIT_WEBHOOK_SECRET;
-  if (!secret || request.headers.get("x-zynth-webhook-secret") !== secret) {
+  const secret = process.env.ZYNTH_DEPOSIT_WEBHOOK_SECRET?.trim();
+  if (!secret) return NextResponse.json({ error: "Deposit webhook is not configured." }, { status: 503 });
+  if (!constantTimeEqual(secret, request.headers.get("x-zynth-webhook-secret"))) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
@@ -32,6 +34,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, result: data });
   } catch (error) {
     console.error(error);
-    return NextResponse.json({ error: "Invalid webhook request." }, { status: 400 });
+    return NextResponse.json({ error: "Webhook processing failed." }, { status: 500 });
   }
 }
