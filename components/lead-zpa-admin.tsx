@@ -55,7 +55,7 @@ export default function LeadZpaAdmin({refreshKey=0}:{refreshKey?:number}){
    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Active Lead ZPAs <span className="lead-zpa-stat-icon"><ShieldCheck size={15}/></span></div><strong>{overview.lead_count||0}</strong><small>Admin-appointed team leaders</small></div>
    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Assigned ZPAs <span className="lead-zpa-stat-icon"><UsersRound size={15}/></span></div><strong>{overview.assigned_zpas||0}</strong><small>Currently attached to a Lead ZPA</small></div>
    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Awaiting assignment <span className="lead-zpa-stat-icon"><Activity size={15}/></span></div><strong>{overview.unassigned_zpas||0}</strong><small>Waiting for an eligible team leader</small></div>
-   <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Qualified investors <span className="lead-zpa-stat-icon"><Target size={15}/></span></div><strong>{overview.qualified_investors||0}</strong><small>Across active Lead ZPA teams this month</small></div>
+   <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Qualified investors <span className="lead-zpa-stat-icon"><Target size={15}/></span></div><strong>{overview.qualified_investors||0}</strong><small>Personal referrals + assigned teams this month</small></div>
   </div>
   <div className="lead-zpa-layout">
    <div className="panel lead-zpa-panel">
@@ -73,7 +73,7 @@ export default function LeadZpaAdmin({refreshKey=0}:{refreshKey?:number}){
      {leads.map((l:any)=><div className="lead-zpa-roster-card" key={l.id}>
       <div>
        <div className="lead-zpa-person"><span className="avatar"><UsersRound size={14}/></span><span><b>{l.name||"Lead ZPA"}</b><small>Personal ZPA ID: {l.code||"Pending"} · Lead ZPA · {l.account_status}</small></span></div>
-       <div className="lead-zpa-roster-metrics"><span>Team members<b>{l.team_size||0}</b></span><span>Qualified this month<b>{l.qualified_count||0}</b></span><span>Qualified capital<b>{money(l.qualified_capital)}</b></span><span>Appointed<b>{date(l.appointed_at)}</b></span></div>
+       <div className="lead-zpa-roster-metrics"><span>Assigned ZPAs<b>{l.team_size||0}</b></span><span>Combined qualified this month<b>{l.qualified_count||0}</b></span><span>Currently qualifying<b>{l.qualifying_count||0}</b></span><span>Awaiting investment<b>{l.awaiting_investment_count||0}</b></span><span>Personal qualified (all time)<b>{l.personal_all_time_qualified_count||0}</b></span><span>Combined all-time qualified<b>{l.all_time_qualified_count||0}</b></span><span>Combined qualified capital<b>{money(l.qualified_capital)}</b></span><span>Appointed<b>{date(l.appointed_at)}</b></span></div>
       </div>
       <button className="lead-zpa-action danger" disabled={!!busy} onClick={()=>{if(window.confirm("Remove this Lead ZPA role? Their team will be reassigned automatically. Their ordinary ZPA identity and earnings will remain intact."))mutate("revoke",{user_id:l.id})}}><UserMinus size={13}/> Remove Lead</button>
      </div>)}
