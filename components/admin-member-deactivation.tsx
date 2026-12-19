@@ -1,15 +1,52 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Clock3, RefreshCw, ShieldCheck, UserRound, XCircle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  AlertCircle, CheckCircle2, Clock3, RefreshCw, Search, ShieldCheck,
+  UserRound, XCircle, CalendarClock, Users, Ban
+} from "lucide-react";
 
 type Item = {
-  user_id: string; registered_at: string; notice_at: string; deactivate_at: string;
-  status: string; skip_reason?: string | null;
+  user_id: string;
+  registered_at: string;
+  notice_at: string;
+  deactivate_at: string;
+  status: string;
+  skip_reason?: string | null;
   user?: { id: string; email?: string | null; full_name?: string | null; account_status?: string } | null;
 };
 
-const date = (value: string) => new Date(value).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" });
+const date = (value: string) => {
+  if (!value) return "—";
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime())
+    ? "—"
+    : parsed.toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" });
+};
+
+const statusLabel = (status: string) => ({
+  pending: "Awaiting notice",
+  notice: "Notice period",
+  deactivated: "Deactivated",
+  cancelled: "Cancelled",
+  skipped: "Excluded",
+}[status] || status.replaceAll("_", " "));
+
+function StatusPill({ status }: { status: string }) {
+  return <span className={`deactivation-status deactivation-status--${status}`}>
+    <i />{statusLabel(status)}
+  </span>;
+}
+
+function MemberIdentity({ item }: { item: Item }) {
+  return <div className="deactivation-member">
+    <span className="deactivation-avatar"><UserRound size={16} /></span>
+    <span className="deactivation-member-copy">
+      <b>{item.user?.full_name || "Unnamed member"}</b>
+      <small>{item.user?.email || item.user_id}</small>
+    </span>
+  </div>;
+}
 
 export default function AdminMemberDeactivation() {
   const [items, setItems] = useState<Item[]>([]);
@@ -18,17 +55,22 @@ export default function AdminMemberDeactivation() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [query, setQuery] = useState("");
 
   async function load() {
-    setLoading(true); setError("");
+    setLoading(true);
+    setError("");
     try {
       const response = await fetch("/api/admin/member-deactivation", { cache: "no-store" });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Unable to load deactivation schedule.");
-      setItems(payload.items || []); setCounts(payload.counts || {});
+      if (!response.ok) throw new Error(payload.error || "Unable to load the deactivation schedule.");
+      setItems(payload.items || []);
+      setCounts(payload.counts || {});
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to load deactivation schedule.");
-    } finally { setLoading(false); }
+      setError(cause instanceof Error ? cause.message : "Unable to load the deactivation schedule.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => { void load(); }, []);
@@ -36,10 +78,13 @@ export default function AdminMemberDeactivation() {
   async function cancel(item: Item) {
     const reason = window.prompt("Why should this scheduled deactivation be cancelled? (Minimum 5 characters)");
     if (!reason || reason.trim().length < 5) return;
-    setBusy(item.user_id); setNotice(""); setError("");
+    setBusy(item.user_id);
+    setNotice("");
+    setError("");
     try {
       const response = await fetch("/api/admin/member-deactivation", {
-        method: "POST", headers: { "content-type": "application/json" },
+        method: "POST",
+        headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "cancel", userId: item.user_id, reason: reason.trim() })
       });
       const payload = await response.json();
@@ -48,46 +93,116 @@ export default function AdminMemberDeactivation() {
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Cancellation failed.");
-    } finally { setBusy(""); }
+    } finally {
+      setBusy("");
+    }
   }
 
-  const active = items.filter(item => ["pending", "notice"].includes(item.status));
-  return <section className="admin-section">
-    <section className="admin-card">
-      <div className="admin-card-head">
-        <div><span className="muted">ACCOUNT LIFECYCLE</span><h2>Automatic member deactivation</h2>
-          <p>Members who have not qualified as investors receive a five-day notice before automatic deactivation. No account or referral data is deleted.</p></div>
-        <button className="ghost admin-refresh" onClick={() => void load()} disabled={loading}><RefreshCw size={14} /> Refresh</button>
+  const active = useMemo(() => items.filter(item => ["pending", "notice"].includes(item.status)), [items]);
+  const history = useMemo(() => items.filter(item => !["pending", "notice"].includes(item.status)), [items]);
+  const matches = (item: Item) => {
+    const value = query.trim().toLowerCase();
+    return !value || [item.user?.full_name, item.user?.email, item.user_id]
+      .some(part => String(part || "").toLowerCase().includes(value));
+  };
+  const visibleActive = active.filter(matches);
+  const visibleHistory = history.filter(matches);
+
+  return <section className="admin-section deactivation-dashboard">
+    <div className="deactivation-hero">
+      <div className="deactivation-hero-copy">
+        <span className="deactivation-eyebrow"><ShieldCheck size={13} /> ACCOUNT LIFECYCLE CONTROL</span>
+        <h2>Automatic deactivation</h2>
+        <p>Review inactive member accounts, manage the five-day notice window, and keep a clear audit trail.</p>
       </div>
-      <div className="admin-kpis">
-        {[
-          ["Awaiting notice", counts.pending || 0],
-          ["Five-day notice", counts.notice || 0],
-          ["Deactivated", counts.deactivated || 0],
-          ["Cancelled", counts.cancelled || 0]
-        ].map(([label, value]) => <div key={String(label)}><small>{label}</small><b>{Number(value).toLocaleString("en-NG")}</b></div>)}
+      <button className="deactivation-refresh" onClick={() => void load()} disabled={loading}>
+        <RefreshCw size={15} className={loading ? "deactivation-spin" : ""} />
+        {loading ? "Refreshing" : "Refresh"}
+      </button>
+    </div>
+
+    <div className="deactivation-policy">
+      <span className="deactivation-policy-icon"><CalendarClock size={18} /></span>
+      <div><b>14-day conversion window <span>＋</span> 5-day notice</b>
+        <p>New members are reviewed after 14 days. If still eligible, a five-day notice begins before the account is deactivated.</p>
       </div>
-      {notice && <div className="admin-notice">{notice}</div>}
-      {error && <div className="investor-directory-error" role="alert">{error}</div>}
-      <div className="admin-table">
-        <div className="admin-row"><b>Member</b><b>Registered</b><b>Notice / Deactivation</b><b>Status</b><b>Action</b></div>
-        {active.map(item => <div className="admin-row" key={item.user_id}>
-          <div className="admin-person"><span className="avatar"><UserRound size={15}/></span><span><b>{item.user?.full_name || "Unnamed member"}</b><small>{item.user?.email || item.user_id}</small></span></div>
-          <span>{date(item.registered_at)}</span>
-          <span><small>Notice: {date(item.notice_at)}</small><small>Deactivation: {date(item.deactivate_at)}</small></span>
-          <strong>{item.status === "notice" ? "5-day notice" : "Awaiting notice"}</strong>
-          <button className="reject" disabled={busy === item.user_id} onClick={() => void cancel(item)}><XCircle size={13}/>{busy === item.user_id ? "Cancelling…" : "Cancel"}</button>
+      <span className="deactivation-policy-safe"><ShieldCheck size={14} /> Data is retained</span>
+    </div>
+
+    <div className="deactivation-metrics">
+      <article className="deactivation-metric">
+        <span className="deactivation-metric-icon metric-pending"><Users size={17} /></span>
+        <small>Awaiting notice</small>
+        <strong>{Number(counts.pending || 0).toLocaleString("en-NG")}</strong>
+        <span>Within conversion window</span>
+      </article>
+      <article className="deactivation-metric">
+        <span className="deactivation-metric-icon metric-notice"><Clock3 size={17} /></span>
+        <small>Notice period</small>
+        <strong>{Number(counts.notice || 0).toLocaleString("en-NG")}</strong>
+        <span>Admin cancellation available</span>
+      </article>
+      <article className="deactivation-metric">
+        <span className="deactivation-metric-icon metric-done"><CheckCircle2 size={17} /></span>
+        <small>Deactivated</small>
+        <strong>{Number(counts.deactivated || 0).toLocaleString("en-NG")}</strong>
+        <span>Accounts retained, access disabled</span>
+      </article>
+      <article className="deactivation-metric">
+        <span className="deactivation-metric-icon metric-cancelled"><Ban size={17} /></span>
+        <small>Cancelled / excluded</small>
+        <strong>{(Number(counts.cancelled || 0) + Number(counts.skipped || 0)).toLocaleString("en-NG")}</strong>
+        <span>Protected from automation</span>
+      </article>
+    </div>
+
+    {notice && <div className="deactivation-feedback deactivation-feedback--success" role="status"><CheckCircle2 size={16} />{notice}</div>}
+    {error && <div className="deactivation-feedback deactivation-feedback--error" role="alert"><AlertCircle size={16} />{error}</div>}
+
+    <section className="deactivation-panel">
+      <div className="deactivation-panel-head">
+        <div><span className="deactivation-section-label">ACTION REQUIRED</span><h3>Scheduled members</h3>
+          <p>Only members in the notice period can be cancelled from this dashboard.</p></div>
+        <span className="deactivation-count">{active.length} active {active.length === 1 ? "schedule" : "schedules"}</span>
+      </div>
+      <div className="deactivation-toolbar">
+        <label className="deactivation-search"><Search size={16} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search member, email or ID" /></label>
+        <span>{visibleActive.length} of {active.length} shown</span>
+      </div>
+      <div className="deactivation-table-wrap">
+        <div className="deactivation-table deactivation-table--active">
+          <div className="deactivation-table-head"><span>MEMBER</span><span>REGISTERED</span><span>SCHEDULE</span><span>STATUS</span><span>ACTION</span></div>
+          {visibleActive.map(item => <div className="deactivation-table-row" key={item.user_id}>
+            <MemberIdentity item={item} />
+            <span className="deactivation-date">{date(item.registered_at)}</span>
+            <span className="deactivation-schedule"><small>Notice begins</small><b>{date(item.notice_at)}</b><small>Deactivation date</small><b>{date(item.deactivate_at)}</b></span>
+            <span><StatusPill status={item.status} /></span>
+            <span className="deactivation-action-cell">
+              {item.status === "notice" ? <button className="deactivation-cancel" disabled={busy === item.user_id} onClick={() => void cancel(item)}>
+                <XCircle size={14} />{busy === item.user_id ? "Cancelling…" : "Cancel notice"}
+              </button> : <span className="deactivation-action-muted">No action needed</span>}
+            </span>
+          </div>)}
+        </div>
+        {!loading && !visibleActive.length && <div className="deactivation-empty"><ShieldCheck size={25} /><b>{query ? "No matching members" : "All clear"}</b><p>{query ? "Try another name, email or member ID." : "There are no members currently scheduled for deactivation."}</p></div>}
+        {loading && <div className="deactivation-empty"><RefreshCw size={20} className="deactivation-spin" /><p>Loading member schedules…</p></div>}
+      </div>
+    </section>
+
+    <section className="deactivation-panel deactivation-history-panel">
+      <div className="deactivation-panel-head">
+        <div><span className="deactivation-section-label">AUDIT TRAIL</span><h3>Recent history</h3>
+          <p>Completed, cancelled and excluded schedules remain available for review.</p></div>
+        <span className="deactivation-count">{history.length} records</span>
+      </div>
+      <div className="deactivation-history-list">
+        {visibleHistory.map(item => <div className="deactivation-history-row" key={item.user_id}>
+          <MemberIdentity item={item} />
+          <span className="deactivation-history-date"><small>Last scheduled date</small><b>{date(item.deactivate_at)}</b></span>
+          <StatusPill status={item.status} />
+          <span className="deactivation-history-reason">{item.skip_reason ? item.skip_reason.replaceAll("_", " ") : item.status === "cancelled" ? "Cancelled by an administrator" : "—"}</span>
         </div>)}
-        {!active.length && !loading && <div className="admin-empty"><ShieldCheck size={22}/><p>No members are currently scheduled for deactivation.</p></div>}
-        {loading && <div className="admin-empty"><Clock3 size={20}/>Loading schedule…</div>}
-      </div>
-      <div className="admin-card-head" style={{ marginTop: 24 }}><div><span className="muted">RECENT HISTORY</span><p>Completed, cancelled and skipped schedules remain visible for audit.</p></div></div>
-      <div className="admin-table">
-        {items.filter(item => !["pending", "notice"].includes(item.status)).map(item => <div className="admin-row" key={item.user_id}>
-          <div className="admin-person"><span className="avatar"><UserRound size={15}/></span><span><b>{item.user?.full_name || "Unnamed member"}</b><small>{item.user?.email || item.user_id}</small></span></div>
-          <span>{date(item.registered_at)}</span><span>{date(item.deactivate_at)}</span>
-          <strong>{item.status}{item.skip_reason ? " · " + item.skip_reason.replaceAll("_", " ") : ""}</strong><span>—</span>
-        </div>)}
+        {!loading && !visibleHistory.length && <div className="deactivation-history-empty">{query ? "No history matches this search." : "No completed or cancelled schedules yet."}</div>}
       </div>
     </section>
   </section>;
