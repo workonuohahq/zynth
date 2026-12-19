@@ -1,10 +1,11 @@
 "use client";
 import {useEffect,useState} from "react";
 import {pwaFetch} from "@/lib/pwa/client";
-import {Activity,AlertTriangle,CalendarDays,CheckCircle2,Clock3,RefreshCw,Target,TrendingUp,UsersRound} from "lucide-react";
+import {Activity,AlertTriangle,ArrowUpRight,CalendarDays,Clock3,RefreshCw,ShieldCheck,Target,TrendingUp,UsersRound} from "lucide-react";
 
 const number=(v:any)=>Number(v||0).toLocaleString("en-NG");
 const rate=(v:any)=>`${Number(v||0).toFixed(2)}%`;
+const money=(v:any)=>`₦${Number(v||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 const day=(v:string)=>new Date(`${v}T12:00:00Z`).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Lagos"});
 const dateInLagos=()=>{
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
@@ -12,7 +13,7 @@ const dateInLagos=()=>{
  return `${p.year}-${p.month}-${p.day}`;
 };
 
-export default function ZpaInsightsPanel(){
+export default function ZpaInsightsPanel({finance}:{finance?:any}){
  const [days,setDays]=useState(90);
  const [refreshKey,setRefreshKey]=useState(0);
  const [data,setData]=useState<any>(null);
@@ -49,6 +50,13 @@ export default function ZpaInsightsPanel(){
    <span className="zpi-range"><CalendarDays size={13}/>{data?.period?day(data.period.from)+" – "+day(data.period.to):"Reporting period"}</span>
    <button className="zpi-refresh" type="button" onClick={()=>setRefreshKey(v=>v+1)} aria-label="Refresh reporting"><RefreshCw size={14}/></button>
   </div>
+  {finance&&<div className="zpi-wallet">
+   <div className="zpi-wallet-top"><div><span className="zpi-wallet-label">AVAILABLE ZPA EARNINGS</span><strong>{money(finance.available)}</strong><small><ShieldCheck size={12}/> Separate ZPA ledger · Ready for withdrawal</small></div><a href="/dashboard/withdraw">Withdraw earnings <ArrowUpRight size={14}/></a></div>
+   <div className="zpi-wallet-breakdown">
+    <div><span>Qualifying</span><b>{money(finance.qualifying)}</b></div><div><span>Pending</span><b>{money(finance.pending)}</b></div><div><span>Month-end withheld</span><b>{money(finance.monthEndWithheld)}</b></div><div><span>Qualified capital</span><b>{money(finance.qualifiedCapital)}</b></div><div><span>Capital incentives earned</span><b>{money(finance.capitalEarned)}</b></div><div><span>Milestone incentives earned</span><b>{money(finance.milestoneEarned)}</b></div>
+   </div>
+   <div className="zpi-wallet-foot"><span>Capital incentive rate {Number(finance.capitalRate||0).toFixed(2)}%</span><span>Minimum first investment {money(finance.minimumInvestment)}</span></div>
+  </div>}
   {loading&&!data?<div className="zpi-loading"><RefreshCw size={15} className="spin"/> Calculating verified acquisition outcomes…</div>:null}
   {error?<div className="zpi-error" role="alert">{error}</div>:null}
   {data&&!loading?<>
@@ -98,6 +106,13 @@ export default function ZpaInsightsPanel(){
    .zpi-toolbar{margin:14px 0 12px;flex-wrap:wrap}.zpi-periods{display:flex;gap:5px;background:#090909;border:1px solid #252525;padding:4px;border-radius:10px}
    .zpi-periods button,.zpi-refresh{background:transparent;border:0;border-radius:7px;padding:8px 11px;color:#999;font-size:11px}.zpi-periods button.active{background:#302719;color:#f0d39b}.zpi-refresh{border:1px solid #292929;padding:8px}
    .zpi-range{display:flex;align-items:center;gap:7px;color:#999;font-size:11px}
+   .zpi-wallet{margin:14px 0 16px;padding:14px;border:1px solid #393327;border-radius:12px;background:linear-gradient(135deg,#1a1914,#10120f)}
+   .zpi-wallet-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #302d25}
+   .zpi-wallet-top>div{display:grid;gap:5px;min-width:0}.zpi-wallet-label{font-size:9px;letter-spacing:.12em;font-weight:800;color:#c4a66b}.zpi-wallet-top strong{font-size:25px;letter-spacing:-.045em;color:#f3ead8}.zpi-wallet-top small{display:flex;align-items:center;gap:5px;color:#8d8b80;font-size:10px}
+   .zpi-wallet-top>a{display:inline-flex;align-items:center;gap:6px;flex:none;padding:9px 11px;border:1px solid #6b5734;border-radius:8px;background:#2b2418;color:#e8d3a5;text-decoration:none;font-size:10px;font-weight:750}
+   .zpi-wallet-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:12px 0}
+   .zpi-wallet-breakdown>div{min-width:0}.zpi-wallet-breakdown span,.zpi-wallet-foot span{display:block;color:#88877f;font-size:9px;line-height:1.4}.zpi-wallet-breakdown b{display:block;margin-top:4px;color:#d9d5ca;font-size:11px;overflow-wrap:anywhere}
+   .zpi-wallet-foot{display:flex;justify-content:space-between;gap:10px;padding-top:9px;border-top:1px solid #282a25}
    .zpi-conversion-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
    .zpi-metric,.zpi-pipeline-grid>div{border:1px solid #272d28;background:#0d100e;border-radius:11px;padding:12px;min-width:0}
    .zpi-metric span,.zpi-pipeline-grid span{display:block;color:#999;font-size:10px;line-height:1.4;min-height:28px}
@@ -112,8 +127,8 @@ export default function ZpaInsightsPanel(){
    .zpi-team-list{margin-top:10px}.zpi-attribution-note{display:flex;align-items:flex-start;gap:10px;background:#21190f;border:1px solid #594329;border-radius:11px;padding:12px;margin-top:14px;color:#d7b77d;font-size:11px;line-height:1.55}.zpi-attribution-note svg{flex:none;margin-top:1px}
    .zpi-definitions{margin-top:15px;border-top:1px solid #272727;padding-top:12px;color:#999;font-size:11px}.zpi-definitions summary{cursor:pointer;color:#d2b579;font-weight:700}.zpi-definitions ul{padding-left:18px;line-height:1.65}.zpi-definitions li{margin:5px 0}
    .zpi-loading{display:flex;align-items:center;gap:9px;color:#999;font-size:12px;padding:18px 0}.zpi-error{background:#241313;border:1px solid #563737;color:#ffbcbc;padding:12px;border-radius:10px;font-size:12px}
-   @media(max-width:760px){.zpi-panel{padding:14px}.zpi-conversion-grid,.zpi-pipeline-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.zpi-lists{grid-template-columns:1fr}.zpi-metric strong,.zpi-pipeline-grid strong{font-size:21px}.zpi-range{order:3;width:100%}}
-   @media(max-width:420px){.zpi-conversion-grid,.zpi-pipeline-grid{grid-template-columns:1fr 1fr}.zpi-metric,.zpi-pipeline-grid>div{padding:11px}.zpi-person-row>strong{white-space:normal}}
+   @media(max-width:760px){.zpi-wallet-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}.zpi-panel{padding:14px}.zpi-conversion-grid,.zpi-pipeline-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.zpi-lists{grid-template-columns:1fr}.zpi-metric strong,.zpi-pipeline-grid strong{font-size:21px}.zpi-range{order:3;width:100%}}
+   @media(max-width:420px){.zpi-wallet-top{align-items:flex-start;flex-direction:column}.zpi-wallet-foot{flex-direction:column}.zpi-conversion-grid,.zpi-pipeline-grid{grid-template-columns:1fr 1fr}.zpi-metric,.zpi-pipeline-grid>div{padding:11px}.zpi-person-row>strong{white-space:normal}}
   `}</style>
  </section>;
 }
