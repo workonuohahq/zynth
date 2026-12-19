@@ -16,7 +16,9 @@ export default function ZpaDesk(){
  useEffect(()=>{load()},[]);
  async function copy(text:string,label:string){try{await navigator.clipboard.writeText(text);setMessage(label+" copied.");}catch{setMessage("Copy failed. Select the link manually.");}}
  if(loading)return <section className="dashboard-content"><div className="trader-loading"><RefreshCw className="spin" size={18}/><span>Loading your ZPA desk…</span></div></section>;
- const s=data?.settings||{}, q=Number(data?.qualified_investors||0), next=Number(data?.next_milestone||0);\n const earned=Number(data?.capital_incentives_earned||0)+Number(data?.milestone_incentives_earned||0);\n const pendingTotal=Number(data?.qualifying||0)+Number(data?.pending||0)+Number(data?.month_end_withheld||0);
+ const s=data?.settings||{}, q=Number(data?.qualified_investors||0), next=Number(data?.next_milestone||0);
+ const earned=Number(data?.capital_incentives_earned||0)+Number(data?.milestone_incentives_earned||0);
+ const pendingTotal=Number(data?.qualifying||0)+Number(data?.pending||0)+Number(data?.month_end_withheld||0);
  return <section className="dashboard-content">
   <header className="dashboard-header premium-header"><div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / ZPA</span><span className="live-dot"><i/> PARTNER NETWORK</span></div><h1>ZPA Desk</h1><p>Your ZPA identity is permanent. Use your unique acquisition link to bring new first-time investors to ZYNTH.</p></div><div className="header-actions"><a className="fund-btn secondary-dark" href="/dashboard/withdraw"><WalletCards size={15}/> Withdraw earnings <ArrowUpRight size={14}/></a><button className="ghost" onClick={load}><RefreshCw size={15}/> Refresh</button></div></header>
   <ZpaInsightsPanel/>
