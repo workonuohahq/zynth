@@ -55,7 +55,7 @@ export default function LeadZpaAdmin({refreshKey=0}:{refreshKey?:number}){
    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Active Lead ZPAs <span className="lead-zpa-stat-icon"><ShieldCheck size={15}/></span></div><strong>{overview.lead_count||0}</strong><small>Admin-appointed team leaders</small></div>
    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Assigned ZPAs <span className="lead-zpa-stat-icon"><UsersRound size={15}/></span></div><strong>{overview.assigned_zpas||0}</strong><small>Currently attached to a Lead ZPA</small></div>
    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Awaiting assignment <span className="lead-zpa-stat-icon"><Activity size={15}/></span></div><strong>{overview.unassigned_zpas||0}</strong><small>Waiting for an eligible team leader</small></div>
-   <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Qualified investors <span className="lead-zpa-stat-icon"><Target size={15}/></span></div><strong>{overview.qualified_investors||0}</strong><small>Personal referrals + assigned teams this month</small></div>
+   <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Qualified investors <span className="lead-zpa-stat-icon"><Target size={15}/></span></div><strong>{overview.qualified_investors||0}</strong><small>Acquisitions attributed to Lead ZPAs this month</small></div>
   </div>
   <div className="lead-zpa-layout">
    <div className="panel lead-zpa-panel">

@@ -49,7 +49,7 @@ export default function LeadZpaDesk(){
   <ZpaInsightsPanel/>
 
   <section className="lead-zpa-panel">
-   <div className="lead-zpa-panel-head"><div><span className="muted">COMBINED TEAM PERFORMANCE</span><h2>Your team's results</h2><p>Includes your own ZPA referrals and acquisitions from currently assigned, active ZPAs.</p></div><span className="lead-zpa-icon"><UsersRound size={18}/></span></div>
+   <div className="lead-zpa-panel-head"><div><span className="muted">COMBINED TEAM PERFORMANCE</span><h2>Your team's results</h2><p>Includes your personal referrals and every acquisition attributed to you when it happened, including ZPAs who may since have moved teams.</p></div><span className="lead-zpa-icon"><UsersRound size={18}/></span></div>
    <div className="lead-zpa-kpis">
     <Stat label="Active assigned ZPAs" value={count(overview.team_size)} detail="Current valid team assignments" icon={UsersRound}/>
     <Stat label="Qualified this month" value={count(overview.qualified_investors)} detail={cycleLabel} icon={Target}/>
@@ -74,7 +74,7 @@ export default function LeadZpaDesk(){
 
   <section className="lead-zpa-layout">
    <div className="panel lead-zpa-panel">
-    <div className="lead-zpa-panel-head"><div><span className="muted">TEAM PIPELINE</span><h2>Acquisition stages</h2><p>Current status across your personal referrals and active assigned team.</p></div><Activity size={18}/></div>
+    <div className="lead-zpa-panel-head"><div><span className="muted">TEAM PIPELINE</span><h2>Acquisition stages</h2><p>Current status across acquisitions historically attributed to your Lead ZPA team.</p></div><Activity size={18}/></div>
     <div className="health-row"><span>Qualified this month</span><b className="ok">{count(overview.qualified_investors)}</b></div>
     <div className="health-row"><span>Qualified all-time</span><b>{count(overview.all_time_qualified_investors)}</b></div>
     <div className="health-row"><span>Currently qualifying</span><b className="pending">{count(overview.qualifying_investors)}</b></div>
