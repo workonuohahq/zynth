@@ -16,7 +16,7 @@ async function relatedRecipients(admin: ReturnType<typeof createSupabaseAdminCli
   const [referrals, acquisitions, attributionEvents, adminRole] = await Promise.all([
     admin.from("zynth_referrals").select("referrer_id").eq("referred_user_id", userId),
     admin.from("zynth_zpa_acquisitions").select("zpa_id,attributed_lead_zpa_id").eq("investor_id", userId),
-    admin.from("zynth_zpa_attribution_events").select("zpa_code").eq("user_id", userId),
+    admin.from("zynth_zpa_attribution_events").select("zpa_code").eq("user_id", userId).eq("status", "processed"),
     admin.from("zynth_roles").select("id").eq("key", "admin").limit(1)
   ]);
   for (const row of referrals.data || []) if (row.referrer_id) recipients.add(row.referrer_id);
