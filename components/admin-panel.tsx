@@ -94,9 +94,11 @@ const closePreview=()=>{setPreview(null);setMt5CopyState("");};
         {k:"settlements",l:"Settlements",d:"Verify trader reports",i:Clock3,b:Number(data.pending_reports||0),tone:"transaction"},
         {k:"strategies",l:"Strategies",d:"Strategy book & setup",i:TrendingUp,b:Number(data.strategies||0),tone:"redemption"}
       ]},
-      {id:"people",label:"People & Trading",tag:"ACCOUNTS",Icon:Users,active:["members","investors","traders","trader-governance","zynth-trade"].includes(tab),badge:Number(data.mt5_pending_count||0),items:[
+      {id:"people",label:"People & Trading",tag:"ACCOUNTS",Icon:Users,active:["members","investors","zpas","lead-zpas","traders","trader-governance","zynth-trade"].includes(tab),badge:Number(data.mt5_pending_count||0),items:[
         {k:"members",l:"Members",d:"Standard member accounts",i:Users,tone:"deposit"},
         {k:"investors",l:"Investors",d:"Qualified investor accounts",i:Users,b:Number(data.investors||0),tone:"deposit"},
+        {k:"zpas",l:"ZPAs",d:"ZPA partner accounts",i:Target,tone:"deposit"},
+        {k:"lead-zpas",l:"Lead ZPAs",d:"ZPA team leaders",i:Users,tone:"redemption"},
         {k:"traders",l:"Traders",d:"Trader accounts",i:TrendingUp,b:Number(data.mt5_pending_count||0),tone:"withdrawal"},
         {k:"trader-governance",l:"Trader Governance",d:"Approvals & oversight",i:ShieldCheck,tone:"redemption"},
         {k:"zynth-trade",l:"ZYNTH Trade",d:"Automated reporting desk",i:Zap,tone:"transaction"}
@@ -174,6 +176,8 @@ const closePreview=()=>{setPreview(null);setMt5CopyState("");};
 
    {tab==="investors"&&<section className="admin-section"><section className="admin-card admin-users-card"><div className="admin-card-head"><div><span className="muted">INVESTOR DIRECTORY</span><h2>Investors</h2><p>Qualified investors only. Investor access is earned through a retained, active strategy position.</p></div></div><AdminUsers initialUsers={[]} refreshKey={refreshKey}/></section></section>}
    {tab==="members"&&<section className="admin-section"><section className="admin-card admin-users-card"><div className="admin-card-head"><div><span className="muted">MEMBER DIRECTORY</span><h2>Members</h2><p>Standard registered accounts without a qualified Investor position or another elevated operating role.</p></div></div><AdminUsers initialUsers={[]} refreshKey={refreshKey} segment="members"/></section></section>}
+   {tab==="zpas"&&<section className="admin-section"><section className="admin-card admin-users-card"><div className="admin-card-head"><div><span className="muted">ZPA DIRECTORY</span><h2>ZPAs</h2><p>Active ZPA partner accounts. Lead ZPAs are shown separately and retain their personal ZPA identity.</p></div></div><AdminUsers initialUsers={[]} refreshKey={refreshKey} segment="zpas"/></section></section>}
+   {tab==="lead-zpas"&&<section className="admin-section"><section className="admin-card admin-users-card"><div className="admin-card-head"><div><span className="muted">LEAD ZPA DIRECTORY</span><h2>Lead ZPAs</h2><p>Active team leaders with their existing ZPA identity and referral history preserved.</p></div></div><AdminUsers initialUsers={[]} refreshKey={refreshKey} segment="lead-zpas"/></section></section>}
 
    {tab==="risk"&&<AdminRisk/>} 
    {tab==="traders"&&<AdminTraders onSaved={load} refreshKey={refreshKey}/>}
