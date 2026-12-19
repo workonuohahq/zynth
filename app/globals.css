@@ -3084,3 +3084,119 @@ html[data-theme="light"] .risk-avatar{background:#f4ecdc;border-color:#e2d4b9}
  .lead-zpa-team-pipeline small{font-size:8px}
 }
 @media(max-width:420px){.lead-zpa-page .lead-zpa-kpis{grid-template-columns:1fr 1fr;gap:8px}.lead-zpa-page .lead-zpa-stat{padding:12px}.lead-zpa-page .lead-zpa-stat strong{font-size:18px}}
+
+
+/* RESPONSIVE DESIGN SYSTEM — shared standards for ZPA, Lead ZPA and admin workspaces.
+   Fluid type, flexible grids, safe wrapping and compact-phone layouts. */
+:root{--zynth-fluid-gutter:clamp(12px,2.2vw,24px)}
+.zpi-panel,.zpa-admin-overview,.zpa-desk-fold,.lead-zpa-fold,.investor-directory,.lead-zpa-page,.lead-zpa-panel,.lead-zpa-layout{min-width:0;max-width:100%}
+.zpi-head h2{font-size:clamp(15px,1.7vw,19px)}
+.zpi-head p,.zpi-section-title small{font-size:clamp(10px,.95vw,12px)}
+.zpi-metric strong,.zpi-pipeline-grid strong{font-size:clamp(15px,2vw,22px)}
+.zpi-metric span,.zpi-pipeline-grid span{font-size:clamp(9px,.9vw,10px)}
+.zpi-wallet-top strong{font-size:clamp(19px,2.4vw,25px)}
+.zpi-wallet-breakdown b{font-size:clamp(10px,1vw,11px)}
+.zpi-wallet-breakdown span,.zpi-wallet-foot span{font-size:clamp(8px,.85vw,9px)}
+.zpa-admin-overview-head h2,.lead-zpa-panel-head h2{font-size:clamp(16px,2vw,21px)}
+.zpa-admin-fold-copy b,.lead-zpa-fold-copy b,.zpa-desk-fold-copy b{font-size:clamp(11px,1.1vw,12px)}
+.zpa-admin-fold-copy small,.lead-zpa-fold-copy small,.zpa-desk-fold-copy small{font-size:clamp(9px,.9vw,10px)}
+.zpa-admin-person-details,.zpa-admin-kpis,.zpa-admin-form-grid,.zpa-admin-milestone,.investor-directory-metrics,.lead-zpa-kpis,.lead-zpa-roster-metrics{min-width:0}
+.zpa-admin-person-details>div,.zpa-admin-kpis>div,.investor-directory-metrics>div,.lead-zpa-roster-metrics>span{min-width:0;overflow-wrap:anywhere}
+.zpa-admin-person-details b,.zpa-admin-person-main b,.zpa-admin-person-main small,.zpa-admin-ledger-row b,.zpa-admin-ledger-row small{overflow-wrap:anywhere}
+.zpa-admin-person>summary,.zpa-admin-fold>summary,.lead-zpa-fold>summary,.zpa-desk-fold>summary{min-width:0}
+.zpa-admin-person>summary>strong,.zpa-admin-ledger-row>strong{overflow-wrap:anywhere;white-space:normal}
+.zpa-admin-form-grid input,.zpa-admin-form-grid select,.zpa-admin-form-grid textarea,.lead-zpa-select,.lead-zpa-search,.investor-search-field input{max-width:100%;min-width:0}
+.lead-zpa-roster-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lead-zpa-table-row>*{min-width:0;overflow-wrap:anywhere}
+.investor-table,.investor-table-row,.investor-account-cell,.investor-account-copy{min-width:0}
+.investor-account-copy b,.investor-account-copy small{overflow-wrap:anywhere;white-space:normal}
+.zpi-wallet-top>a,.investor-manage-button,.lead-zpa-action{max-width:100%;white-space:normal}
+@media(max-width:900px){
+ .lead-zpa-layout{grid-template-columns:minmax(0,1fr)}
+ .lead-zpa-roster-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .zpa-admin-milestone{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+@media(max-width:600px){
+ .zpi-panel{padding:clamp(10px,3vw,14px);border-radius:12px}
+ .zpi-head{align-items:flex-start;gap:8px}
+ .zpi-head h2{font-size:clamp(14px,4vw,17px);line-height:1.25}
+ .zpi-head p{font-size:10px;line-height:1.45}
+ .zpi-toolbar{gap:8px}
+ .zpi-periods{max-width:100%;gap:2px}
+ .zpi-periods button{padding:7px 8px;font-size:10px}
+ .zpi-wallet{padding:11px;margin:10px 0 12px}
+ .zpi-wallet-top{align-items:flex-start;flex-direction:column}
+ .zpi-wallet-top strong{font-size:clamp(19px,6vw,24px);overflow-wrap:anywhere}
+ .zpi-wallet-top>a{width:100%;justify-content:center;min-height:38px}
+ .zpi-wallet-breakdown{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .zpi-wallet-foot{flex-direction:column;gap:5px}
+ .zpi-conversion-grid,.zpi-pipeline-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .zpi-metric,.zpi-pipeline-grid>div{padding:9px}
+ .zpi-metric span,.zpi-pipeline-grid span{min-height:0;font-size:9px}
+ .zpi-metric strong,.zpi-pipeline-grid strong{font-size:clamp(15px,4.5vw,19px);margin:5px 0 3px}
+ .zpi-metric small,.zpi-pipeline-grid small{font-size:9px}
+ .zpi-section-title{align-items:flex-start;gap:8px}
+ .zpi-section-title b{font-size:11px}
+ .zpi-section-title small{font-size:9px}
+ .zpi-person-row,.zpi-team-row{gap:7px}
+ .zpi-person-row b,.zpi-team-row b{font-size:10px}
+ .zpi-person-row small,.zpi-team-row small{font-size:9px}
+ .zpi-person-row>strong,.zpi-team-row>div+div{font-size:9px;white-space:normal}
+ .zpa-admin-overview{padding:clamp(11px,3vw,16px)}
+ .zpa-admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .zpa-admin-kpis>div{padding:10px}
+ .zpa-admin-kpis small{font-size:8px;letter-spacing:.06em;overflow-wrap:anywhere}
+ .zpa-admin-kpis strong{font-size:clamp(14px,4vw,18px);overflow-wrap:anywhere}
+ .zpa-admin-fold>summary,.lead-zpa-fold>summary,.zpa-desk-fold>summary{gap:8px;min-height:54px;padding:10px}
+ .zpa-admin-fold-icon{width:30px;height:30px;flex-basis:30px}
+ .zpa-admin-fold-body,.lead-zpa-fold-body,.zpa-desk-fold-body{padding-left:8px;padding-right:8px}
+ .zpa-admin-person>summary{grid-template-columns:minmax(0,1fr) auto 14px;gap:7px;padding:9px}
+ .zpa-admin-person-main{gap:7px}
+ .zpa-admin-avatar{width:29px;height:29px;flex-basis:29px}
+ .zpa-admin-person-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px}
+ .zpa-admin-person-details>div{padding:8px}
+ .zpa-admin-milestone{grid-template-columns:minmax(0,1fr)}
+ .zpa-admin-milestone>strong{grid-column:auto}
+ .zpa-admin-form-footer{align-items:stretch;flex-direction:column}
+ .zpa-admin-form-footer button{width:100%}
+ .lead-zpa-panel{padding:clamp(11px,3vw,16px)}
+ .lead-zpa-panel-head{gap:8px;margin-bottom:12px}
+ .lead-zpa-panel-head h2{font-size:clamp(15px,4vw,18px)}
+ .lead-zpa-panel-head p{font-size:9px;line-height:1.5}
+ .lead-zpa-table-row:not(.head){grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px 0}
+ .lead-zpa-table-row:not(.head)>:first-child{grid-column:1/-1}
+ .lead-zpa-table-row:not(.head)>:nth-child(4){display:flex;grid-column:1/-1}
+ .lead-zpa-table-row.head{display:none}
+ .lead-zpa-select{flex:1;padding:9px;font-size:10px}
+ .lead-zpa-roster-card{padding:12px}
+ .lead-zpa-roster-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .investor-directory{gap:12px}
+ .investor-directory-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .investor-directory-metrics>div{padding:10px}
+ .investor-directory-metrics small{font-size:8px;letter-spacing:.06em}
+ .investor-directory-metrics strong{font-size:clamp(14px,4vw,18px);margin-top:5px}
+ .investor-directory-search{flex-wrap:wrap}
+ .investor-search-field{flex-basis:100%;min-height:40px}
+ .investor-search-button{width:100%;min-height:39px}
+ .investor-table-row{min-width:0}
+}
+@media(max-width:380px){
+ .zpi-conversion-grid,.zpi-pipeline-grid{gap:6px}
+ .zpi-metric,.zpi-pipeline-grid>div{padding:8px}
+ .zpi-metric span,.zpi-pipeline-grid span{font-size:8.5px}
+ .zpi-metric strong,.zpi-pipeline-grid strong{font-size:15px}
+ .zpi-metric small,.zpi-pipeline-grid small{font-size:8px}
+ .zpi-wallet-breakdown{gap:7px}
+ .zpi-wallet-breakdown b{font-size:9px}
+ .zpa-admin-kpis>div{padding:8px}
+ .zpa-admin-kpis strong{font-size:14px}
+ .zpa-admin-person>summary{grid-template-columns:minmax(0,1fr) 14px}
+ .zpa-admin-person>summary>strong{grid-column:1;grid-row:2;text-align:left}
+ .zpa-admin-person>summary>svg{grid-column:2;grid-row:1/3}
+ .zpa-admin-person-details{grid-template-columns:1fr 1fr}
+ .lead-zpa-roster-metrics{grid-template-columns:1fr 1fr}
+ .investor-directory-metrics>div:last-child{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){
+ .zpa-admin-fold>summary>svg,.zpa-admin-person>summary>svg,.zpa-desk-fold>summary>svg,.lead-zpa-fold>summary>svg{transition:none!important}
+}
