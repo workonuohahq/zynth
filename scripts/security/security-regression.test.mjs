@@ -118,6 +118,14 @@ test("Member directory is restricted to standard non-investor accounts", () => {
   assert.match(directory, /Manage/);
 });
 
+test("Admin ZPA intelligence forwards the installed-app credential to protected reporting", () => {
+  const insights = readProjectFile("../../components/zpa-insights-panel.tsx");
+  const proxy = readProjectFile("../../proxy.ts");
+  assert.match(insights, /import \{pwaFetch\} from ["']@\/lib\/pwa\/client["']/);
+  assert.match(insights, /pwaFetch\(\`\/api\/zpa\/insights/);
+  assert.match(proxy, /validatePwaCredential\(supabase,user\.id,request\.headers\.get\(PWA_TOKEN_HEADER\)\)/);
+});
+
 test("Ordinary user accounts are clearly identified as Members without creating elevated access", () => {
   const detail = readProjectFile("../../components/admin-user-detail.tsx");
   assert.match(detail, /p\.role==="user"\?"Member account"/);

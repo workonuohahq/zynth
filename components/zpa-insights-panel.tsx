@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
+import {pwaFetch} from "@/lib/pwa/client";
 import {Activity,AlertTriangle,CalendarDays,CheckCircle2,Clock3,RefreshCw,Target,TrendingUp,UsersRound} from "lucide-react";
 
 const number=(v:any)=>Number(v||0).toLocaleString("en-NG");
@@ -25,7 +26,7 @@ export default function ZpaInsightsPanel(){
   end.setUTCDate(end.getUTCDate()-(days-1));
   const from=`${end.getUTCFullYear()}-${String(end.getUTCMonth()+1).padStart(2,"0")}-${String(end.getUTCDate()).padStart(2,"0")}`;
   setLoading(true);setError("");
-  fetch(`/api/zpa/insights?from=${from}&to=${to}`,{cache:"no-store"})
+  pwaFetch(`/api/zpa/insights?from=${from}&to=${to}`,{cache:"no-store"})
    .then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||"Unable to load ZPA insights.");return j;})
    .then(j=>{if(active)setData(j);})
    .catch(e=>{if(active)setError(e instanceof Error?e.message:"Unable to load ZPA insights.");})
@@ -90,28 +91,28 @@ export default function ZpaInsightsPanel(){
    </ul></details>
   </>:null}
   <style jsx global>{`
-   .zpi-panel{background:linear-gradient(145deg,#121212,#0c0c0c);border:1px solid #292929;border-radius:18px;padding:22px;margin:18px 0;color:#f4f4f4}
+   .zpi-panel{background:linear-gradient(145deg,#121412,#0d0f0e);border:1px solid #292d28;border-radius:15px;padding:18px;margin:0;color:#f4f4f4}
    .zpi-head,.zpi-toolbar,.zpi-section-title,.zpi-person-row,.zpi-team-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
-   .zpi-head h2{font-size:22px;letter-spacing:-.035em;margin:8px 0 5px}.zpi-head p,.zpi-section-title small{color:#858585;font-size:12px;line-height:1.5;margin:0}
+   .zpi-head h2{font-size:19px;letter-spacing:-.035em;margin:8px 0 5px}.zpi-head p,.zpi-section-title small{color:#858585;font-size:12px;line-height:1.5;margin:0}
    .zpi-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#241d11;color:#d6b36a}
-   .zpi-toolbar{margin:20px 0 14px;flex-wrap:wrap}.zpi-periods{display:flex;gap:5px;background:#090909;border:1px solid #252525;padding:4px;border-radius:10px}
+   .zpi-toolbar{margin:14px 0 12px;flex-wrap:wrap}.zpi-periods{display:flex;gap:5px;background:#090909;border:1px solid #252525;padding:4px;border-radius:10px}
    .zpi-periods button,.zpi-refresh{background:transparent;border:0;border-radius:7px;padding:8px 11px;color:#999;font-size:11px}.zpi-periods button.active{background:#302719;color:#f0d39b}.zpi-refresh{border:1px solid #292929;padding:8px}
    .zpi-range{display:flex;align-items:center;gap:7px;color:#999;font-size:11px}
    .zpi-conversion-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-   .zpi-metric,.zpi-pipeline-grid>div{border:1px solid #272727;background:#101010;border-radius:12px;padding:14px;min-width:0}
+   .zpi-metric,.zpi-pipeline-grid>div{border:1px solid #272d28;background:#0d100e;border-radius:11px;padding:12px;min-width:0}
    .zpi-metric span,.zpi-pipeline-grid span{display:block;color:#999;font-size:10px;line-height:1.4;min-height:28px}
-   .zpi-metric strong,.zpi-pipeline-grid strong{display:block;font-size:25px;letter-spacing:-.04em;margin:8px 0 4px}
+   .zpi-metric strong,.zpi-pipeline-grid strong{display:block;font-size:22px;letter-spacing:-.04em;margin:7px 0 4px}
    .zpi-metric small,.zpi-pipeline-grid small{display:block;color:#777;font-size:10px;line-height:1.5}
-   .zpi-section-title{margin:22px 0 10px}.zpi-section-title b{display:block;font-size:13px}.zpi-section-title small{display:block;margin-top:4px}
+   .zpi-section-title{margin:16px 0 9px}.zpi-section-title b{display:block;font-size:13px}.zpi-section-title small{display:block;margin-top:4px}
    .zpi-pipeline-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.zpi-pipeline-grid>div.attention{border-color:#694a30;background:#1c140d}.zpi-pipeline-grid>div.attention strong{color:#e4b66e}
-   .zpi-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.zpi-list{border:1px solid #272727;border-radius:13px;padding:14px;margin-top:14px;min-width:0}
+   .zpi-lists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.zpi-list{border:1px solid #272d28;border-radius:11px;padding:12px;margin-top:10px;min-width:0}
    .zpi-person-row,.zpi-team-row{padding:10px 0;border-top:1px solid #222}.zpi-person-row>div,.zpi-team-row>div{min-width:0;flex:1}.zpi-person-row b,.zpi-team-row b{display:block;font-size:11px}.zpi-person-row small,.zpi-team-row small{display:block;color:#858585;font-size:10px;margin-top:4px;line-height:1.45}
    .zpi-person-row>strong,.zpi-team-row>div+div{text-align:right;font-size:10px;white-space:nowrap}.zpi-person-row>strong small{color:#d6b36a}
    .zpi-rank,.zpi-warning{width:25px;height:25px;border-radius:8px;display:grid;place-items:center;background:#211b10;color:#d6b36a;font-size:10px;flex:none}.zpi-warning{background:#24170f;color:#d99b58}
-   .zpi-team-list{margin-top:14px}.zpi-attribution-note{display:flex;align-items:flex-start;gap:10px;background:#21190f;border:1px solid #594329;border-radius:11px;padding:12px;margin-top:14px;color:#d7b77d;font-size:11px;line-height:1.55}.zpi-attribution-note svg{flex:none;margin-top:1px}
+   .zpi-team-list{margin-top:10px}.zpi-attribution-note{display:flex;align-items:flex-start;gap:10px;background:#21190f;border:1px solid #594329;border-radius:11px;padding:12px;margin-top:14px;color:#d7b77d;font-size:11px;line-height:1.55}.zpi-attribution-note svg{flex:none;margin-top:1px}
    .zpi-definitions{margin-top:15px;border-top:1px solid #272727;padding-top:12px;color:#999;font-size:11px}.zpi-definitions summary{cursor:pointer;color:#d2b579;font-weight:700}.zpi-definitions ul{padding-left:18px;line-height:1.65}.zpi-definitions li{margin:5px 0}
    .zpi-loading{display:flex;align-items:center;gap:9px;color:#999;font-size:12px;padding:18px 0}.zpi-error{background:#241313;border:1px solid #563737;color:#ffbcbc;padding:12px;border-radius:10px;font-size:12px}
-   @media(max-width:760px){.zpi-panel{padding:16px}.zpi-conversion-grid,.zpi-pipeline-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.zpi-lists{grid-template-columns:1fr}.zpi-metric strong,.zpi-pipeline-grid strong{font-size:21px}.zpi-range{order:3;width:100%}}
+   @media(max-width:760px){.zpi-panel{padding:14px}.zpi-conversion-grid,.zpi-pipeline-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.zpi-lists{grid-template-columns:1fr}.zpi-metric strong,.zpi-pipeline-grid strong{font-size:21px}.zpi-range{order:3;width:100%}}
    @media(max-width:420px){.zpi-conversion-grid,.zpi-pipeline-grid{grid-template-columns:1fr 1fr}.zpi-metric,.zpi-pipeline-grid>div{padding:11px}.zpi-person-row>strong{white-space:normal}}
   `}</style>
  </section>;
