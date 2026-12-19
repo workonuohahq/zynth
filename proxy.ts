@@ -30,6 +30,15 @@ export async function proxy(request:NextRequest){
   let response=NextResponse.next({request});
   const path=request.nextUrl.pathname;
   if(path==="/api/push/send")return response;
+  const zpaPathSegments=path.split("/");
+  const zpaPathCode=zpaPathSegments[1]==="join"&&zpaPathSegments[2]==="zpa"?zpaPathSegments[3]||"":"";
+  const zpaQueryCode=path==="/login"?request.nextUrl.searchParams.get("zpa")||"":"";
+  const incomingZpaCode=(zpaPathCode||zpaQueryCode).trim().toUpperCase();
+  if(/^ZPA-[A-Z0-9]{10}$/.test(incomingZpaCode)&&!request.cookies.get("zynth_zpa_referral")?.value){
+    response.cookies.set("zynth_zpa_referral",incomingZpaCode,{
+      httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",maxAge:60*60*24*30
+    });
+  }
   response.headers.set("Cache-Control","private, no-store, max-age=0, must-revalidate");
   response.headers.set("Pragma","no-cache");
   response.headers.set("X-Content-Type-Options","nosniff");
@@ -77,4 +86,4 @@ export async function proxy(request:NextRequest){
   if(isPushApi(path))return response;
   return response;
 }
-export const config={matcher:["/dashboard/:path*","/admin/:path*","/trader/:path*","/api/:path*","/login"]};
+export const config={matcher:["/dashboard/:path*","/admin/:path*","/trader/:path*","/api/:path*","/login","/join/zpa/:path*"]};

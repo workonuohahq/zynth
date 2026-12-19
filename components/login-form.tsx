@@ -33,10 +33,8 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
   async function applyZpaAttribution(sessionUser?: any) {
     const metadata = sessionUser?.user_metadata || {};
     const code = partnerCode || localStorage.getItem("zynth_zpa_code") || metadata.zynth_zpa_code || "";
-    if (code) {
-      const r = await fetch("/api/zpa/claim", { method: "POST", headers: {"content-type":"application/json"}, body: JSON.stringify({code}) }).catch(() => null);
-      if (r?.ok) localStorage.removeItem("zynth_zpa_code");
-    }
+    const r = await fetch("/api/zpa/claim", { method: "POST", headers: {"content-type":"application/json"}, body: JSON.stringify({code}) }).catch(() => null);
+    if (r?.ok) localStorage.removeItem("zynth_zpa_code");
   }
 
   async function submit(e: FormEvent) {
