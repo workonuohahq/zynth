@@ -40,3 +40,4 @@ after insert on public.users
 for each row execute function public.zynth_schedule_new_member_deactivation();
 
 revoke all on public.zynth_member_deactivation_schedule from anon, authenticated;
+revoke all on function public.zynth_schedule_new_member_deactivation() from public, anon, authenticated;
