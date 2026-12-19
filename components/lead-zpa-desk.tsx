@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {useEffect,useMemo,useState} from "react";
-import {Activity,CalendarDays,CheckCircle2,Clock3,RefreshCw,Search,ShieldCheck,Target,UsersRound,WalletCards,TrendingUp} from "lucide-react";
+import {Activity,CalendarDays,CheckCircle2,ChevronDown,Clock3,RefreshCw,Search,ShieldCheck,Target,UsersRound,WalletCards,TrendingUp} from "lucide-react";
 import ZpaInsightsPanel from "@/components/zpa-insights-panel";
 
 const money=(n:any)=>`₦${Number(n||0).toLocaleString("en-NG",{maximumFractionDigits:0})}`;
@@ -48,7 +48,7 @@ export default function LeadZpaDesk(){
   {error&&<div className="lead-zpa-message" role="alert">{error}<button className="lead-zpa-action secondary" onClick={load} disabled={loading}>Try again</button></div>}
   <ZpaInsightsPanel/>
 
-  <section className="lead-zpa-panel">
+<details className="zpa-desk-fold"><summary><span className="zpa-desk-fold-copy"><b>Combined team performance</b><small>Team size, qualified investors, pipeline and qualified capital across your attributed team.</small></span><ChevronDown size={16}/></summary><div className="zpa-desk-fold-body">  <section className="lead-zpa-panel">
    <div className="lead-zpa-panel-head"><div><span className="muted">COMBINED TEAM PERFORMANCE</span><h2>Your team's results</h2><p>Includes your personal referrals and every acquisition attributed to you when it happened, including ZPAs who may since have moved teams.</p></div><span className="lead-zpa-icon"><UsersRound size={18}/></span></div>
    <div className="lead-zpa-kpis">
     <Stat label="Active assigned ZPAs" value={count(overview.team_size)} detail="Current valid team assignments" icon={UsersRound}/>
@@ -59,9 +59,9 @@ export default function LeadZpaDesk(){
     <Stat label="Qualified capital" value={money(overview.qualified_capital)} detail="All-time qualified first investments" icon={WalletCards}/>
    </div>
    <div className="lead-zpa-scope-note"><ShieldCheck size={14}/> Personal referrals are included in these combined totals. Capital is not earnings or commission.</div>
-  </section>
+  </section></div></details>
 
-  <section className="panel lead-zpa-panel">
+<details className="zpa-desk-fold"><summary><span className="zpa-desk-fold-copy"><b>Your personal ZPA performance</b><small>Your own referrals and personal qualified capital, shown separately from team totals.</small></span><ChevronDown size={16}/></summary><div className="zpa-desk-fold-body">  <section className="panel lead-zpa-panel">
    <div className="lead-zpa-panel-head"><div><span className="muted">PERSONAL ZPA PERFORMANCE</span><h2>Your own referrals</h2><p>Shown separately for transparency; these figures are already included in combined team performance above.</p></div><Target size={18}/></div>
    <div className="lead-zpa-kpis">
     <Stat label="Qualified this month" value={count(personal.qualified_investors)} detail="Your personal referrals" icon={Target}/>
@@ -70,9 +70,9 @@ export default function LeadZpaDesk(){
     <Stat label="Awaiting investment" value={count(personal.awaiting_investment)} detail="Your attributed registrations" icon={Clock3}/>
     <Stat label="Qualified capital" value={money(personal.qualified_capital)} detail="All-time personal qualified capital" icon={WalletCards}/>
    </div>
-  </section>
+  </section></div></details>
 
-  <section className="lead-zpa-layout">
+<details className="zpa-desk-fold"><summary><span className="zpa-desk-fold-copy"><b>Team pipeline & appointment</b><small>Acquisition stages, your Lead ZPA appointment and team operating boundaries.</small></span><ChevronDown size={16}/></summary><div className="zpa-desk-fold-body">  <section className="lead-zpa-layout">
    <div className="panel lead-zpa-panel">
     <div className="lead-zpa-panel-head"><div><span className="muted">TEAM PIPELINE</span><h2>Acquisition stages</h2><p>Current status across acquisitions historically attributed to your Lead ZPA team.</p></div><Activity size={18}/></div>
     <div className="health-row"><span>Qualified this month</span><b className="ok">{count(overview.qualified_investors)}</b></div>
@@ -89,9 +89,9 @@ export default function LeadZpaDesk(){
     <div className="notice">Your personal ZPA referral identity and earnings remain separate from team administration. Team figures do not grant access to investor personal details, attribution changes or fund controls.</div>
     <Link className="text-action" href="/dashboard/zpa">Open my personal ZPA workspace</Link>
    </div>
-  </section>
+  </section></div></details>
 
-  <section className="panel lead-zpa-panel">
+<details className="zpa-desk-fold"><summary><span className="zpa-desk-fold-copy"><b>Your assigned ZPAs</b><small>Search and expand your active team directory and performance summaries.</small></span><ChevronDown size={16}/></summary><div className="zpa-desk-fold-body">  <section className="panel lead-zpa-panel">
    <div className="lead-zpa-panel-head"><div><span className="muted">CURRENT ASSIGNMENTS</span><h2>Your assigned ZPAs</h2><p>Only active accounts with a valid active ZPA role and current assignment are included.</p></div><div className="lead-zpa-search-wrap"><Search size={15}/><input className="lead-zpa-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search name or ZPA ID…" aria-label="Search assigned ZPAs"/></div></div>
    <div className="lead-zpa-table">
     <div className="lead-zpa-table-row head"><span>ZPA</span><span>Acquisition pipeline</span><span>Qualified capital</span><span>Last activity</span></div>
@@ -103,8 +103,24 @@ export default function LeadZpaDesk(){
     </div>)}
     {!filtered.length&&<div className="lead-zpa-empty"><UsersRound size={23}/><br/>{team.length?"No team members match this search.":"No active ZPAs are currently assigned to you."}</div>}
    </div>
-  </section>
+  </section></div></details>
   <p className="dashboard-footnote"><ShieldCheck size={13}/> You can view team-level performance, but cannot access investor personal records, change attribution, edit earnings or move funds.</p>
   <p className="dashboard-footnote">Updated {updatedAt?new Date(updatedAt).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Lagos"}):"—"} · All times use the ZYNTH reporting timezone.</p>
+ 
+  <style jsx global>{`
+   .lead-zpa-fold{overflow:hidden;border:1px solid #292a28;border-radius:13px;background:#101210;color:#eee9df}
+   .lead-zpa-fold>summary{display:flex;align-items:center;gap:12px;min-height:66px;padding:13px 16px;cursor:pointer;list-style:none}
+   .lead-zpa-fold>summary::-webkit-details-marker{display:none}
+   .lead-zpa-fold>summary>svg{margin-left:auto;flex:0 0 auto;color:#958b78;transition:transform .18s}
+   .lead-zpa-fold[open]>summary>svg{transform:rotate(180deg)}
+   .lead-zpa-fold-copy{display:grid;gap:4px;min-width:0}
+   .lead-zpa-fold-copy b{color:#eee9df;font-size:12px;font-weight:750}
+   .lead-zpa-fold-copy small{color:#8b887f;font-size:10px;line-height:1.5}
+   .lead-zpa-fold-body{display:grid;gap:12px;padding:0 14px 14px;border-top:1px solid #242621}
+   .lead-zpa-fold-body>.lead-zpa-panel,.lead-zpa-fold-body>.panel,.lead-zpa-fold-body>.lead-zpa-layout{margin-top:12px}
+   @media(max-width:600px){.lead-zpa-fold>summary{min-height:60px;padding:11px 12px}.lead-zpa-fold-body{padding:0 9px 10px}}
+   @media(prefers-reduced-motion:reduce){.lead-zpa-fold>summary>svg{transition:none}}
+  `}</style>
+
  </section>;
 }
