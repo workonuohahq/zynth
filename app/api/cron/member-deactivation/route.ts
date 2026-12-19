@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 async function notify(admin: ReturnType<typeof createSupabaseAdminClient>, userIds: string[], title: string, body: string, metadata: Record<string, unknown>) {
-  const ids = [...new Set(userIds.filter(Boolean))];
+  const ids = Array.from(new Set(userIds.filter(Boolean)));
   if (!ids.length) return;
   await admin.from("notifications").insert(ids.map(user_id => ({ user_id, title, body, type: "account", metadata })));
 }
@@ -29,7 +29,7 @@ async function relatedRecipients(admin: ReturnType<typeof createSupabaseAdminCli
     for (const row of admins || []) if (row.user_id) recipients.add(row.user_id);
   }
   recipients.delete(userId);
-  return [...recipients];
+  return Array.from(recipients);
 }
 
 async function eligibility(admin: ReturnType<typeof createSupabaseAdminClient>, userId: string) {
