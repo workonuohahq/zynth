@@ -17,16 +17,20 @@ begin
   if auth.uid() is null or auth.uid() <> p_admin_id or not public.zynth_has_role(auth.uid(),'admin') then
     raise exception 'admin authorization required';
   end if;
-  select coalesce(jsonb_agg(jsonb_build_object(
-    'user_id',s.user_id,'registered_at',s.registered_at,'notice_at',s.notice_at,'deactivate_at',s.deactivate_at,
-    'status',s.status,'notice_sent_at',s.notice_sent_at,'deactivated_at',s.deactivated_at,
-    'cancelled_at',s.cancelled_at,'skip_reason',s.skip_reason,
-    'user',jsonb_build_object('id',u.id,'email',u.email,'full_name',u.full_name,'account_status',u.account_status)
-  ) order by s.registered_at desc),'[]'::jsonb)
+  select coalesce(jsonb_agg(item order by registered_at desc),'[]'::jsonb)
   into v_items
-  from public.zynth_member_deactivation_schedule s
-  left join public.users u on u.id=s.user_id
-  limit 250;
+  from (
+    select s.registered_at,jsonb_build_object(
+      'user_id',s.user_id,'registered_at',s.registered_at,'notice_at',s.notice_at,'deactivate_at',s.deactivate_at,
+      'status',s.status,'notice_sent_at',s.notice_sent_at,'deactivated_at',s.deactivated_at,
+      'cancelled_at',s.cancelled_at,'skip_reason',s.skip_reason,
+      'user',jsonb_build_object('id',u.id,'email',u.email,'full_name',u.full_name,'account_status',u.account_status)
+    ) as item
+    from public.zynth_member_deactivation_schedule s
+    left join public.users u on u.id=s.user_id
+    order by s.registered_at desc
+    limit 250
+  ) limited_items;
   select jsonb_build_object(
     'pending',count(*) filter (where status='pending'),
     'notice',count(*) filter (where status='notice'),
