@@ -10,7 +10,7 @@ export async function GET(req:Request){
   if(ticketId){
     const ticket=(tickets||[]).find((x:any)=>x.id===ticketId);
     if(!ticket)return NextResponse.json({error:"Support conversation not found."},{status:404});
-    await s.from("zynth_support_tickets").update({user_unread_count:0}).eq("id",ticketId).eq("user_id",user.id);
+    if(Number(ticket.user_unread_count||0)>0)await s.from("zynth_support_tickets").update({user_unread_count:0}).eq("id",ticketId).eq("user_id",user.id).gt("user_unread_count",0);
     const {data:messages,error:me}=await s.from("zynth_support_messages").select("id,ticket_id,sender_user_id,sender_role,body,is_internal,created_at,read_at").eq("ticket_id",ticketId).eq("is_internal",false).order("created_at",{ascending:true});
     if(me)return NextResponse.json({error:me.message},{status:400});
     return NextResponse.json({tickets:tickets||[],ticket:{...ticket,user_unread_count:0},messages:messages||[]});
