@@ -14,11 +14,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const internalSecret = process.env.ZYNTH_MEMBER_DEACTIVATION_SECRET;
-  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY || !internalSecret) {
+  const apiKey = process.env.SUPABASE_ANON_KEY || SUPABASE_PUBLISHABLE_KEY;\n  if (!SUPABASE_URL || !apiKey || !internalSecret) {
     return NextResponse.json({ error: "Member deactivation service is not configured." }, { status: 503 });
   }
   try {
-    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    const supabase = createClient(SUPABASE_URL, apiKey, {
       auth: { autoRefreshToken: false, persistSession: false }
     });
     const { data, error } = await supabase.rpc("zynth_process_member_deactivation", { p_secret: internalSecret });
