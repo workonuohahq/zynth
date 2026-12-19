@@ -1,6 +1,6 @@
-const CACHE_NAME = "zynth-pwa-shell-v2";
+const CACHE_NAME = "zynth-pwa-shell-v3";
 const OFFLINE_URL = "/offline.html";
-const NAVIGATION_TIMEOUT_MS = 8000;
+const NAVIGATION_TIMEOUT_MS = 20000;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
