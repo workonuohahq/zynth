@@ -3058,3 +3058,29 @@ html[data-theme="light"] .risk-avatar{background:#f4ecdc;border-color:#e2d4b9}
 .auth-password-field .auth-password-toggle:hover{color:#e1c17f;background:rgba(214,179,106,.09);border-color:rgba(214,179,106,.18)}
 .auth-password-field .auth-password-toggle:focus-visible{outline:2px solid #d6b36a;outline-offset:2px}
 .auth-password-field .auth-password-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+
+/* Lead ZPA command centre — reporting clarity and responsive refinements. */
+.lead-zpa-refresh-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:11px;color:#8d887d;font-size:10px}
+.lead-zpa-refresh-meta svg{color:#c3a36a}
+.lead-zpa-refresh-meta b{color:#d8c39a;font-weight:750}
+.lead-zpa-scope-note{display:flex;align-items:center;gap:8px;margin-top:14px;padding:10px 12px;border:1px solid rgba(214,179,106,.16);border-radius:9px;background:rgba(214,179,106,.045);color:#b8aa8d;font-size:10px;line-height:1.5}
+.lead-zpa-scope-note svg{flex:0 0 auto;color:#c7a96f}
+.lead-zpa-search-wrap{display:flex;align-items:center;gap:8px;min-width:210px;padding:0 11px;border:1px solid #343027;border-radius:9px;background:#0a0c0b;color:#9b8b6d}
+.lead-zpa-search-wrap:focus-within{border-color:#8a6d3b;box-shadow:0 0 0 3px #b88b3e16}
+.lead-zpa-search-wrap .lead-zpa-search{min-width:0;border:0;outline:0;background:transparent}
+.lead-zpa-team-pipeline{display:grid;gap:5px;min-width:0}
+.lead-zpa-team-pipeline strong{color:#e9e3d8;font-size:11px;font-weight:700}
+.lead-zpa-team-pipeline small{color:#969084;font-size:9px;line-height:1.5;overflow-wrap:anywhere}
+.lead-zpa-page>.lead-zpa-panel{margin-bottom:16px}
+.lead-zpa-page .lead-zpa-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lead-zpa-page .lead-zpa-stat{min-width:0}
+.lead-zpa-page .lead-zpa-stat strong{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.lead-zpa-page .lead-zpa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+ .lead-zpa-refresh-meta{font-size:9px}
+ .lead-zpa-search-wrap{width:100%;min-width:0}
+ .lead-zpa-page .lead-zpa-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lead-zpa-team-pipeline small{font-size:8px}
+}
+@media(max-width:420px){.lead-zpa-page .lead-zpa-kpis{grid-template-columns:1fr 1fr;gap:8px}.lead-zpa-page .lead-zpa-stat{padding:12px}.lead-zpa-page .lead-zpa-stat strong{font-size:18px}}
