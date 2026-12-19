@@ -20,6 +20,7 @@ import AdminZynthTrade from "@/components/admin-zynth-trade";
 import AdminZpa from "@/components/admin-zpa";
 import AdminTransactions from "@/components/admin-transactions";
 import AdminRisk from "@/components/admin-risk";
+import AdminMemberDeactivation from "@/components/admin-member-deactivation";
 
 const money=(n:any)=>`₦${Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 const pct=(n:any)=>`${Number(n||0).toFixed(2)}%`;
@@ -94,8 +95,9 @@ const closePreview=()=>{setPreview(null);setMt5CopyState("");};
         {k:"settlements",l:"Settlements",d:"Verify trader reports",i:Clock3,b:Number(data.pending_reports||0),tone:"transaction"},
         {k:"strategies",l:"Strategies",d:"Strategy book & setup",i:TrendingUp,b:Number(data.strategies||0),tone:"redemption"}
       ]},
-      {id:"people",label:"People & Trading",tag:"ACCOUNTS",Icon:Users,active:["members","investors","zpas","lead-zpas","traders","trader-governance","zynth-trade"].includes(tab),badge:Number(data.mt5_pending_count||0),items:[
+      {id:"people",label:"People & Trading",tag:"ACCOUNTS",Icon:Users,active:["members","investors","zpas","lead-zpas","traders","trader-governance","zynth-trade","member-deactivation"].includes(tab),badge:Number(data.mt5_pending_count||0),items:[
         {k:"members",l:"Members",d:"Standard member accounts",i:Users,tone:"deposit"},
+        {k:"member-deactivation",l:"Auto Deactivation",d:"Five-day notice & account controls",i:Clock3,tone:"withdrawal"},
         {k:"investors",l:"Investors",d:"Qualified investor accounts",i:Users,b:Number(data.investors||0),tone:"deposit"},
         {k:"zpas",l:"ZPAs",d:"ZPA partner accounts",i:Target,tone:"deposit"},
         {k:"lead-zpas",l:"Lead ZPAs",d:"ZPA team leaders",i:Users,tone:"redemption"},
@@ -144,6 +146,8 @@ const closePreview=()=>{setPreview(null);setMt5CopyState("");};
     <header className="admin-topbar"><div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / ADMIN</span><span className="live-dot"><i/> CONTROL ONLINE</span></div><h1>{tab==="overview"?"Control center":tab.charAt(0).toUpperCase()+tab.slice(1)}</h1><p>Portfolio operations, strategy settlement and investor controls.</p></div><div className="admin-top-actions"><AdminNotificationBell/><ThemeSwitcher/><form action="/auth/signout" method="post"><button className="ghost admin-signout-top" type="submit"><LogOut size={14}/> Sign out</button></form><button className="ghost admin-refresh" onClick={refreshData} disabled={refreshing}><RefreshCw size={15} className={refreshing?"spin":""}/> {refreshing?"Refreshing…":"Refresh data"}</button></div></header>
    {notice&&<div className="admin-notice">{notice}</div>}
    <AdminPushPrompt/>
+
+   {tab==="member-deactivation"&&<AdminMemberDeactivation/>}
 
    {tab==="transactions"&&<section className="admin-section"><AdminTransactions/></section>}
 
