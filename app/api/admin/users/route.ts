@@ -41,8 +41,7 @@ export async function GET(request:Request){
       return NextResponse.json({total,active_total,items:items.slice(offset,offset+limit)});
     }
 
-    const normalizedSegment=segment==="members"?"members":"investors";
-    const {data,error}=await supabase.rpc(normalizedSegment==="members"?"admin_members_list":"admin_users_list",{
+    const {data,error}=await supabase.rpc(segment==="members"?"admin_members_list":"admin_users_list",{
       p_search:url.searchParams.get("q")||null,p_status:status||null,
       p_kyc:url.searchParams.get("kyc")||null,p_limit:limit,p_offset:offset
     });
