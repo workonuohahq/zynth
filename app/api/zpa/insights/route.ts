@@ -1,7 +1,7 @@
 import {NextResponse} from "next/server";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 
-const validDate=(value:string|null)=>!!value&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value);
+const validDate=(value:string|null)=>!!value&&/^\d{4}-\d{2}-\d{2}$/.test(value);
 
 export async function GET(request:Request){
  const supabase=await createSupabaseServerClient();
