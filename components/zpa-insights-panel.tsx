@@ -51,7 +51,7 @@ export default function ZpaInsightsPanel({finance}:{finance?:any}){
    <button className="zpi-refresh" type="button" onClick={()=>setRefreshKey(v=>v+1)} aria-label="Refresh reporting"><RefreshCw size={14}/></button>
   </div>
   {finance&&<div className="zpi-wallet">
-   <div className="zpi-wallet-top"><div><span className="zpi-wallet-label">AVAILABLE ZPA EARNINGS</span><strong>{money(finance.available)}</strong><small><ShieldCheck size={12}/> Separate ZPA ledger · Ready for withdrawal</small></div><a href="/dashboard/withdraw">Withdraw earnings <ArrowUpRight size={14}/></a></div>
+   <div className="zpi-wallet-top"><div><span className="zpi-wallet-label">AVAILABLE ZPA EARNINGS</span><strong>{money(finance.available)}</strong><small><ShieldCheck size={12}/> Separate ZPA ledger · Ready for withdrawal</small></div></div>
    <div className="zpi-wallet-breakdown">
     <div><span>Qualifying</span><b>{money(finance.qualifying)}</b></div><div><span>Pending</span><b>{money(finance.pending)}</b></div><div><span>Month-end withheld</span><b>{money(finance.monthEndWithheld)}</b></div><div><span>Qualified capital</span><b>{money(finance.qualifiedCapital)}</b></div><div><span>Capital incentives earned</span><b>{money(finance.capitalEarned)}</b></div><div><span>Milestone incentives earned</span><b>{money(finance.milestoneEarned)}</b></div>
    </div>
