@@ -40,7 +40,8 @@ export default function AdminUsers({initialUsers,refreshKey,segment="investors"}
   useEffect(()=>{void load();},[refreshKey,segment]);
   const portfolioTotal=rows.reduce((sum,row)=>sum+Number(row.portfolio_value||0),0);
   const activePositions=rows.reduce((sum,row)=>sum+Number(row.active_investments||0),0);
-  const isMembers=segment==="members",isInvestor=segment==="investors",isLead=segment==="lead-zpas";
+  const isMembers=segment === "members";
+  const isInvestor=segment==="investors",isLead=segment==="lead-zpas";
   const title=isMembers?"Members":isInvestor?"Investors":isLead?"Lead ZPAs":"ZPAs";
   const roleLabel=isLead?"Lead ZPA":isInvestor?"Investor":isMembers?"Member":"ZPA";
   const roleKeys=(row:Row)=>(Array.isArray(row.roles)?row.roles.map(r=>r.name||r.key).filter(Boolean):[]);
