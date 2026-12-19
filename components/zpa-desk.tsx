@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {ArrowUpRight,Copy,Gift,RefreshCw,Share2,ShieldCheck,Target,UsersRound,WalletCards} from "lucide-react";
+import ZpaInsightsPanel from "@/components/zpa-insights-panel";
 
 const money=(n:any)=>`₦${Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 
@@ -18,6 +19,7 @@ export default function ZpaDesk(){
  const s=data?.settings||{}, q=Number(data?.qualified_investors||0), next=Number(data?.next_milestone||0);
  return <section className="dashboard-content">
   <header className="dashboard-header premium-header"><div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / ZPA</span><span className="live-dot"><i/> PARTNER NETWORK</span></div><h1>ZPA Desk</h1><p>Your ZPA identity is permanent. Use your unique acquisition link to bring new first-time investors to ZYNTH.</p></div><div className="header-actions"><a className="fund-btn secondary-dark" href="/dashboard/withdraw"><WalletCards size={15}/> Withdraw earnings <ArrowUpRight size={14}/></a><button className="ghost" onClick={load}><RefreshCw size={15}/> Refresh</button></div></header>
+  <ZpaInsightsPanel/>
   {message&&<div className="admin-notice">{message}</div>}{data?.enabled===false&&<div className="admin-notice">The ZPA programme is paused for new referral-code claims. Existing attributed investors and earned incentives continue to be processed.</div>}
   <section className="panel zpa-lead-card">
    <div className="zpa-lead-avatar"><UsersRound size={19}/></div>

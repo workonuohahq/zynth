@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {useEffect,useMemo,useState} from "react";
 import {Activity,CalendarDays,CheckCircle2,Clock3,RefreshCw,Search,ShieldCheck,Target,UsersRound,WalletCards,TrendingUp} from "lucide-react";
+import ZpaInsightsPanel from "@/components/zpa-insights-panel";
 
 const money=(n:any)=>`₦${Number(n||0).toLocaleString("en-NG",{maximumFractionDigits:0})}`;
 const count=(n:any)=>Number(n||0).toLocaleString("en-NG");
@@ -45,6 +46,7 @@ export default function LeadZpaDesk(){
    <div className="header-actions"><button className="ghost" onClick={load} disabled={loading}><RefreshCw size={14} className={loading?"spin":""}/> {loading?"Refreshing…":"Refresh data"}</button></div>
   </header>
   {error&&<div className="lead-zpa-message" role="alert">{error}<button className="lead-zpa-action secondary" onClick={load} disabled={loading}>Try again</button></div>}
+  <ZpaInsightsPanel/>
 
   <section className="lead-zpa-panel">
    <div className="lead-zpa-panel-head"><div><span className="muted">COMBINED TEAM PERFORMANCE</span><h2>Your team's results</h2><p>Includes your own ZPA referrals and acquisitions from currently assigned, active ZPAs.</p></div><span className="lead-zpa-icon"><UsersRound size={18}/></span></div>
