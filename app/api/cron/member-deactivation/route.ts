@@ -8,13 +8,14 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const authorization = request.headers.get("authorization") || "";
-  const bearer = authorization.replace(/^Bearer\\s+/i, "").trim();
+  const bearer = authorization.replace(/^Bearer\s+/i, "").trim();
   const supplied = request.headers.get("x-cron-secret") || bearer;
   if (!process.env.CRON_SECRET || !constantTimeEqual(process.env.CRON_SECRET, supplied)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const internalSecret = process.env.ZYNTH_MEMBER_DEACTIVATION_SECRET;
-  const apiKey = process.env.SUPABASE_ANON_KEY || SUPABASE_PUBLISHABLE_KEY;\n  if (!SUPABASE_URL || !apiKey || !internalSecret) {
+  const apiKey = process.env.SUPABASE_ANON_KEY || SUPABASE_PUBLISHABLE_KEY;
+  if (!SUPABASE_URL || !apiKey || !internalSecret) {
     return NextResponse.json({ error: "Member deactivation service is not configured." }, { status: 503 });
   }
   try {
