@@ -13,15 +13,26 @@ async function notify(admin: ReturnType<typeof createSupabaseAdminClient>, userI
 
 async function relatedRecipients(admin: ReturnType<typeof createSupabaseAdminClient>, userId: string) {
   const recipients = new Set<string>();
-  const [referrals, acquisitions, adminRole] = await Promise.all([
+  const [referrals, acquisitions, attributionEvents, adminRole] = await Promise.all([
     admin.from("zynth_referrals").select("referrer_id").eq("referred_user_id", userId),
     admin.from("zynth_zpa_acquisitions").select("zpa_id,attributed_lead_zpa_id").eq("investor_id", userId),
+    admin.from("zynth_zpa_attribution_events").select("zpa_code").eq("user_id", userId),
     admin.from("zynth_roles").select("id").eq("key", "admin").limit(1)
   ]);
   for (const row of referrals.data || []) if (row.referrer_id) recipients.add(row.referrer_id);
+  const zpaIds = new Set<string>();
   for (const row of acquisitions.data || []) {
-    if (row.zpa_id) recipients.add(row.zpa_id);
+    if (row.zpa_id) { recipients.add(row.zpa_id); zpaIds.add(row.zpa_id); }
     if (row.attributed_lead_zpa_id) recipients.add(row.attributed_lead_zpa_id);
+  }
+  const codes = Array.from(new Set((attributionEvents.data || []).map(row => row.zpa_code).filter(Boolean)));
+  if (codes.length) {
+    const { data: codeRows } = await admin.from("zynth_zpa_codes").select("zpa_id").in("code", codes);
+    for (const row of codeRows || []) if (row.zpa_id) { recipients.add(row.zpa_id); zpaIds.add(row.zpa_id); }
+  }
+  if (zpaIds.size) {
+    const { data: assignments } = await admin.from("zynth_zpa_lead_assignments").select("lead_zpa_id").in("zpa_id", Array.from(zpaIds)).eq("status", "active");
+    for (const row of assignments || []) if (row.lead_zpa_id) recipients.add(row.lead_zpa_id);
   }
   const adminRoleId = adminRole.data?.[0]?.id;
   if (adminRoleId) {
