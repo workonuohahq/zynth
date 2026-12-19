@@ -2,16 +2,22 @@
 
 import Link from "next/link";
 import {useEffect,useMemo,useState} from "react";
-import {Activity,RefreshCw,Search,ShieldCheck,Target,UsersRound,WalletCards,TrendingUp} from "lucide-react";
+import {Activity,CalendarDays,CheckCircle2,Clock3,RefreshCw,Search,ShieldCheck,Target,UsersRound,WalletCards,TrendingUp} from "lucide-react";
 
 const money=(n:any)=>`₦${Number(n||0).toLocaleString("en-NG",{maximumFractionDigits:0})}`;
-const date=(v:string|null)=>v?new Date(v).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"}):"No activity yet";
+const count=(n:any)=>Number(n||0).toLocaleString("en-NG");
+const date=(v:string|null)=>v?new Date(v).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Lagos"}):"No activity yet";
+
+function Stat({label,value,detail,icon:Icon}:{label:string;value:string;detail:string;icon:any}){
+ return <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">{label}<span className="lead-zpa-stat-icon"><Icon size={15}/></span></div><strong>{value}</strong><small>{detail}</small></div>;
+}
 
 export default function LeadZpaDesk(){
  const [data,setData]=useState<any>(null);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
  const [search,setSearch]=useState("");
+ const [updatedAt,setUpdatedAt]=useState<string|null>(null);
 
  async function load(){
   setLoading(true);setError("");
@@ -19,71 +25,84 @@ export default function LeadZpaDesk(){
    const r=await fetch("/api/lead-zpa",{cache:"no-store"});
    const j=await r.json();
    if(!r.ok)throw new Error(j.error||"Unable to load your Lead ZPA workspace.");
-   setData(j);
+   setData(j);setUpdatedAt(new Date().toISOString());
   }catch(e){setError(e instanceof Error?e.message:"Unable to load your team.");}
   finally{setLoading(false);}
  }
  useEffect(()=>{void load();},[]);
 
  const overview=data?.overview||{};
+ const personal=data?.personal||{};
  const team=data?.team||[];
- const filtered=useMemo(()=>team.filter((z:any)=>`${z.name||""} ${z.code||""}`.toLowerCase().includes(search.toLowerCase())),[team,search]);
+ const filtered=useMemo(()=>team.filter((z:any)=>`${z.name||""} ${z.code||""}`.toLowerCase().includes(search.trim().toLowerCase())),[team,search]);
+ const cycleLabel=data?.cycle_month?new Date(`${data.cycle_month}T12:00:00`).toLocaleDateString("en-NG",{month:"long",year:"numeric",timeZone:"Africa/Lagos"}):"Current reporting month";
 
  if(loading&&!data)return <section className="dashboard-content lead-zpa-page"><div className="lead-zpa-loading"><RefreshCw size={17} className="spin"/> Preparing your team command centre…</div><div className="lead-zpa-kpis">{[1,2,3,4].map(n=><div className="lead-zpa-skeleton" key={n}/>)}</div></section>;
 
  return <section className="dashboard-content lead-zpa-page">
   <header className="dashboard-header premium-header lead-zpa-header">
-   <div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / TEAM OPERATIONS</span><span className="live-dot"><i/> LEAD ZPA</span></div><h1>Team Command Centre</h1><p>Lead the ZPAs assigned to you. Track verified acquisition outcomes, support productivity and maintain high-quality investor communication.</p></div>
-   <div className="header-actions"><button className="ghost" onClick={load} disabled={loading}><RefreshCw size={14} className={loading?"spin":""}/> Refresh</button></div>
+   <div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / TEAM OPERATIONS</span><span className="live-dot"><i/> LEAD ZPA</span></div><h1>Team Command Centre</h1><p>Your team performance, investor pipeline and personal referral results — in one place.</p><div className="lead-zpa-refresh-meta"><CalendarDays size={13}/> Reporting period: <b>{cycleLabel}</b><span>·</span><span>All-time figures are labelled separately</span></div></div>
+   <div className="header-actions"><button className="ghost" onClick={load} disabled={loading}><RefreshCw size={14} className={loading?"spin":""}/> {loading?"Refreshing…":"Refresh data"}</button></div>
   </header>
-  {error&&<div className="lead-zpa-message" role="alert">{error}</div>}
-  <section className="lead-zpa-kpis">
-   <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Assigned team <span className="lead-zpa-stat-icon"><UsersRound size={15}/></span></div><strong>{overview.team_size||0}</strong><small>Active ZPA assignments</small></div>
-   <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Active ZPAs <span className="lead-zpa-stat-icon"><ShieldCheck size={15}/></span></div><strong>{overview.active_zpas||0}</strong><small>Accounts currently active</small></div>
-   <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Qualified investors <span className="lead-zpa-stat-icon"><Target size={15}/></span></div><strong>{overview.qualified_investors||0}</strong><small>Team total for this month</small></div>
-   <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Qualified capital <span className="lead-zpa-stat-icon"><WalletCards size={15}/></span></div><strong>{money(overview.qualified_capital)}</strong><small>Capital from qualified acquisitions</small></div>
-  </section>
-  <section className="panel lead-zpa-panel">
-   <div className="lead-zpa-panel-head"><div><span className="muted">YOUR PERSONAL ZPA PERFORMANCE</span><h2>Individual acquisitions</h2><p>These are your own referral results, separate from the team totals below. They continue to count under your ordinary ZPA identity.</p></div><Target size={18}/></div>
+  {error&&<div className="lead-zpa-message" role="alert">{error}<button className="lead-zpa-action secondary" onClick={load} disabled={loading}>Try again</button></div>}
+
+  <section className="lead-zpa-panel">
+   <div className="lead-zpa-panel-head"><div><span className="muted">COMBINED TEAM PERFORMANCE</span><h2>Your team's results</h2><p>Includes your own ZPA referrals and acquisitions from currently assigned, active ZPAs.</p></div><span className="lead-zpa-icon"><UsersRound size={18}/></span></div>
    <div className="lead-zpa-kpis">
-    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Qualified this month</div><strong>{data?.personal?.qualified_investors||0}</strong><small>Your personal acquisitions</small></div>
-    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">In qualification</div><strong>{data?.personal?.qualifying_investors||0}</strong><small>Your own qualifying investors</small></div>
-    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Awaiting investment</div><strong>{data?.personal?.awaiting_investment||0}</strong><small>Your attributed registrations</small></div>
-    <div className="lead-zpa-stat"><div className="lead-zpa-stat-top">Qualified capital</div><strong>{money(data?.personal?.qualified_capital)}</strong><small>Your personal referral capital</small></div>
+    <Stat label="Active assigned ZPAs" value={count(overview.team_size)} detail="Current valid team assignments" icon={UsersRound}/>
+    <Stat label="Qualified this month" value={count(overview.qualified_investors)} detail={cycleLabel} icon={Target}/>
+    <Stat label="Qualified all-time" value={count(overview.all_time_qualified_investors)} detail="All qualification cycles" icon={CheckCircle2}/>
+    <Stat label="In qualification" value={count(overview.qualifying_investors)} detail="Currently in qualification period" icon={Activity}/>
+    <Stat label="Awaiting investment" value={count(overview.awaiting_investment)} detail="No qualifying first investment yet" icon={Clock3}/>
+    <Stat label="Qualified capital" value={money(overview.qualified_capital)} detail="All-time qualified first investments" icon={WalletCards}/>
+   </div>
+   <div className="lead-zpa-scope-note"><ShieldCheck size={14}/> Personal referrals are included in these combined totals. Capital is not earnings or commission.</div>
+  </section>
+
+  <section className="panel lead-zpa-panel">
+   <div className="lead-zpa-panel-head"><div><span className="muted">PERSONAL ZPA PERFORMANCE</span><h2>Your own referrals</h2><p>Shown separately for transparency; these figures are already included in combined team performance above.</p></div><Target size={18}/></div>
+   <div className="lead-zpa-kpis">
+    <Stat label="Qualified this month" value={count(personal.qualified_investors)} detail="Your personal referrals" icon={Target}/>
+    <Stat label="Qualified all-time" value={count(personal.all_time_qualified_investors)} detail="All qualification cycles" icon={CheckCircle2}/>
+    <Stat label="In qualification" value={count(personal.qualifying_investors)} detail="Your current pipeline" icon={Activity}/>
+    <Stat label="Awaiting investment" value={count(personal.awaiting_investment)} detail="Your attributed registrations" icon={Clock3}/>
+    <Stat label="Qualified capital" value={money(personal.qualified_capital)} detail="All-time personal qualified capital" icon={WalletCards}/>
    </div>
   </section>
+
   <section className="lead-zpa-layout">
    <div className="panel lead-zpa-panel">
-    <div className="lead-zpa-panel-head"><div><span className="muted">TEAM PULSE</span><h2>Acquisition pipeline</h2><p>Current status of investors acquired by your assigned team. Investor identities and personal records remain private.</p></div><Activity size={18}/></div>
-    <div className="health-row"><span>Qualified this month</span><b className="ok">{overview.qualified_investors||0}</b></div>
-    <div className="health-row"><span>In qualification period</span><b className="pending">{overview.qualifying_investors||0}</b></div>
-    <div className="health-row"><span>Awaiting first investment</span><b>{overview.awaiting_investment||0}</b></div>
-    <div className="notice">Only verified first-investment qualification counts toward team performance. Registrations and top-ups are not treated as new qualified investors.</div>
+    <div className="lead-zpa-panel-head"><div><span className="muted">TEAM PIPELINE</span><h2>Acquisition stages</h2><p>Current status across your personal referrals and active assigned team.</p></div><Activity size={18}/></div>
+    <div className="health-row"><span>Qualified this month</span><b className="ok">{count(overview.qualified_investors)}</b></div>
+    <div className="health-row"><span>Qualified all-time</span><b>{count(overview.all_time_qualified_investors)}</b></div>
+    <div className="health-row"><span>Currently qualifying</span><b className="pending">{count(overview.qualifying_investors)}</b></div>
+    <div className="health-row"><span>Awaiting first investment</span><b>{count(overview.awaiting_investment)}</b></div>
+    <div className="notice">Counts represent each acquisition's current status. Qualified capital includes only acquisitions currently marked qualified; it excludes pending and qualifying amounts.</div>
    </div>
    <div className="panel lead-zpa-panel">
     <div className="lead-zpa-panel-head"><div><span className="muted">YOUR APPOINTMENT</span><h2>{data?.profile?.name||"Lead ZPA"}</h2><p>Personal ZPA ID: <b>{data?.profile?.code||"Identity unavailable"}</b></p></div><span className="lead-zpa-icon"><TrendingUp size={18}/></span></div>
-    <div className="health-row"><span>Appointed</span><b>{date(data?.profile?.appointed_at)}</b></div>
-    <div className="health-row"><span>Assignment model</span><b>Balanced random</b></div>
+    <div className="health-row"><span>Appointed</span><b>{date(data?.profile?.appointed_at||null)}</b></div>
+    <div className="health-row"><span>Assignment model</span><b>Balanced allocation</b></div>
     <div className="health-row"><span>Team allocation</span><b>Admin-controlled</b></div>
-    <div className="notice">Your personal ZPA referral link and earnings remain active alongside this leadership role. There is no separate team-leader recruitment code. ZYNTH assigns new ZPAs to eligible Lead ZPAs with the smallest active teams; you cannot recruit, reject or transfer team members yourself.</div><Link className="text-action" href="/dashboard/zpa">Open my personal ZPA workspace</Link>
+    <div className="notice">Your personal ZPA referral identity and earnings remain separate from team administration. Team figures do not grant access to investor personal details, attribution changes or fund controls.</div>
+    <Link className="text-action" href="/dashboard/zpa">Open my personal ZPA workspace</Link>
    </div>
   </section>
+
   <section className="panel lead-zpa-panel">
-   <div className="lead-zpa-panel-head">
-    <div><span className="muted">MY TEAM</span><h2>Assigned ZPAs</h2><p>Performance information is limited to the ZPA's public ZYNTH identity and team-level operating metrics.</p></div>
-    <div className="lead-zpa-search-wrap"><input className="lead-zpa-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search name or ZPA ID…" aria-label="Search assigned ZPAs"/></div>
-   </div>
+   <div className="lead-zpa-panel-head"><div><span className="muted">CURRENT ASSIGNMENTS</span><h2>Your assigned ZPAs</h2><p>Only active accounts with a valid active ZPA role and current assignment are included.</p></div><div className="lead-zpa-search-wrap"><Search size={15}/><input className="lead-zpa-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search name or ZPA ID…" aria-label="Search assigned ZPAs"/></div></div>
    <div className="lead-zpa-table">
-    <div className="lead-zpa-table-row head"><span>ZPA</span><span>Qualified</span><span>Capital</span><span>Last activity</span></div>
+    <div className="lead-zpa-table-row head"><span>ZPA</span><span>Acquisition pipeline</span><span>Qualified capital</span><span>Last activity</span></div>
     {filtered.map((z:any)=><div className="lead-zpa-table-row" key={z.id}>
      <div className="lead-zpa-member"><b>{z.name||"Unnamed ZPA"}</b><small>{z.code||"ZPA ID unavailable"} · Assigned {date(z.assigned_at)}</small></div>
-     <div><strong>{z.qualified_count||0}</strong><small className="lead-zpa-member">{z.qualifying_count||0} qualifying</small></div>
-     <div><strong>{money(z.qualified_capital)}</strong><small className="lead-zpa-member">Qualified capital</small></div>
+     <div className="lead-zpa-team-pipeline"><strong>{count(z.qualified_count)} qualified this month</strong><small>{count(z.all_time_qualified_count)} qualified all-time · {count(z.qualifying_count)} qualifying · {count(z.awaiting_investment_count)} awaiting investment</small></div>
+     <div><strong>{money(z.qualified_capital)}</strong><small className="lead-zpa-member">All-time qualified capital</small></div>
      <div><span className={"lead-zpa-status "+(z.account_status==="active"?"":"inactive")}><i/>{z.account_status==="active"?"Active":"Inactive"}</span><small className="lead-zpa-member">{date(z.last_activity)}</small></div>
     </div>)}
-    {!filtered.length&&<div className="lead-zpa-empty"><UsersRound size={23}/><br/>{team.length?"No team members match this search.":"No ZPAs have been assigned to you yet. New approved ZPAs will be automatically allocated when you are eligible."}</div>}
+    {!filtered.length&&<div className="lead-zpa-empty"><UsersRound size={23}/><br/>{team.length?"No team members match this search.":"No active ZPAs are currently assigned to you."}</div>}
    </div>
   </section>
-  <p className="dashboard-footnote"><ShieldCheck size={13}/> You can view team performance, but cannot access investor personal details, change ZPA attribution, edit earnings or move funds.</p>
+  <p className="dashboard-footnote"><ShieldCheck size={13}/> You can view team-level performance, but cannot access investor personal records, change attribution, edit earnings or move funds.</p>
+  <p className="dashboard-footnote">Updated {updatedAt?new Date(updatedAt).toLocaleTimeString("en-NG",{hour:"2-digit",minute:"2-digit",timeZone:"Africa/Lagos"}):"—"} · All times use the ZYNTH reporting timezone.</p>
  </section>;
 }
