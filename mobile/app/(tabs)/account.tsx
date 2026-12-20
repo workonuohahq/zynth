@@ -20,13 +20,13 @@ export default function AccountScreen() {
     setLoading(true);
     setError("");
     try {
-      const [account, hardware, enrolled, enabled] = await Promise.all([
+      const [account, enrolledLevel, enabled] = await Promise.all([
         zynthApi<{ profile?: any }>("/api/account/profile"),
         LocalAuthentication.getEnrolledLevelAsync(),
         SecureStore.getItemAsync(NATIVE_BIOMETRIC_LOCK_KEY)
       ]);
       setProfile(account.profile || null);
-      setBiometricAvailable(hardware !== LocalAuthentication.SecurityLevel.NONE);
+      setBiometricAvailable(enrolledLevel !== LocalAuthentication.SecurityLevel.NONE);
       setBiometricEnabled(enabled === "true");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to load account details.");
