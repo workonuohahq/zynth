@@ -100,8 +100,14 @@ export async function deactivateNativeDevice(): Promise<void> {
   const token = await getNativeDeviceToken();
   if (!deviceId || !token) throw new ZynthApiError("This device is not registered for secure revocation. Sign out and review active devices from the web workspace.", 409);
 
-  // Revoke the credential that actually gates protected API requests first.
-  // The device-registry revoke is additional security telemetry/control.
+  // Revoke the shared security-registry device while the per-install API
+  // credential is still valid; the proxy requires that credential here.
+  await zynthApi("/api/security/session", {
+    method: "POST",
+    body: JSON.stringify({ action: "revoke_device", deviceId })
+  });
+
+  // Then revoke the credential that actually gates protected API requests.
   const accessToken = await currentAccessToken();
   const clientId = await getNativeClientId();
   const response = await fetch(new URL("/api/pwa/revoke", API_ORIGIN), {
@@ -116,11 +122,6 @@ export async function deactivateNativeDevice(): Promise<void> {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new ZynthApiError(String(data.error || "Unable to revoke this device credential."), response.status || 503);
-
-  await zynthApi("/api/security/session", {
-    method: "POST",
-    body: JSON.stringify({ action: "revoke_device", deviceId })
-  });
   await clearNativeDeviceToken();
   await clearNativeSecurityDeviceId();
 }
