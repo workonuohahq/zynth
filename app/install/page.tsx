@@ -21,7 +21,7 @@ function getDeviceInfo(): DeviceInfo {
   const ios = /iPhone|iPad|iPod/i.test(ua) || touchMac;
   const android = /Android/i.test(ua);
   const family: DeviceInfo["family"] = ios ? "ios" : android ? "android" : /CrOS/i.test(ua) ? "chromeos" : /Windows/i.test(ua) ? "windows" : /Macintosh|Mac OS X/i.test(ua) ? "mac" : /Linux/i.test(ua) ? "linux" : "other";
-  const browser = /EdgA?\//i.test(ua) ? "Edge" : /SamsungBrowser\//i.test(ua) ? "Samsung Internet" : /OPR\//i.test(ua) ? "Opera" : /CriOS\//i.test(ua) ? "Chrome" : /FxiOS\//i.test(ua) ? "Firefox" : /Chrome\//i.test(ua) && !/Edg\//i.test(ua) ? "Chrome" : /Safari\//i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR/i.test(ua) ? "Safari" : /Firefox\//i.test(ua) ? "Firefox" : "your browser";
+  const browser = /EdgiOS\\/|EdgA?\\//i.test(ua) ? "Edge" : /OPiOS\\/|OPR\\//i.test(ua) ? "Opera" : /DuckDuckGo/i.test(ua) ? "DuckDuckGo" : /Brave/i.test(ua) ? "Brave" : /SamsungBrowser\\//i.test(ua) ? "Samsung Internet" : /CriOS\\//i.test(ua) ? "Chrome" : /FxiOS\\//i.test(ua) ? "Firefox" : /Chrome\\//i.test(ua) && !/Edg\\//i.test(ua) ? "Chrome" : /Safari\\//i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR/i.test(ua) ? "Safari" : /Firefox\\//i.test(ua) ? "Firefox" : "your browser";
   const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true || document.referrer.startsWith("android-app://");
   return { family, browser, standalone };
 }
@@ -91,10 +91,14 @@ export default function InstallPage() {
   }
 
   const iosInstructions = device?.browser === "Safari"
-    ? ["Tap the Share icon in Safari (the square with an upward arrow).", "Scroll the share sheet and tap Add to Home Screen.", "Tap Add. Open ZYNTH from the new home-screen icon."]
-    : ["Open the browser's Share menu (or tap …, then Share).", "Choose Add to Home Screen in the iPhone share sheet, then tap Add.", "If that option is missing, choose Open in Safari and repeat the steps."];
+    ? ["Tap Safari's Share icon (the square with an upward arrow).", "Scroll the iPhone share sheet and tap Add to Home Screen.", "Tap Add. Open ZYNTH from the new home-screen icon."]
+    : [
+      device?.browser === "Chrome" ? "In Chrome, tap Share (or open ⋮ and choose Share)." : device?.browser === "Edge" ? "In Edge, open … and choose Share." : device?.browser === "Firefox" ? "In Firefox, tap the Share icon." : device?.browser === "Opera" ? "In Opera, open the menu and choose Share." : `In ${device?.browser || "your browser"}, open the menu and choose Share.`,
+      "In the iPhone share sheet, scroll and choose Add to Home Screen, then tap Add.",
+      "If Add to Home Screen is not offered, choose Open in Safari and repeat the steps."
+    ];
   const desktopInstructions = isMac && device?.browser === "Safari"
-    ? ["In Safari, open the File menu and choose Add to Dock (macOS Sonoma 14 or later).", "Confirm the name and click Add.", "Launch ZYNTH from your Dock."]
+    ? ["In Safari, open the File menu and choose Add to Dock (macOS Sonoma 14 or later).", "Confirm the name and click Add.", "Launch ZYNTH from your Dock. If Add to Dock is unavailable, open ZYNTH in Chrome and use its Install option."]
     : device?.browser === "Chrome"
       ? ["Open the browser menu (⋮).", "Choose Install ZYNTH or Install page as app.", "Confirm Install and launch ZYNTH from your apps."]
       : device?.browser === "Edge"
