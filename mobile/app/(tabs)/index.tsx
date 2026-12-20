@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { zynthApi } from "@/lib/api";
 
@@ -41,6 +41,7 @@ export default function OverviewScreen() {
   const total = Number(summary.cash || 0) + Number(summary.invested || 0);
   const roles = data?.roles || [];
   const specializedRole = roles.find(role => ["admin", "trader", "zpa", "lead_zpa"].includes(role));
+  const workspacePath = specializedRole === "admin" ? "/admin" : specializedRole === "trader" ? "/trader" : specializedRole === "zpa" ? "/dashboard/zpa" : specializedRole === "lead_zpa" ? "/dashboard/lead-zpa" : "/dashboard";
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor="#c9a86a"/>}>
@@ -66,7 +67,7 @@ export default function OverviewScreen() {
         <View style={styles.roleCard}>
           <Text style={styles.roleTitle}>{specializedRole.replace("_", " ").toUpperCase()} WORKSPACE</Text>
           <Text style={styles.roleCopy}>Your role has additional tools and permissions. Open the full workspace while the native role screens are being completed.</Text>
-          <Pressable style={styles.secondary} onPress={() => router.push("/(tabs)/account")}><Text style={styles.secondaryText}>Account and security</Text></Pressable>
+          <Pressable style={styles.secondary} onPress={() => void Linking.openURL(`https://zynth.devs.surf${workspacePath}`)}><Text style={styles.secondaryText}>Open full web workspace</Text></Pressable>
         </View>
       ) : null}
       <SectionHeader title="Active investments" action="View all" onPress={() => router.push("/(tabs)/investments")}/>
