@@ -13,6 +13,11 @@ async function removeSecureItem(key: string): Promise<void> {
     for (let index = 0; index < count; index += 1) {
       await SecureStore.deleteItemAsync(chunkKey(key, index));
     }
+  } else {
+    // Remove any partial chunks left by an interrupted write with no count marker.
+    for (let index = 0; index < 64; index += 1) {
+      await SecureStore.deleteItemAsync(chunkKey(key, index));
+    }
   }
   await SecureStore.deleteItemAsync(key + COUNT_SUFFIX);
   await SecureStore.deleteItemAsync(key);
@@ -30,7 +35,10 @@ export const secureStorage = {
     const chunks: string[] = [];
     for (let index = 0; index < count; index += 1) {
       const value = await SecureStore.getItemAsync(chunkKey(key, index));
-      if (value === null) return null;
+      if (value === null) {
+        await removeSecureItem(key);
+        return null;
+      }
       chunks.push(value);
     }
     return chunks.join("");
@@ -40,10 +48,11 @@ export const secureStorage = {
     await removeSecureItem(key);
     const count = Math.max(1, Math.ceil(value.length / CHUNK_LENGTH));
     if (count > 64) throw new Error("Secure session data is too large to store safely.");
+    // Write the count first so a partial write can always be cleaned up.
+    await SecureStore.setItemAsync(key + COUNT_SUFFIX, String(count));
     for (let index = 0; index < count; index += 1) {
       await SecureStore.setItemAsync(chunkKey(key, index), value.slice(index * CHUNK_LENGTH, (index + 1) * CHUNK_LENGTH));
     }
-    await SecureStore.setItemAsync(key + COUNT_SUFFIX, String(count));
   },
 
   async removeItem(key: string): Promise<void> {
