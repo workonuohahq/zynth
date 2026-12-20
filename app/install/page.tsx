@@ -21,7 +21,7 @@ function getDeviceInfo(): DeviceInfo {
   const ios = /iPhone|iPad|iPod/i.test(ua) || touchMac;
   const android = /Android/i.test(ua);
   const family: DeviceInfo["family"] = ios ? "ios" : android ? "android" : /CrOS/i.test(ua) ? "chromeos" : /Windows/i.test(ua) ? "windows" : /Macintosh|Mac OS X/i.test(ua) ? "mac" : /Linux/i.test(ua) ? "linux" : "other";
-  const browser = /EdgiOS\\/|EdgA?\\//i.test(ua) ? "Edge" : /OPiOS\\/|OPR\\//i.test(ua) ? "Opera" : /DuckDuckGo/i.test(ua) ? "DuckDuckGo" : /Brave/i.test(ua) ? "Brave" : /SamsungBrowser\\//i.test(ua) ? "Samsung Internet" : /CriOS\\//i.test(ua) ? "Chrome" : /FxiOS\\//i.test(ua) ? "Firefox" : /Chrome\\//i.test(ua) && !/Edg\\//i.test(ua) ? "Chrome" : /Safari\\//i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR/i.test(ua) ? "Safari" : /Firefox\\//i.test(ua) ? "Firefox" : "your browser";
+  const browser = /EdgiOS\x2f|EdgA?\x2f/i.test(ua) ? "Edge" : /OPiOS\x2f|OPR\x2f/i.test(ua) ? "Opera" : /DuckDuckGo/i.test(ua) ? "DuckDuckGo" : /Brave/i.test(ua) ? "Brave" : /SamsungBrowser\x2f/i.test(ua) ? "Samsung Internet" : /CriOS\x2f/i.test(ua) ? "Chrome" : /FxiOS\x2f/i.test(ua) ? "Firefox" : /Chrome\x2f/i.test(ua) && !/Edg\x2f/i.test(ua) ? "Chrome" : /Safari\x2f/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR/i.test(ua) ? "Safari" : /Firefox\x2f/i.test(ua) ? "Firefox" : "your browser";
   const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true || document.referrer.startsWith("android-app://");
   return { family, browser, standalone };
 }
