@@ -159,8 +159,8 @@ export default function LoginScreen() {
   );
 }
 
-function Field(props: any) {
-  return <View style={styles.field}><Text style={styles.label}>{props.label}</Text><TextInput {...props} style={styles.input} placeholderTextColor="#777" autoCorrect={false} /></View>;
+function Field({ label, ...props }: any) {
+  return <View style={styles.field}><Text style={styles.label}>{label}</Text><TextInput {...props} style={styles.input} placeholderTextColor="#777" autoCorrect={false} /></View>;
 }
 
 const styles = StyleSheet.create({
