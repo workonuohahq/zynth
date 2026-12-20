@@ -52,7 +52,7 @@ export default function LoginScreen() {
       if (finalZpaCode || finalReferralCode) await storePendingAttribution({ zpaCode: finalZpaCode, referralCode: finalReferralCode });
 
       if (mode === "login") {
-        if (challenge?.id) await verifyHumanCheck(challenge.id, answer);
+        await verifyHumanCheck(challenge?.id || "", answer);
         const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (authError) throw authError;
       } else {
@@ -66,8 +66,8 @@ export default function LoginScreen() {
             email: email.trim(),
             password,
             fullName: fullName.trim(),
-            referralCode: referralCode.trim(),
-            zpaCode: zpaCode.trim(),
+            referralCode: finalReferralCode,
+            zpaCode: finalZpaCode,
             challengeId: challenge?.id || "",
             answer
           })
@@ -76,23 +76,17 @@ export default function LoginScreen() {
         if (!response.ok) throw new Error(String(data.error || "We could not create your account."));
         const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (authError) throw new Error("Your account has been created. Sign in with your email and password to continue.");
-        if (referralCode.trim()) {
-          const { data: session } = await supabase.auth.getSession();
-          if (session.session) {
-            await fetch(new URL("/api/referral", API_ORIGIN), {
-              method: "POST", credentials: "omit", headers: { "content-type": "application/json", authorization: `Bearer ${session.session.access_token}` },
-              body: JSON.stringify({ code: referralCode.trim() })
-            }).catch(() => null);
-          }
-        }
-        if (zpaCode.trim()) {
-          const { data: session } = await supabase.auth.getSession();
-          if (session.session) {
-            await fetch(new URL("/api/zpa/claim", API_ORIGIN), {
-              method: "POST", credentials: "omit", headers: { "content-type": "application/json", authorization: `Bearer ${session.session.access_token}` },
-              body: JSON.stringify({ code: zpaCode.trim() })
-            }).catch(() => null);
-          }
+      }
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (sessionData.session && (finalReferralCode || finalZpaCode)) {
+        try {
+          await applyPendingAttribution(sessionData.session.access_token, {
+            zpaCode: finalZpaCode,
+            referralCode: finalReferralCode
+          });
+        } catch {
+          // Keep the pending code in secure storage; the app retries on next launch.
         }
       }
       await activateNativeDevice();
