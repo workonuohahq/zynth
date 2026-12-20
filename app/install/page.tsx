@@ -97,7 +97,11 @@ export default function InstallPage() {
       ? ["Open the browser menu (⋮).", "Choose Install ZYNTH or Install page as app.", "Confirm Install and launch ZYNTH from your apps."]
       : device?.browser === "Edge"
         ? ["Open the browser menu (…)." , "Choose Apps, then Install this site as an app.", "Confirm Install."]
-        : ["Open this page in Chrome or Edge for the full app-install option.", "Use the browser menu and choose Install app or Install this site as an app.", "If installation is unavailable, bookmark ZYNTH for quick access."];
+        : device?.browser === "Brave"
+          ? ["Open the Brave menu (⋮).", "Choose Save and share or More tools, then Install page as app if offered.", "Confirm Install and launch ZYNTH from Brave's apps."]
+          : device?.browser === "Opera"
+            ? ["Open the Opera menu.", "Choose Install ZYNTH or Install page as app if offered.", "Confirm installation."]
+            : ["Open this page in Chrome or Edge for the full app-install option.", "Use the browser menu and choose Install app or Install this site as an app.", "If installation is unavailable, bookmark ZYNTH for quick access."];
 
   return (
     <main className="pwa-gate">
