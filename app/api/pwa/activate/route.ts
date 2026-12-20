@@ -69,13 +69,16 @@ export async function POST(request: Request) {
   // Native app activation must be fully represented in the shared device
   // security registry so it can be revoked on sign-out. Fail closed if it
   // cannot be registered; revoke the just-created PWA credential as rollback.
-  if (nativePlatform && !deviceId) {
+  if (nativePlatform && (!deviceId || !sessionId)) {
+    if (deviceId) {
+      await supabase.rpc("zynth_security_revoke_device", { p_device_id: deviceId });
+    }
     await supabase.from("zynth_pwa_devices")
       .update({ revoked_at: new Date().toISOString() })
       .eq("user_id", user.id)
       .eq("token_hash", tokenHash)
       .is("revoked_at", null);
-    return NextResponse.json({ error: "Native device security registration is unavailable. Please try again." }, { status: 503, headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ error: "Native device and session security registration is unavailable. Please try again." }, { status: 503, headers: { "Cache-Control": "private, no-store" } });
   }
 
   return NextResponse.json({ ok: true, token, deviceId, sessionId, platform: nativePlatform || "pwa" }, { headers: { "Cache-Control": "private, no-store" } });
