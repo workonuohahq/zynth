@@ -39,6 +39,7 @@ export function NativeLockGate({ children }: { children: ReactNode }) {
       const enrolled = await LocalAuthentication.isEnrolledAsync();
       if (!hardware || !enrolled) {
         setLocked(true);
+        setReady(true);
         setMessage("Device authentication is unavailable. Sign out and use your password to recover access.");
         return;
       }
