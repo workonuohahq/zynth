@@ -105,9 +105,11 @@ jobs:
         run: npm run typecheck
       - name: Generate iOS project
         run: npx expo prebuild --platform ios --no-install
+      - name: Install iOS CocoaPods dependencies
+        run: cd ios && pod install
       - name: Build iOS Simulator app
         run: |
-          xcodebuild -project ios/ZYNTH.xcodeproj -scheme ZYNTH -sdk iphonesimulator -configuration Debug -derivedDataPath build build CODE_SIGNING_ALLOWED=NO
+          xcodebuild -workspace ios/ZYNTH.xcworkspace -scheme ZYNTH -sdk iphonesimulator -configuration Debug -derivedDataPath build build CODE_SIGNING_ALLOWED=NO
       - name: Upload iOS Simulator validation app
         uses: actions/upload-artifact@v4
         with:
