@@ -66,7 +66,7 @@ export default function OverviewScreen() {
         <View style={styles.roleCard}>
           <Text style={styles.roleTitle}>{specializedRole.replace("_", " ").toUpperCase()} WORKSPACE</Text>
           <Text style={styles.roleCopy}>Your role has additional tools and permissions. Open the full workspace while the native role screens are being completed.</Text>
-          <Pressable style={styles.secondary} onPress={() => router.push("/account" as never)}><Text style={styles.secondaryText}>Account and security</Text></Pressable>
+          <Pressable style={styles.secondary} onPress={() => router.push("/(tabs)/account")}><Text style={styles.secondaryText}>Account and security</Text></Pressable>
         </View>
       ) : null}
       <SectionHeader title="Active investments" action="View all" onPress={() => router.push("/(tabs)/investments")}/>
