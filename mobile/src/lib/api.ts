@@ -96,7 +96,11 @@ export async function ensureNativeDevice(): Promise<void> {
 
 export async function deactivateNativeDevice(): Promise<void> {
   const deviceId = await getNativeSecurityDeviceId();
-  await zynthApi("/api/pwa/deactivate", { method: "POST", body: JSON.stringify({ deviceId }) });
+  if (!deviceId) throw new ZynthApiError("This device is not registered for secure revocation. Sign out and review active devices from the web workspace.", 409);
+  await zynthApi("/api/security/session", {
+    method: "POST",
+    body: JSON.stringify({ action: "revoke_device", deviceId })
+  });
   await clearNativeDeviceToken();
   await clearNativeSecurityDeviceId();
 }
