@@ -70,17 +70,17 @@ test("Native lock gate resolves the unavailable-biometric state without an infin
   assert.match(account, /enrolledLevel !== LocalAuthentication\.SecurityLevel\.NONE/);
 });
 
-test("Native sign-out revokes the server-side device credential before local deletion", () => {
+test("Native sign-out revokes the shared security device and linked API credential before local deletion", () => {
   const securityRoute = read("../../app/api/security/session/route.ts");
   const api = read("../../mobile/src/lib/api.ts");
+  const revokeMigration = read("../../supabase/migrations/20261004193000_unify_pwa_security_identity.sql");
   assert.match(securityRoute, /action === "revoke_device"/);
   assert.match(securityRoute, /zynth_security_revoke_device/);
-  assert.match(api, /new URL\("\/api\/pwa\/revoke", API_ORIGIN\)/);
-  assert.match(api, /"x-zynth-pwa-token": token/);
-  assert.ok(api.indexOf('await zynthApi("/api/security/session"') < api.indexOf('new URL("/api/pwa/revoke"'), "security registry must be revoked before the credential required to access it");
-
+  assert.match(api, /await zynthApi\("\/api\/security\/session"/);
+  assert.match(api, /action: "revoke_device"/);
+  assert.match(revokeMigration, /update public\.zynth_pwa_devices set revoked_at=now\(\)/);
   assert.match(api, /await clearNativeDeviceToken\(\)/);
-  assert.match(read("../../app/api/pwa/revoke/route.ts"), /revoked_at: new Date\(\)\.toISOString\(\)/);
+  assert.match(api, /await clearNativeSecurityDeviceId\(\)/);
   assert.match(read("../../proxy.ts"), /"\/api\/security\/session"/);
 });
 
