@@ -65,7 +65,13 @@ export default function AccountScreen() {
 
   async function signOut() {
     setBusy(true);
-    try { await deactivateNativeDevice(); } catch {}
+    try {
+      await deactivateNativeDevice();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to revoke this device. Check your connection and try again.");
+      setBusy(false);
+      return;
+    }
     await supabase.auth.signOut();
     await SecureStore.deleteItemAsync(NATIVE_BIOMETRIC_LOCK_KEY);
     setBusy(false);
