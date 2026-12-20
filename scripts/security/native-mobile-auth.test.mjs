@@ -27,7 +27,7 @@ test("Native requests do not bypass account status, role checks or the existing 
   assert.match(proxy, /zynth_get_my_roles/);
   assert.match(proxy, /validatePwaCredential/);
   assert.match(proxy, /if\(!valid\)return denied\("PWA_REQUIRED"/);
-  assert.match(proxy, /if\(path==="\/api\/pwa\/deactivate"\)return false/);
+  assert.match(proxy, /"\/api\/security\/session"/);
 });
 
 test("Native Human Check uses a persisted random client identifier while browser cookies remain supported", () => {
@@ -53,14 +53,13 @@ test("Native device activation fails closed when security-device registration fa
 });
 
 test("Native sign-out revokes the server-side device credential before local deletion", () => {
-  const revokeRoute = read("../../app/api/pwa/deactivate/route.ts");
+  const securityRoute = read("../../app/api/security/session/route.ts");
   const api = read("../../mobile/src/lib/api.ts");
-  assert.match(revokeRoute, /validatePwaCredential/);
-  assert.match(revokeRoute, /\.update\(\{ revoked_at: new Date\(\)\.toISOString\(\) \}\)/);
-  assert.match(revokeRoute, /\.eq\("token_hash", tokenHash\)/);
-  assert.match(api, /await zynthApi\("\/api\/pwa\/deactivate"/);
+  assert.match(securityRoute, /action === "revoke_device"/);
+  assert.match(securityRoute, /zynth_security_revoke_device/);
+  assert.match(api, /await zynthApi\("\/api\/security\/session"/);
   assert.match(api, /await clearNativeDeviceToken\(\)/);
-  assert.match(read("../../proxy.ts"), /if\(path==="\/api\/pwa\/deactivate"\)return false/);
+  assert.match(read("../../proxy.ts"), /"\/api\/security\/session"/);
 });
 
 test("Native Supabase sessions use encrypted platform storage and both API credentials", () => {
