@@ -11,6 +11,7 @@ export async function storePendingAttribution(input: { zpaCode?: string; referra
     await SecureStore.setItemAsync(PENDING_ZPA_KEY, zpaCode);
     await SecureStore.deleteItemAsync(PENDING_REFERRAL_KEY);
   } else if (referralCode) {
+    await SecureStore.deleteItemAsync(PENDING_ZPA_KEY);
     await SecureStore.setItemAsync(PENDING_REFERRAL_KEY, referralCode);
   }
 }
@@ -38,6 +39,10 @@ export async function applyPendingAttribution(accessToken: string, overrides: { 
   });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
+    if (response.status >= 400 && response.status < 500) {
+      if (zpaCode) await SecureStore.deleteItemAsync(PENDING_ZPA_KEY);
+      else await SecureStore.deleteItemAsync(PENDING_REFERRAL_KEY);
+    }
     throw new Error(String(data.error || "Unable to apply the referral attribution."));
   }
   if (zpaCode) await SecureStore.deleteItemAsync(PENDING_ZPA_KEY);
