@@ -80,7 +80,8 @@ export async function POST(request: Request) {
       if (listError) throw listError;
       const uploaded = objects?.find((item) => item.name === file);
       const uploadedSize = Number(uploaded?.metadata?.size || 0);
-      if (!uploaded || uploadedSize !== fileSize) return jsonError("The APK upload could not be verified. Please upload it again.", 409);
+      const uploadedMime = String(uploaded?.metadata?.mimetype || "");
+      if (!uploaded || uploadedSize !== fileSize || (uploadedMime && uploadedMime !== APK_MIME)) return jsonError("The APK upload could not be verified. Please upload it again.", 409);
 
       const { data: previous } = await admin
         .from("zynth_pwa_releases")
