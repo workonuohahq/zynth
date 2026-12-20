@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
-import { StyleSheet, Text } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { StyleSheet } from "react-native";
 
 export default function TabLayout() {
   return (
@@ -8,13 +9,12 @@ export default function TabLayout() {
       tabBarStyle: styles.bar,
       tabBarActiveTintColor: "#d7b979",
       tabBarInactiveTintColor: "#7f8587",
-      tabBarLabelStyle: { fontSize: 10, fontWeight: "700", marginBottom: 5 },
-      tabBarIcon: ({ focused }) => <Text style={{ color: focused ? "#d7b979" : "#7f8587", fontSize: 15 }}>◆</Text>
+      tabBarLabelStyle: { fontSize: 10, fontWeight: "700", marginBottom: 5 }
     }}>
-      <Tabs.Screen name="index" options={{ title: "Overview" }} />
-      <Tabs.Screen name="investments" options={{ title: "Investments" }} />
-      <Tabs.Screen name="strategies" options={{ title: "Strategies" }} />
-      <Tabs.Screen name="account" options={{ title: "Account" }} />
+      <Tabs.Screen name="index" options={{ title: "Overview", tabBarIcon: ({ color, size }) => <Ionicons name="grid-outline" color={color} size={size} /> }} />
+      <Tabs.Screen name="investments" options={{ title: "Investments", tabBarIcon: ({ color, size }) => <Ionicons name="wallet-outline" color={color} size={size} /> }} />
+      <Tabs.Screen name="strategies" options={{ title: "Strategies", tabBarIcon: ({ color, size }) => <Ionicons name="analytics-outline" color={color} size={size} /> }} />
+      <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: ({ color, size }) => <Ionicons name="person-circle-outline" color={color} size={size} /> }} />
     </Tabs>
   );
 }
