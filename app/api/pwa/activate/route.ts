@@ -25,7 +25,8 @@ export async function POST(request: Request) {
   // per-install credential; User-Agent/platform values never grant access.
   const requestedPlatform = request.headers.get("x-zynth-native-platform")?.toLowerCase();
   const nativePlatform = requestedPlatform === "android" || requestedPlatform === "ios" ? requestedPlatform : null;
-  const userAgent = request.headers.get("user-agent") || "";
+  const requestUserAgent = request.headers.get("user-agent") || "";
+  const userAgent = nativePlatform ? requestUserAgent : "";
   let deviceId: string | null = null;
   let sessionId: string | null = null;
 
