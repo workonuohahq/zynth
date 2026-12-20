@@ -6,7 +6,6 @@ import {
   getNativeClientId,
   getNativeDeviceToken,
   getNativePlatform,
-  getNativeSecurityDeviceId,
   setNativeDeviceToken,
   setNativeSecurityDeviceId
 } from "./native-device";
@@ -73,11 +72,11 @@ export async function activateNativeDevice(): Promise<void> {
     }
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || typeof data.token !== "string") {
-    throw new ZynthApiError(String(data.error || "Unable to activate this device."), response.status || 503);
+  if (!response.ok || typeof data.token !== "string" || typeof data.deviceId !== "string") {
+    throw new ZynthApiError(String(data.error || "Unable to activate this device securely."), response.status || 503);
   }
   await setNativeDeviceToken(data.token);
-  if (typeof data.deviceId === "string") await setNativeSecurityDeviceId(data.deviceId);
+  await setNativeSecurityDeviceId(data.deviceId);
 }
 
 export async function ensureNativeDevice(): Promise<void> {
@@ -95,13 +94,7 @@ export async function ensureNativeDevice(): Promise<void> {
 }
 
 export async function deactivateNativeDevice(): Promise<void> {
-  const deviceId = await getNativeSecurityDeviceId();
-  if (deviceId) {
-    await zynthApi("/api/security/session", {
-      method: "POST",
-      body: JSON.stringify({ action: "revoke_device", deviceId })
-    }).catch(() => null);
-  }
+  await zynthApi("/api/pwa/deactivate", { method: "POST" });
   await clearNativeDeviceToken();
   await clearNativeSecurityDeviceId();
 }
