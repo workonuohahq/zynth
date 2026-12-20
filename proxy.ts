@@ -7,7 +7,7 @@ import { createSupabaseBearerClient, getBearerToken } from "@/lib/supabase/reque
 const PUBLIC_API_PREFIXES=["/api/health","/api/cron","/api/pwa","/api/webhooks","/api/payments/nowpayments/ipn","/api/payments/nowpayments/reconcile","/api/human-check","/api/register"];
 const PUSH_API_PREFIXES=["/api/push"];
 const AUTH_ATTRIBUTION_API_PREFIXES=["/api/zpa/claim"];
-const ACCOUNT_STATUS_EXEMPT_PREFIXES=["/api/health","/api/cron","/api/webhooks","/api/payments/nowpayments/ipn","/api/payments/nowpayments/reconcile","/api/human-check","/api/register"];
+const ACCOUNT_STATUS_EXEMPT_PREFIXES=["/api/health","/api/cron","/api/webhooks","/api/payments/nowpayments/ipn","/api/payments/nowpayments/reconcile","/api/human-check","/api/register","/api/security/session"];
 
 function isAuthAttributionApi(path:string,method:string){return startsWithAny(path,AUTH_ATTRIBUTION_API_PREFIXES)||(path==="/api/referral"&&method==="POST");}
 function isPath(path:string,prefix:string){return path===prefix||path.startsWith(`${prefix}/`);}
@@ -18,7 +18,7 @@ function isTraderPage(path:string){return isPath(path,"/trader");}
 function isPublicApi(path:string){return startsWithAny(path,PUBLIC_API_PREFIXES);}
 function isPushApi(path:string){return startsWithAny(path,PUSH_API_PREFIXES);}
 function isProtectedApi(path:string,method:string){return path.startsWith("/api/")&&!isPublicApi(path)&&!isPushApi(path)&&!isAuthAttributionApi(path,method)&&!isPath(path,"/api/admin");}
-function isAccountGatedApi(path:string){if(path==="/api/pwa/deactivate")return false;return path.startsWith("/api/")&&!startsWithAny(path,ACCOUNT_STATUS_EXEMPT_PREFIXES);}
+function isAccountGatedApi(path:string){return path.startsWith("/api/")&&!startsWithAny(path,ACCOUNT_STATUS_EXEMPT_PREFIXES);}
 function getRoleKeys(rows:unknown){if(!Array.isArray(rows))return new Set<string>();return new Set(rows.map((r:any)=>typeof r==="string"?r:r?.role_key).filter((r):r is string=>typeof r==="string"));}
 function denied(code:string,message:string){
   const result=NextResponse.json({error:message,code,message},{status:403});
