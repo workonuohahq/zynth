@@ -52,6 +52,8 @@ jobs:
         run: cp .env.example .env
       - name: Install pinned mobile dependencies
         run: npm install --no-audit --no-fund
+      - name: Audit native dependencies
+        run: npm audit --audit-level=high
       - name: Verify Expo dependency compatibility
         run: npx expo install --check
       - name: Type-check native application
