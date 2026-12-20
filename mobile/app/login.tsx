@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
 import { activateNativeDevice } from "@/lib/api";
 import { getNativeClientId } from "@/lib/native-device";
@@ -154,7 +155,7 @@ export default function LoginScreen() {
         <Pressable style={styles.switch} onPress={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setAnswer(""); void refreshChallenge(); }}>
           <Text style={styles.switchText}>{mode === "login" ? "New to ZYNTH? Create an account" : "Already registered? Sign in"}</Text>
         </Pressable>
-        {mode === "register" ? <Text style={styles.signupNote}>By creating an account, you agree to use ZYNTH responsibly. Email confirmation is not required; keep your login details secure.</Text> : null}
+        {mode === "register" ? <Text style={styles.signupNote}>By creating an account, you agree to use ZYNTH responsibly and keep your sign-in details secure.</Text> : null}
         <Text style={styles.foot}>Protected by ZYNTH authentication and device verification.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
