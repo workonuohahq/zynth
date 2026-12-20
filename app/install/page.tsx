@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, LockKeyhole, ShieldCheck, Smartphone, Sparkles, Zap } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { ArrowDownToLine, ArrowRight, CheckCircle2, ChevronRight, CircleHelp, Download, ExternalLink, Laptop, LockKeyhole, MonitorDown, MoreHorizontal, Share, ShieldCheck, Smartphone, Sparkles, Zap } from "lucide-react";
 
 declare global {
   interface WindowEventMap { beforeinstallprompt: BeforeInstallPromptEvent; }
@@ -10,23 +10,137 @@ declare global {
     userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
   }
 }
-function isStandalone(){return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & {standalone?:boolean}).standalone===true || document.referrer.startsWith("android-app://");}
-function getNextPath(){const next=new URLSearchParams(window.location.search).get("next");return next&&next.startsWith("/")&&!next.startsWith("//")?next:"/dashboard";}
 
-export default function InstallPage(){
- const [installPrompt,setInstallPrompt]=useState<BeforeInstallPromptEvent|null>(null),[installed,setInstalled]=useState(false),[checking,setChecking]=useState(true),[installing,setInstalling]=useState(false),[nextPath,setNextPath]=useState("/dashboard");
- useEffect(()=>{setNextPath(getNextPath());if(isStandalone()){setInstalled(true);setChecking(false);return}const onPrompt=(event:BeforeInstallPromptEvent)=>{event.preventDefault();setInstallPrompt(event);setChecking(false)},onInstalled=()=>{setInstalled(true);setInstalling(false);setInstallPrompt(null)};window.addEventListener("beforeinstallprompt",onPrompt);window.addEventListener("appinstalled",onInstalled);const timer=window.setTimeout(()=>setChecking(false),900);return()=>{window.clearTimeout(timer);window.removeEventListener("beforeinstallprompt",onPrompt);window.removeEventListener("appinstalled",onInstalled)}},[]);
- const destinationLabel=useMemo(()=>nextPath.startsWith("/trader")?"Trader Desk":"Investor Dashboard",[nextPath]);
- async function install(){if(!installPrompt)return;setInstalling(true);await installPrompt.prompt();const choice=await installPrompt.userChoice;if(choice.outcome==="dismissed"){setInstalling(false);return}setInstallPrompt(null);setInstalling(false);}
- return <main className="pwa-gate"><div className="pwa-gate-glow" aria-hidden="true"/><section className="pwa-gate-card pwa-install-premium" aria-labelledby="pwa-install-title">
- <div className="pwa-premium-topline"><div className="pwa-brand"><span className="pwa-brand-mark">Z</span><span>ZYNTH</span></div><span className="pwa-secure-status"><span className="pwa-status-dot"/>PRIVATE ACCESS</span></div>
- <div className="pwa-hero-mark"><div className="pwa-hero-ring pwa-ring-one"/><div className="pwa-hero-ring pwa-ring-two"/><div className="pwa-hero-icon"><Smartphone size={30} strokeWidth={1.5}/></div></div>
- <span className="pwa-eyebrow"><ShieldCheck size={13}/>SECURE WORKSPACE</span>
- <h1 id="pwa-install-title">ZYNTH belongs<br/>on your device.</h1>
- <p className="pwa-copy">Your {destinationLabel.toLowerCase()} is a private workspace. Install ZYNTH once, then open it from your home screen for a focused, app-like experience.</p>
- <div className="pwa-benefits pwa-benefits-premium"><div><span className="pwa-benefit-icon"><LockKeyhole size={15}/></span><span><b>Private workspace</b><small>Protected access to your ZYNTH environment</small></span><CheckCircle2 size={15}/></div><div><span className="pwa-benefit-icon"><Zap size={15}/></span><span><b>Faster access</b><small>Launch directly from your home screen</small></span><CheckCircle2 size={15}/></div><div><span className="pwa-benefit-icon"><Sparkles size={15}/></span><span><b>Built for focus</b><small>A clean, dedicated ZYNTH experience</small></span><CheckCircle2 size={15}/></div></div>
- {checking?<div className="pwa-checking" aria-live="polite"><span/>Preparing your secure installation…</div>:installed?<div className="pwa-ios-guide pwa-success-guide"><div className="pwa-guide-icon"><CheckCircle2 size={17}/></div><div><b>ZYNTH is installed</b><p>Open ZYNTH from your home screen or app launcher to continue to your workspace.</p></div></div>:installPrompt?<button className="pwa-install-btn pwa-install-premium-btn" onClick={install} disabled={installing}><span className="pwa-install-btn-label">{installing?"Opening installation…":"Install ZYNTH App"}</span>{!installing&&<ArrowRight size={16}/>}</button>:<div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><Smartphone size={17}/></div><div><b>Install from your browser</b><p>Use a browser that supports true PWA installation. Chrome on Android: open the browser menu and choose <strong>Install app</strong>. On iPhone/iPad Safari: Share → <strong>Add to Home Screen</strong>. If your browser only offers a shortcut, use a supported browser instead.</p></div></div>}
- <div className="pwa-trust-footer"><span><ShieldCheck size={12}/> ZYNTH secure access</span><span>•</span><span>One-time installation</span></div>
- <small className="pwa-footnote">For security, protected workspace access is available through the installed ZYNTH app.</small>
- </section></main>;
+type DeviceInfo = { family: "android" | "ios" | "mac" | "windows" | "chromeos" | "linux" | "other"; browser: string; standalone: boolean };
+type AndroidRelease = { available: boolean; release: { version: string; fileName: string; fileSize: number } | null };
+
+function getDeviceInfo(): DeviceInfo {
+  const ua = navigator.userAgent || "";
+  const platform = navigator.platform || "";
+  const touchMac = platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  const ios = /iPhone|iPad|iPod/i.test(ua) || touchMac;
+  const android = /Android/i.test(ua);
+  const family: DeviceInfo["family"] = ios ? "ios" : android ? "android" : /CrOS/i.test(ua) ? "chromeos" : /Windows/i.test(ua) ? "windows" : /Macintosh|Mac OS X/i.test(ua) ? "mac" : /Linux/i.test(ua) ? "linux" : "other";
+  const browser = /EdgA?\//i.test(ua) ? "Edge" : /SamsungBrowser\//i.test(ua) ? "Samsung Internet" : /OPR\//i.test(ua) ? "Opera" : /CriOS\//i.test(ua) ? "Chrome" : /FxiOS\//i.test(ua) ? "Firefox" : /Chrome\//i.test(ua) && !/Edg\//i.test(ua) ? "Chrome" : /Safari\//i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR/i.test(ua) ? "Safari" : /Firefox\//i.test(ua) ? "Firefox" : "your browser";
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true || document.referrer.startsWith("android-app://");
+  return { family, browser, standalone };
+}
+
+function getNextPath() {
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+}
+
+function formatBytes(value: number) {
+  if (!Number.isFinite(value) || value <= 0) return "";
+  return value >= 1024 * 1024 ? `${(value / (1024 * 1024)).toFixed(1)} MB` : `${Math.ceil(value / 1024)} KB`;
+}
+
+export default function InstallPage() {
+  const [device, setDevice] = useState<DeviceInfo | null>(null);
+  const [release, setRelease] = useState<AndroidRelease | null>(null);
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installed, setInstalled] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [installing, setInstalling] = useState(false);
+  const [downloadStarted, setDownloadStarted] = useState(false);
+  const [nextPath, setNextPath] = useState("/dashboard");
+
+  useEffect(() => {
+    setNextPath(getNextPath());
+    const info = getDeviceInfo();
+    setDevice(info);
+    setInstalled(info.standalone);
+    const onPrompt = (event: BeforeInstallPromptEvent) => {
+      event.preventDefault();
+      setInstallPrompt(event);
+    };
+    const onInstalled = () => { setInstalled(true); setInstalling(false); setInstallPrompt(null); };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    window.addEventListener("appinstalled", onInstalled);
+    if (info.family === "android") {
+      fetch("/api/pwa/android", { cache: "no-store" }).then(async (response) => {
+        if (response.ok) setRelease(await response.json());
+      }).catch(() => undefined).finally(() => setChecking(false));
+    } else {
+      setChecking(false);
+    }
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  const destinationLabel = useMemo(() => nextPath.startsWith("/trader") ? "Trader Desk" : "Investor Dashboard", [nextPath]);
+  const isIos = device?.family === "ios";
+  const isAndroid = device?.family === "android";
+  const isMac = device?.family === "mac";
+  const isDesktop = device && ["mac", "windows", "chromeos", "linux"].includes(device.family);
+
+  async function installWebApp() {
+    if (!installPrompt) return;
+    setInstalling(true);
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "dismissed") setInstalling(false);
+      else setInstallPrompt(null);
+    } catch {
+      setInstalling(false);
+    }
+  }
+
+  const iosInstructions = device?.browser === "Safari"
+    ? ["Tap the Share icon in Safari (the square with an upward arrow).", "Scroll the share sheet and tap Add to Home Screen.", "Tap Add. Open ZYNTH from the new home-screen icon."]
+    : ["Open the browser's Share menu (or tap …, then Share).", "Choose Add to Home Screen in the iPhone share sheet, then tap Add.", "If that option is missing, choose Open in Safari and repeat the steps."];
+  const desktopInstructions = isMac && device?.browser === "Safari"
+    ? ["In Safari, open the File menu and choose Add to Dock (macOS Sonoma 14 or later).", "Confirm the name and click Add.", "Launch ZYNTH from your Dock."]
+    : device?.browser === "Chrome"
+      ? ["Open the browser menu (⋮).", "Choose Install ZYNTH or Install page as app.", "Confirm Install and launch ZYNTH from your apps."]
+      : device?.browser === "Edge"
+        ? ["Open the browser menu (…)." , "Choose Apps, then Install this site as an app.", "Confirm Install."]
+        : ["Open this page in Chrome or Edge for the full app-install option.", "Use the browser menu and choose Install app or Install this site as an app.", "If installation is unavailable, bookmark ZYNTH for quick access."];
+
+  return (
+    <main className="pwa-gate">
+      <div className="pwa-gate-glow" aria-hidden="true"/>
+      <section className="pwa-gate-card pwa-install-premium pwa-device-install" aria-labelledby="pwa-install-title">
+        <div className="pwa-premium-topline">
+          <div className="pwa-brand"><span className="pwa-brand-mark">Z</span><span>ZYNTH</span></div>
+          <span className="pwa-secure-status"><span className="pwa-status-dot"/> DEVICE INSTALL CENTER</span>
+        </div>
+        <div className="pwa-hero-mark"><div className="pwa-hero-ring pwa-ring-one"/><div className="pwa-hero-ring pwa-ring-two"/><div className="pwa-hero-icon">{isDesktop ? <Laptop size={30} strokeWidth={1.5}/> : <Smartphone size={30} strokeWidth={1.5}/>}</div></div>
+        <span className="pwa-eyebrow"><ShieldCheck size={13}/> SECURE WORKSPACE</span>
+        <h1 id="pwa-install-title">ZYNTH belongs<br/>on your device.</h1>
+        <p className="pwa-copy">A dedicated, app-like way to access your {destinationLabel.toLowerCase()}. We have identified your device and selected the installation route that fits it.</p>
+
+        <div className="pwa-device-summary">
+          <span><span className="pwa-device-summary-dot"/> DEVICE DETECTED</span>
+          <b>{device?.family === "ios" ? "iPhone / iPad" : device?.family === "android" ? "Android device" : device?.family === "mac" ? "Mac" : device?.family === "windows" ? "Windows PC" : device?.family === "chromeos" ? "Chromebook" : device?.family === "linux" ? "Linux computer" : "Your device"} · {device?.browser || "Checking browser"}</b>
+        </div>
+
+        <div className="pwa-benefits pwa-benefits-premium">
+          <div><span className="pwa-benefit-icon"><LockKeyhole size={15}/></span><span><b>Private workspace</b><small>Protected access to your ZYNTH environment</small></span><CheckCircle2 size={15}/></div>
+          <div><span className="pwa-benefit-icon"><Zap size={15}/></span><span><b>Direct access</b><small>Launch ZYNTH from your home screen or apps</small></span><CheckCircle2 size={15}/></div>
+          <div><span className="pwa-benefit-icon"><Sparkles size={15}/></span><span><b>Device-aware setup</b><small>Clear instructions for your browser and device</small></span><CheckCircle2 size={15}/></div>
+        </div>
+
+        {checking ? <div className="pwa-checking" aria-live="polite"><span/>Checking the available ZYNTH app release…</div>
+          : installed ? <div className="pwa-ios-guide pwa-success-guide"><div className="pwa-guide-icon"><CheckCircle2 size={17}/></div><div><b>ZYNTH is installed</b><p>Open ZYNTH from your home screen, Dock or app launcher to continue.</p></div></div>
+          : isAndroid && release?.available ? <div className="pwa-install-actions">
+              <a className="pwa-install-btn pwa-install-premium-btn" href="/api/pwa/android?download=1" onClick={() => setDownloadStarted(true)}><span className="pwa-install-btn-label">Download Android app · v{release.release?.version}</span><ArrowDownToLine size={17}/></a>
+              <div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><Download size={17}/></div><div><b>{downloadStarted ? "Your APK download has started" : "After the download"}</b><p>Open the downloaded APK from your notification or Downloads folder. If Android asks, allow your browser or file manager to install unknown apps, then return to the APK and tap Install. Android requires you to approve this step; a website cannot install an APK silently.</p><small>{formatBytes(release.release?.fileSize || 0)} · Official ZYNTH Android package</small></div></div>
+            </div>
+          : isAndroid && installPrompt ? <button className="pwa-install-btn pwa-install-premium-btn" onClick={installWebApp} disabled={installing}><span className="pwa-install-btn-label">{installing ? "Opening installation…" : "Install ZYNTH App"}</span><ArrowRight size={16}/></button>
+          : isIos ? <div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><Share size={17}/></div><div><b>Add ZYNTH to your Home Screen</b><ol>{iosInstructions.map((step) => <li key={step}>{step}</li>)}</ol><p className="pwa-browser-note">{device?.browser === "Safari" ? "Safari is the recommended iPhone installation route." : `For ${device?.browser}, use its Share option. If Add to Home Screen is not shown, open this page in Safari.`}</p></div></div>
+          : isDesktop && installed ? null
+          : isDesktop && installPrompt ? <button className="pwa-install-btn pwa-install-premium-btn" onClick={installWebApp} disabled={installing}><span className="pwa-install-btn-label">{installing ? "Opening installation…" : "Install ZYNTH App"}</span><ArrowRight size={16}/></button>
+          : isDesktop ? <div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><MonitorDown size={17}/></div><div><b>Install ZYNTH on this computer</b><ol>{desktopInstructions.map((step) => <li key={step}>{step}</li>)}</ol></div></div>
+          : <div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><CircleHelp size={17}/></div><div><b>Open ZYNTH in a supported browser</b><p>Use a modern browser with app installation support, or continue using ZYNTH directly on the website.</p></div></div>}
+
+        <div className="pwa-trust-footer"><span><ShieldCheck size={12}/> ZYNTH secure access</span><span>•</span><span>Device-specific instructions</span></div>
+        <small className="pwa-footnote">Android APK installation requires your approval. iPhone and desktop installations use the browser's secure web-app features.</small>
+      </section>
+    </main>
+  );
 }

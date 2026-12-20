@@ -3200,3 +3200,55 @@ html[data-theme="light"] .risk-avatar{background:#f4ecdc;border-color:#e2d4b9}
 @media(prefers-reduced-motion:reduce){
  .zpa-admin-fold>summary>svg,.zpa-admin-person>summary>svg,.zpa-desk-fold>summary>svg,.lead-zpa-fold>summary>svg{transition:none!important}
 }
+
+
+/* PWA distribution and device-specific installation */
+.admin-pwa{display:grid;gap:18px}
+.admin-pwa-hero{display:flex;align-items:center;gap:16px;padding:22px;border:1px solid rgba(201,168,106,.2);background:linear-gradient(120deg,rgba(201,168,106,.09),rgba(255,255,255,.018));border-radius:18px}
+.admin-pwa-hero-icon{display:grid;place-items:center;flex:none;width:52px;height:52px;border:1px solid rgba(201,168,106,.3);border-radius:15px;background:rgba(201,168,106,.1);color:#d7bb7c}
+.admin-pwa-hero h2{margin:4px 0;font-size:21px;color:var(--text,#f2f0e9)}
+.admin-pwa-hero p{margin:0;max-width:660px;color:var(--muted,#92979d);font-size:12px;line-height:1.65}
+.admin-pwa-secure{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:7px 10px;border:1px solid rgba(201,168,106,.2);border-radius:999px;color:#c9ad72;font-size:9px;font-weight:800;letter-spacing:.1em;white-space:nowrap}
+.admin-pwa-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:16px;align-items:start}
+.admin-pwa-upload,.admin-pwa-current{padding:22px}
+.admin-pwa-upload .admin-card-head,.admin-pwa-current .admin-card-head{align-items:flex-start}
+.admin-pwa-upload h3,.admin-pwa-current h3{margin:5px 0;font-size:17px}
+.admin-pwa-upload .admin-card-head p,.admin-pwa-current .admin-card-head p{max-width:520px;color:var(--muted,#92979d);font-size:12px;line-height:1.65}
+.admin-pwa-label{display:block;margin:19px 0 7px;color:var(--muted,#a1a5aa);font-size:11px;font-weight:750}
+.admin-pwa-input,.admin-pwa-file{width:100%;min-height:44px;padding:11px 13px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:10px;background:rgba(255,255,255,.035);color:var(--text,#f2f0e9);font:inherit;font-size:12px}
+.admin-pwa-file{padding:9px}
+.admin-pwa-file::file-selector-button{margin-right:12px;padding:7px 10px;border:0;border-radius:7px;background:rgba(201,168,106,.14);color:#d8bd83;font-size:11px;font-weight:700}
+.admin-pwa-file-meta{display:flex;align-items:center;gap:10px;margin-top:12px;padding:11px;border:1px solid rgba(201,168,106,.16);border-radius:10px;color:#cdb57f}
+.admin-pwa-file-meta span{display:grid;gap:3px;min-width:0}
+.admin-pwa-file-meta b{overflow:hidden;color:var(--text,#eee);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.admin-pwa-file-meta small{color:var(--muted,#999);font-size:10px}
+.admin-pwa-publish{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:46px;margin-top:17px;border:1px solid rgba(201,168,106,.42);border-radius:10px;background:linear-gradient(135deg,#d8bd80,#a9874e);color:#171510;font-size:11px;font-weight:850;letter-spacing:.035em;cursor:pointer}
+.admin-pwa-publish:disabled{opacity:.55;cursor:not-allowed}
+.admin-pwa-notice,.admin-pwa-error{display:flex;align-items:flex-start;gap:8px;margin:12px 0 0;font-size:11px;line-height:1.5}
+.admin-pwa-notice{color:#9bd7ae}.admin-pwa-error{color:#e6a2a2}
+.admin-pwa-hint{display:block;margin-top:14px;color:var(--muted,#858a90);font-size:10px;line-height:1.6}
+.admin-pwa-empty{display:grid;justify-items:center;gap:8px;padding:34px 14px;text-align:center;color:var(--muted,#92979d);font-size:11px}
+.admin-pwa-empty svg{color:#c9a86a}.admin-pwa-empty b{color:var(--text,#eee);font-size:13px}.admin-pwa-empty p{max-width:260px;margin:0;line-height:1.6}
+.admin-pwa-release{display:grid;grid-template-columns:44px minmax(0,1fr);gap:13px;align-items:start;padding:17px;border:1px solid rgba(201,168,106,.17);border-radius:13px;background:rgba(201,168,106,.045)}
+.admin-pwa-release-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:rgba(201,168,106,.12);color:#d2b779}
+.admin-pwa-live{display:inline-flex;align-items:center;gap:6px;color:#9bd7ae;font-size:9px;font-weight:800;letter-spacing:.1em}
+.admin-pwa-live i{width:6px;height:6px;border-radius:50%;background:#72c78c}
+.admin-pwa-release h3{margin:7px 0 3px;color:var(--text,#eee);font-size:18px}
+.admin-pwa-release p{margin:0 0 5px;color:var(--muted,#999);font-size:11px;overflow-wrap:anywhere}
+.admin-pwa-release small{color:var(--muted,#858a90);font-size:10px}
+.admin-pwa-test-link{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:9px;color:var(--text,#eee);font-size:11px;font-weight:700;text-decoration:none}
+.pwa-device-install{max-width:1040px}
+.pwa-device-summary{grid-column:2;grid-row:4;margin:23px 72px 0;padding:12px 14px;border:1px solid rgba(201,168,106,.16);background:rgba(201,168,106,.045);display:grid;gap:5px}
+.pwa-device-summary>span{display:flex;align-items:center;gap:7px;color:#a58c5e;font-size:8px;font-weight:800;letter-spacing:.13em}
+.pwa-device-summary-dot{width:6px;height:6px;border-radius:50%;background:#9bd7ae;box-shadow:0 0 0 4px rgba(155,215,174,.08)}
+.pwa-device-summary b{color:#d7d9dc;font-size:11px;font-weight:650}
+.pwa-device-install .pwa-benefits{grid-column:2;grid-row:5;margin:17px 72px 0}
+.pwa-device-install>.pwa-checking,.pwa-device-install>.pwa-success-guide,.pwa-device-install>.pwa-manual-guide,.pwa-device-install>.pwa-install-actions,.pwa-device-install>.pwa-install-premium-btn{grid-column:2;grid-row:6;margin:20px 72px 0}
+.pwa-install-actions{display:grid;gap:12px}
+.pwa-device-install .pwa-manual-guide ol{margin:7px 0 0;padding-left:18px}
+.pwa-device-install .pwa-manual-guide li{margin:5px 0;padding-left:3px}
+.pwa-device-install .pwa-manual-guide small{display:block;margin-top:8px;color:#8e9298;font-size:10px}
+.pwa-browser-note{margin-top:8px!important;color:#a9adb3}
+.pwa-device-install .pwa-footnote{grid-column:2;grid-row:7}
+@media(max-width:760px){.admin-pwa-grid{grid-template-columns:1fr}.admin-pwa-hero{align-items:flex-start;flex-wrap:wrap}.admin-pwa-secure{margin-left:68px}.pwa-device-install{display:flex;flex-direction:column;min-height:100dvh}.pwa-device-install .pwa-device-summary{margin:18px 22px 0}.pwa-device-install .pwa-benefits{margin:18px 22px 0}.pwa-device-install>.pwa-checking,.pwa-device-install>.pwa-success-guide,.pwa-device-install>.pwa-manual-guide,.pwa-device-install>.pwa-install-actions,.pwa-device-install>.pwa-install-premium-btn{margin:20px 22px 0}.pwa-device-install .pwa-footnote{margin:12px 22px 24px}}
+@media(prefers-reduced-motion:reduce){.admin-pwa *,.pwa-device-install *{animation:none!important;transition:none!important}}
