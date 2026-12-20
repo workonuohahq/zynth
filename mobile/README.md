@@ -39,43 +39,55 @@ The Supabase URL and publishable key in `.env.example` are public client configu
 
 ## CI validation artifacts
 
-The native validation workflow builds:
-- Android debug APK (for internal installation/testing only).
-- iOS Simulator app (not installable on a physical iPhone).
+The native validation workflow builds an Android debug APK and an iOS Simulator app. These are validation artifacts only; the simulator app is not installable on a physical iPhone, and a debug APK is not an official release.
 
-These are build-validation artifacts, not production releases.
+## Android direct-download release
 
-## Signed release builds
+Android production releases are built directly with Expo Prebuild and Gradle in GitHub Actions. This route does not use an Expo account, EAS, `EXPO_TOKEN`, or `EAS_PROJECT_ID`.
 
-The repository now includes `mobile/eas.json`, an EAS-aware Expo app config, and the manually triggered `.github/workflows/native-release.yml` workflow.
+### One-time signing setup
 
-Before running it, the publisher must:
+Create one permanent Android release keystore and back it up in a secure offline location. Never regenerate or replace it for an update. Configure these four GitHub Actions repository secrets:
 
-1. Create or select a ZYNTH-owned Expo account and create/link the native project from `mobile/` using `eas init`.
-2. Configure production signing credentials in EAS:
-   - Android: create and securely back up the permanent ZYNTH upload/release keystore. Keep the same key for every update.
-   - iOS: enrol the publishing legal entity in the Apple Developer Program, create the App Store Connect app record, and configure the distribution certificate and App Store provisioning profile.
-3. Add the EAS project UUID as the GitHub repository variable `EAS_PROJECT_ID`.
-4. Add an Expo access token as the GitHub Actions secret `EXPO_TOKEN`.
-5. Run **Actions → ZYNTH Signed Native Release Builds → Run workflow** and select Android, iOS or both.
+- `ANDROID_KEYSTORE_BASE64`: the keystore file encoded as one base64 string.
+- `ANDROID_KEYSTORE_PASSWORD`: keystore password.
+- `ANDROID_KEY_ALIAS`: key alias inside the keystore.
+- `ANDROID_KEY_PASSWORD`: key password.
 
-The workflow checks these two GitHub settings before starting. EAS performs the actual signed builds using the publisher's configured remote credentials. It is build-only: it does not upload to Google Play, submit to TestFlight or publish to either store. Missing credentials must stop the build; do not use placeholder signing values or generate a new Android key for an update.
+The keystore and passwords must never be committed to Git, placed in app assets, printed in workflow logs, or sent in chat. Restrict repository secret access to trusted maintainers. Losing the keystore means existing installs signed with it cannot receive in-place updates.
 
-Profiles:
-- `development`: development client, Android APK and iOS Simulator.
-- `preview`: internal Android APK and iOS Simulator validation.
-- `production`: signed Android App Bundle and signed iOS App Store IPA, with remote version auto-increment.
+### Build
+
+Run **Actions → ZYNTH Android APK Release → Run workflow** on the intended release commit. The workflow:
+
+1. Validates all four signing secrets and stops if any are missing.
+2. Generates the native Android project.
+3. Signs the APK with the permanent ZYNTH key.
+4. Verifies the APK signature and package ID `surf.devs.zynth`.
+5. Publishes the APK as a GitHub Actions artifact for 30 days.
+
+The Android version code is incremented from the GitHub workflow run number. Every release must be built from the intended release commit; do not rerun an older build and publish it over a newer version.
+
+### Website publishing
+
+The signed APK artifact must pass real-device installation and upgrade tests before release. Then publish that exact APK through the existing ZYNTH admin APK release-upload flow so the website's Android install page serves it. This pipeline currently creates the signed artifact; it does not yet automate the final upload to Supabase storage. Keep the existing manual upload path until the automated website publisher is implemented and verified.
+
+The APK must be signed with the same permanent key for every update. Never publish a debug-signed or unsigned build as the official Android download.
+
+## iOS
+
+The iOS native workspace remains separate. A physical-device iOS release requires Apple Developer Program membership, signing certificates/provisioning, and Apple's distribution/review requirements. This Android workflow does not build or distribute iOS.
 
 ## Store eligibility gate
 
-ZYNTH provides investment and financial-account functionality. Before store submission, the publishing legal entity must confirm the required regulatory permissions and provide any evidence requested by the stores. Apple may require a financial-services app to be submitted by the institution providing the service and to demonstrate appropriate licensing. Google Play requires an organization developer account for financial-services apps and completion of its Financial Features declaration. Do not submit under an individual developer account or make licensing claims that have not been verified.
+ZYNTH provides investment and financial-account functionality. Before any store submission, the publishing legal entity must confirm the required regulatory permissions and provide any evidence requested by the stores. Do not submit under an individual developer account or make licensing claims that have not been verified.
 
 Universal HTTPS App Links also require the Android signing-certificate fingerprint and the Apple Developer Team ID / associated-domain configuration. The custom `zynth://` scheme is available for initial internal testing; production HTTPS deep links remain a release prerequisite.
 
 ## Migration and purge policy
 
 - Keep the current PWA, service worker, manifest and PWA device-credential table.
-- Keep the existing admin APK upload route and release bucket temporarily until a signed automated Android release is built, downloaded and installed successfully.
-- After the automated release path is proven, replace manual APK uploads with CI-generated signed releases, migrate the install endpoint, and only then remove the obsolete manual upload UI, API route, release metadata table and storage bucket.
+- Keep the existing admin APK upload route and release bucket until a signed automated Android release is built, downloaded and installed successfully.
+- Only replace manual APK publishing after the automated website upload path and install/upgrade tests pass.
 - Do not purge the PWA device credential/security tables; native and PWA installs share that device-security model.
 - This release-pipeline change does not modify production Supabase data or financial RPCs.
