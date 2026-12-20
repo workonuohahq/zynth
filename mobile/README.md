@@ -61,6 +61,12 @@ iOS:
 
 The release workflow must fail closed when any required secret is missing. No placeholder signing values are permitted.
 
+## Store eligibility gate
+
+ZYNTH provides investment and financial-account functionality. Before store submission, the publishing legal entity must confirm the required regulatory permissions and provide any evidence requested by the stores. Apple may require a financial-services app to be submitted by the institution providing the service and to demonstrate appropriate licensing. Google Play requires an organization developer account for financial-services apps and completion of its Financial Features declaration. Do not submit under an individual developer account or make licensing claims that have not been verified.
+
+Universal HTTPS App Links also require the Android signing-certificate fingerprint and the Apple Developer Team ID / associated-domain configuration. The custom `zynth://` scheme is available for initial internal testing; production HTTPS deep links remain a release prerequisite.
+
 ## Migration and purge policy
 
 - Keep the current PWA, service worker, manifest and PWA device-credential table.
