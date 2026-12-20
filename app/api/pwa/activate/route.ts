@@ -29,8 +29,6 @@ export async function POST(request: Request) {
   let deviceId: string | null = null;
   let sessionId: string | null = null;
 
-  // Security registration is best-effort so telemetry can never break the
-  // existing PWA activation flow. The token remains the API device credential.
   try {
     const { data: registeredDeviceId } = await supabase.rpc("zynth_security_register_device", {
       p_device_key: token,
@@ -64,7 +62,19 @@ export async function POST(request: Request) {
       if (registeredSessionId) sessionId = String(registeredSessionId);
     }
   } catch {
-    // Keep activation available if security telemetry is temporarily unavailable.
+    // Existing PWA installs retain their prior best-effort telemetry behavior.
+  }
+
+  // Native app activation must be fully represented in the shared device
+  // security registry so it can be revoked on sign-out. Fail closed if it
+  // cannot be registered; revoke the just-created PWA credential as rollback.
+  if (nativePlatform && !deviceId) {
+    await supabase.from("zynth_pwa_devices")
+      .update({ revoked_at: new Date().toISOString() })
+      .eq("user_id", user.id)
+      .eq("token_hash", tokenHash)
+      .is("revoked_at", null);
+    return NextResponse.json({ error: "Native device security registration is unavailable. Please try again." }, { status: 503, headers: { "Cache-Control": "private, no-store" } });
   }
 
   return NextResponse.json({ ok: true, token, deviceId, sessionId, platform: nativePlatform || "pwa" }, { headers: { "Cache-Control": "private, no-store" } });
