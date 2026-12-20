@@ -52,6 +52,13 @@ jobs:
         run: cp .env.example .env
       - name: Install pinned mobile dependencies
         run: npm install --no-audit --no-fund
+      - name: Upload generated mobile lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: zynth-mobile-package-lock-${{ github.sha }}
+          path: mobile/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Audit native dependencies
         run: npm audit --audit-level=high
       - name: Verify Expo dependency compatibility
@@ -70,13 +77,6 @@ jobs:
         with:
           name: zynth-android-debug-${{ github.sha }}
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 7
-      - name: Upload generated mobile lockfile
-        uses: actions/upload-artifact@v4
-        with:
-          name: zynth-mobile-package-lock-${{ github.sha }}
-          path: mobile/package-lock.json
           if-no-files-found: error
           retention-days: 7
 
