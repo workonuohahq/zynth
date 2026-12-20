@@ -3,6 +3,7 @@ import { supabase } from "./supabase";
 import {
   clearNativeDeviceToken,
   clearNativeSecurityDeviceId,
+  getNativeSecurityDeviceId,
   getNativeClientId,
   getNativeDeviceToken,
   getNativePlatform,
@@ -94,7 +95,8 @@ export async function ensureNativeDevice(): Promise<void> {
 }
 
 export async function deactivateNativeDevice(): Promise<void> {
-  await zynthApi("/api/pwa/deactivate", { method: "POST" });
+  const deviceId = await getNativeSecurityDeviceId();
+  await zynthApi("/api/pwa/deactivate", { method: "POST", body: JSON.stringify({ deviceId }) });
   await clearNativeDeviceToken();
   await clearNativeSecurityDeviceId();
 }
