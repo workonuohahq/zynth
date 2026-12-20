@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { activateNativeDevice } from "@/lib/api";
 import { getNativeClientId } from "@/lib/native-device";
+import { applyPendingAttribution, getPendingAttribution, storePendingAttribution } from "@/lib/attribution";
 import { loadHumanCheck, verifyHumanCheck, type HumanCheckChallenge } from "@/lib/human-check";
 
 const API_ORIGIN = process.env.EXPO_PUBLIC_API_ORIGIN || "https://zynth.devs.surf";
 
 export default function LoginScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ ref?: string; zpa?: string }>();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -35,12 +37,20 @@ export default function LoginScreen() {
     }
   }
 
-  useEffect(() => { void refreshChallenge(); }, []);
+  useEffect(() => {
+    void storePendingAttribution({ zpaCode: params.zpa, referralCode: params.ref });
+    void refreshChallenge();
+  }, [params.ref, params.zpa]);
 
   async function submit() {
     setBusy(true);
     setError("");
     try {
+      const pending = await getPendingAttribution();
+      const finalZpaCode = zpaCode.trim() || pending.zpaCode;
+      const finalReferralCode = finalZpaCode ? "" : referralCode.trim() || pending.referralCode;
+      if (finalZpaCode || finalReferralCode) await storePendingAttribution({ zpaCode: finalZpaCode, referralCode: finalReferralCode });
+
       if (mode === "login") {
         if (challenge?.id) await verifyHumanCheck(challenge.id, answer);
         const { error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
