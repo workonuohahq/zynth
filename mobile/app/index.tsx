@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
 import { ensureNativeDevice } from "@/lib/api";
+import { applyPendingAttribution } from "@/lib/attribution";
 
 export default function IndexRoute() {
   const router = useRouter();
@@ -18,6 +19,7 @@ export default function IndexRoute() {
         router.replace("/login");
         return;
       }
+      try { await applyPendingAttribution(session.access_token); } catch { /* Retain the pending code and retry on the next launch. */ }
       setMessage("Verifying this device…");
       await ensureNativeDevice();
       router.replace("/(tabs)");
