@@ -39,7 +39,7 @@ export async function applyPendingAttribution(accessToken: string, overrides: { 
   });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
-    if (response.status >= 400 && response.status < 500) {
+    if ([400, 404, 409, 422].includes(response.status)) {
       if (zpaCode) await SecureStore.deleteItemAsync(PENDING_ZPA_KEY);
       else await SecureStore.deleteItemAsync(PENDING_REFERRAL_KEY);
     }
