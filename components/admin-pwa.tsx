@@ -43,7 +43,7 @@ export default function AdminPwa() {
       setError("Choose an APK file and enter its version.");
       return;
     }
-    if (!file.name.toLowerCase().endsWith(".apk") || file.size <= 0 || file.size > 200 * 1024 * 1024) {
+    if (!file.name.toLowerCase().endsWith(".apk") || file.size <= 0 || file.size > 50 * 1024 * 1024) {
       setError("Choose a valid APK file no larger than 200 MB.");
       return;
     }
@@ -66,7 +66,6 @@ export default function AdminPwa() {
         .from(prepared.bucket)
         .uploadToSignedUrl(prepared.path, prepared.token, file, {
           contentType: prepared.contentType,
-          upsert: false,
         });
       if (uploadError) throw uploadError;
 
@@ -115,7 +114,7 @@ export default function AdminPwa() {
           <button className="admin-pwa-publish" type="button" onClick={publish} disabled={uploading || !file || !version.trim()}>{uploading ? <RefreshCw size={16} className="spin"/> : <UploadCloud size={16}/>} {uploading ? "Publishing release…" : "Upload & publish APK"}</button>
           {notice && <p className="admin-pwa-notice" role="status"><CheckCircle2 size={15}/>{notice}</p>}
           {error && <p className="admin-pwa-error" role="alert"><AlertCircle size={15}/>{error}</p>}
-          <small className="admin-pwa-hint">Maximum file size: 200 MB. Publishing a new release replaces the previous download. Android may still ask the user to approve installation from their browser or file manager.</small>
+          <small className="admin-pwa-hint">Maximum file size: 50 MB (the current Supabase Free plan limit). The previous APK is removed after a successful replacement to conserve storage. Publishing a new release replaces the previous download. Android may still ask the user to approve installation from their browser or file manager.</small>
         </section>
 
         <section className="admin-card admin-pwa-current">

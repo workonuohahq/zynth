@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const BUCKET = "zynth-app-releases";
-const MAX_APK_BYTES = 200 * 1024 * 1024;
+const MAX_APK_BYTES = 50 * 1024 * 1024;
 const APK_MIME = "application/vnd.android.package-archive";
 
 function jsonError(message: string, status = 400) {
