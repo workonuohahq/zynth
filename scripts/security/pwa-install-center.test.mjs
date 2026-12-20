@@ -36,10 +36,11 @@ test("APK release metadata is service-role-only and the bucket has no public upl
 
 test("The install page detects mobile and desktop families and provides the iPhone Safari fallback", () => {
   const page = read("../../app/install/page.tsx");
-  assert.match(page, /Android/i);
-  assert.match(page, /iPhone\|iPad\|iPod/i);
-  assert.match(page, /Macintosh\|Mac OS X/i);
-  assert.match(page, /Windows/i);
+  const detector = read("../../lib/pwa/device.ts");
+  assert.match(detector, /Android/i);
+  assert.match(detector, /iPhone\|iPad\|iPod/i);
+  assert.match(detector, /Macintosh\|Mac OS X/i);
+  assert.match(detector, /Windows/i);
   assert.match(page, /Add to Home Screen/);
   assert.match(page, /Open in Safari/);
   assert.match(page, /api\/pwa\/android\?download=1/);
