@@ -21,16 +21,15 @@ function withAndroidReleaseSigning(config) {
     }
 
 `;
-      if (!/\\bbuildTypes\\s*\\{/.test(contents)) throw new Error("Android buildTypes block not found.");
-      contents = contents.replace(/\\bbuildTypes\\s*\\{/, signingConfig + "    buildTypes {");
+      if (!/\bbuildTypes\s*\{/.test(contents)) throw new Error("Android buildTypes block not found.");
+      contents = contents.replace(/\bbuildTypes\s*\{/, signingConfig + "    buildTypes {");
     }
 
-    const releaseBlock = /(release\\s*\\{)/;
+    const releaseBlock = /(release\s*\{)/;
     if (!releaseBlock.test(contents)) throw new Error("Android release build type not found.");
-    contents = contents.replace(releaseBlock, "$1\\n            signingConfig signingConfigs.release");
+    contents = contents.replace(releaseBlock, "$1\n            signingConfig signingConfigs.release");
     config.modResults.contents = contents;
     return config;
   });
 }
-
 module.exports = withAndroidReleaseSigning;
