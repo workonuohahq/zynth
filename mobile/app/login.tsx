@@ -16,6 +16,7 @@ export default function LoginScreen() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [referralCode, setReferralCode] = useState("");
   const [zpaCode, setZpaCode] = useState("");
   const [challenge, setChallenge] = useState<HumanCheckChallenge | null>(null);
@@ -153,6 +154,7 @@ export default function LoginScreen() {
         <Pressable style={styles.switch} onPress={() => { setMode(mode === "login" ? "register" : "login"); setError(""); setAnswer(""); void refreshChallenge(); }}>
           <Text style={styles.switchText}>{mode === "login" ? "New to ZYNTH? Create an account" : "Already registered? Sign in"}</Text>
         </Pressable>
+        {mode === "register" ? <Text style={styles.signupNote}>By creating an account, you agree to use ZYNTH responsibly. Email confirmation is not required; keep your login details secure.</Text> : null}
         <Text style={styles.foot}>Protected by ZYNTH authentication and device verification.</Text>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -177,6 +179,9 @@ const styles = StyleSheet.create({
   field: { gap: 7 },
   label: { color: "#b9b9b9", fontSize: 12, fontWeight: "700" },
   input: { minHeight: 52, borderRadius: 12, borderWidth: 1, borderColor: "#34383a", backgroundColor: "#121619", color: "#f5f1e8", paddingHorizontal: 15, fontSize: 14 },
+  passwordWrap: { position: "relative", justifyContent: "center" },
+  passwordInput: { paddingRight: 54 },
+  passwordToggle: { position: "absolute", right: 6, top: 5, width: 42, height: 42, alignItems: "center", justifyContent: "center" },
   challenge: { marginTop: 20, padding: 15, borderRadius: 14, borderWidth: 1, borderColor: "#383126", backgroundColor: "#111416" },
   challengeHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   challengeTitle: { color: "#e8dfcc", fontSize: 12, fontWeight: "800" },
@@ -198,5 +203,6 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   switch: { alignItems: "center", padding: 16, marginTop: 8 },
   switchText: { color: "#d7b979", fontSize: 12, fontWeight: "700" },
+  signupNote: { color: "#8e9698", fontSize: 10, lineHeight: 15, textAlign: "center", marginTop: 12 },
   foot: { color: "#777", fontSize: 10, textAlign: "center", marginTop: 18 }
 });
