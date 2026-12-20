@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401, headers: { "Cache-Control": "private, no-store" } });
   const token = request.headers.get(PWA_TOKEN_HEADER);
   const valid = await validatePwaCredential(supabase, user.id, token);
-  if (!valid) return NextResponse.json({ error: "PWA credential required." }, { status: 403, headers: { "Cache-Control": "private, no-store" } });
+  if (!valid) return NextResponse.json({ error: "PWA credential required.", code: "PWA_REQUIRED" }, { status: 403, headers: { "Cache-Control": "private, no-store" } });
   await supabase.from("zynth_pwa_devices").update({ last_seen_at: new Date().toISOString() }).eq("user_id", user.id).eq("token_hash", await hashPwaToken(token!)).is("revoked_at", null);
   return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
 }
