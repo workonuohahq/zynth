@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       }
       if (!/^[A-Za-z0-9][A-Za-z0-9._+()-]{0,119}[.]apk$/i.test(fileName)) return jsonError("Use a simple APK filename with letters, numbers, dots, dashes or underscores.");
       if (!Number.isSafeInteger(fileSize) || fileSize <= 0 || fileSize > MAX_APK_BYTES) {
-        return jsonError("The APK must be between 1 byte and 200 MB.");
+        return jsonError("The APK must be between 1 byte and 50 MB.");
       }
 
       const path = `android/${crypto.randomUUID()}.apk`;
