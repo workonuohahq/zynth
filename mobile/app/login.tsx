@@ -3,7 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { supabase } from "@/lib/supabase";
-import { activateNativeDevice } from "@/lib/api";
+import { ensureNativeDevice } from "@/lib/api";
 import { getNativeClientId } from "@/lib/native-device";
 import { applyPendingAttribution, getPendingAttribution, storePendingAttribution } from "@/lib/attribution";
 import { loadHumanCheck, verifyHumanCheck, type HumanCheckChallenge } from "@/lib/human-check";
@@ -91,7 +91,7 @@ export default function LoginScreen() {
           // Keep the pending code in secure storage; the app retries on next launch.
         }
       }
-      await activateNativeDevice();
+      await ensureNativeDevice();
       router.replace("/(tabs)");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to sign in to ZYNTH.");
@@ -115,7 +115,30 @@ export default function LoginScreen() {
         <View style={styles.form}>
           {mode === "register" ? <Field label="Full name" value={fullName} onChangeText={setFullName} placeholder="Your full name" autoCapitalize="words" /> : null}
           <Field label="Email address" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" />
-          <Field label="Password" value={password} onChangeText={setPassword} placeholder="Enter your password" secureTextEntry />
+          <View style={styles.field}>
+            <Text style={styles.label}>Password</Text>
+            <View style={styles.passwordWrap}>
+              <TextInput
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Enter your password"
+                placeholderTextColor="#777"
+                autoCapitalize="none"
+                autoCorrect={false}
+                secureTextEntry={!showPassword}
+                style={[styles.input, styles.passwordInput]}
+              />
+              <Pressable
+                style={styles.passwordToggle}
+                onPress={() => setShowPassword(visible => !visible)}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+                accessibilityState={{ selected: showPassword }}
+              >
+                <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={20} color="#c9a86a" />
+              </Pressable>
+            </View>
+          </View>
           {mode === "register" ? (
             <>
               <Field label="Referral code (optional)" value={referralCode} onChangeText={setReferralCode} placeholder="Referral code" autoCapitalize="characters" />
