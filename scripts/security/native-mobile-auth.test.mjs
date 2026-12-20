@@ -52,6 +52,19 @@ test("Native device activation fails closed when security-device registration fa
   assert.match(activation, /Native device security registration is unavailable/);
 });
 
+test("Native login reuses a valid device credential and exposes an accessible password toggle", () => {
+  const login = read("../../mobile/app/login.tsx");
+  assert.match(login, /await ensureNativeDevice\(\)/);
+  assert.doesNotMatch(login, /await activateNativeDevice\(\)/);
+  assert.match(login, /secureTextEntry=!showPassword/);
+  assert.match(login, /accessibilityLabel=\{showPassword \? "Hide password" : "Show password"\}/);
+});
+
+test("Native lock gate resolves the unavailable-biometric state without an infinite loader", () => {
+  const gate = read("../../mobile/src/components/native-lock-gate.tsx");
+  assert.match(gate, /if \(!hardware \|\| !enrolled\) \{[\s\S]*?setReady\(true\)/);
+});
+
 test("Native sign-out revokes the server-side device credential before local deletion", () => {
   const securityRoute = read("../../app/api/security/session/route.ts");
   const api = read("../../mobile/src/lib/api.ts");
