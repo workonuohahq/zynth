@@ -3,7 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { hashPwaToken } from "@/lib/pwa/server";
 import { NextResponse } from "next/server";
 
-export async function POST() {
+export async function POST(request: Request) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401, headers: { "Cache-Control": "private, no-store" } });
@@ -20,18 +20,25 @@ export async function POST() {
     return NextResponse.json({ error: "Unable to create secure app credential." }, { status: 500, headers: { "Cache-Control": "private, no-store" } });
   }
 
-  // The PWA credential is the single device/session identity. Security
-  // registration is deliberately best-effort so security telemetry can never
-  // break the actual PWA activation flow.
+  // Native platform headers are descriptive telemetry only. Authentication
+  // remains the verified Supabase JWT plus this independently generated
+  // per-install credential; User-Agent/platform values never grant access.
+  const requestedPlatform = request.headers.get("x-zynth-native-platform")?.toLowerCase();
+  const nativePlatform = requestedPlatform === "android" || requestedPlatform === "ios" ? requestedPlatform : null;
+  const userAgent = request.headers.get("user-agent") || "";
+  let deviceId: string | null = null;
+  let sessionId: string | null = null;
+
+  // Security registration is best-effort so telemetry can never break the
+  // existing PWA activation flow. The token remains the API device credential.
   try {
-    const userAgent = "";
-    const { data: deviceId } = await supabase.rpc("zynth_security_register_device", {
+    const { data: registeredDeviceId } = await supabase.rpc("zynth_security_register_device", {
       p_device_key: token,
-      p_device_name: "ZYNTH installed app",
+      p_device_name: nativePlatform ? `ZYNTH ${nativePlatform === "ios" ? "iOS" : "Android"} app` : "ZYNTH installed app",
       p_device_type: "mobile",
-      p_os_name: "PWA",
-      p_os_version: null,
-      p_browser_name: "Installed app",
+      p_os_name: nativePlatform ? (nativePlatform === "ios" ? "iOS" : "Android") : "PWA",
+      p_os_version: request.headers.get("x-zynth-os-version"),
+      p_browser_name: nativePlatform ? "ZYNTH Native" : "Installed app",
       p_browser_version: null,
       p_app_mode: "standalone",
       p_user_agent: userAgent,
@@ -41,10 +48,11 @@ export async function POST() {
       p_ip_city: null
     });
 
-    if (deviceId) {
-      await supabase.rpc("zynth_security_register_session", {
+    if (registeredDeviceId) {
+      deviceId = String(registeredDeviceId);
+      const { data: registeredSessionId } = await supabase.rpc("zynth_security_register_session", {
         p_session_key: token,
-        p_device_id: deviceId,
+        p_device_id: registeredDeviceId,
         p_user_agent: userAgent,
         p_ip_hash: null,
         p_ip_country: null,
@@ -53,10 +61,11 @@ export async function POST() {
         p_session_family: token,
         p_expires_at: new Date(Date.now() + 2592000000).toISOString()
       });
+      if (registeredSessionId) sessionId = String(registeredSessionId);
     }
   } catch {
-    // PWA access remains valid even if security telemetry is temporarily unavailable.
+    // Keep activation available if security telemetry is temporarily unavailable.
   }
 
-  return NextResponse.json({ ok: true, token }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ ok: true, token, deviceId, sessionId, platform: nativePlatform || "pwa" }, { headers: { "Cache-Control": "private, no-store" } });
 }
