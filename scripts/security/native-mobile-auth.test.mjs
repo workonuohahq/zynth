@@ -56,7 +56,7 @@ test("Native login reuses a valid device credential and exposes an accessible pa
   const login = read("../../mobile/app/login.tsx");
   assert.match(login, /await ensureNativeDevice\(\)/);
   assert.doesNotMatch(login, /await activateNativeDevice\(\)/);
-  assert.match(login, /secureTextEntry=!showPassword/);
+  assert.match(login, /secureTextEntry=\{!showPassword\}/);
   assert.match(login, /accessibilityLabel=\{showPassword \? "Hide password" : "Show password"\}/);
 });
 
