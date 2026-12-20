@@ -12,6 +12,8 @@ declare global {
   }
 }
 
+type AndroidRelease = { available: boolean; release: { version: string; fileName: string; fileSize: number } | null };
+
 function getDeviceInfo(): DeviceInfo {
   const detected = detectDeviceInfo(navigator.userAgent || "", navigator.platform || "", navigator.maxTouchPoints || 0);
   const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true || document.referrer.startsWith("android-app://");
