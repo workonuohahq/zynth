@@ -35,12 +35,11 @@ export function NativeLockGate({ children }: { children: ReactNode }) {
         setReady(true);
         return;
       }
-      const hardware = await LocalAuthentication.hasHardwareAsync();
-      const enrolled = await LocalAuthentication.isEnrolledAsync();
-      if (!hardware || !enrolled) {
+      const enrolledLevel = await LocalAuthentication.getEnrolledLevelAsync();
+      if (enrolledLevel === LocalAuthentication.SecurityLevel.NONE) {
         setLocked(true);
         setReady(true);
-        setMessage("Device authentication is unavailable. Sign out and use your password to recover access.");
+        setMessage("Set up Face ID, fingerprint or a device PIN/pattern to unlock ZYNTH. You can still sign out and use your password.");
         return;
       }
       setLocked(true);
@@ -100,7 +99,7 @@ export function NativeLockGate({ children }: { children: ReactNode }) {
         <View style={styles.mark}><Text style={styles.markText}>Z</Text></View>
         <Text style={styles.brand}>ZYNTH</Text>
         <Text style={styles.title}>Your workspace is locked</Text>
-        <Text style={styles.copy}>Use your device biometrics or passcode to securely continue.</Text>
+        <Text style={styles.copy}>Use Face ID, fingerprint or your device PIN/pattern to securely continue.</Text>
         {message ? <Text style={styles.message}>{message}</Text> : null}
         <Pressable style={styles.button} onPress={() => void authenticate()} disabled={busy}>
           <Text style={styles.buttonText}>{busy ? "Checking…" : "Unlock ZYNTH"}</Text>
