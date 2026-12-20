@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
@@ -8,7 +8,7 @@ import { deactivateNativeDevice } from "@/lib/api";
 
 const LOCK_KEY = "zynth.native.biometric-lock.enabled";
 
-export function NativeLockGate({ children }: { children: React.ReactNode }) {
+export function NativeLockGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [locked, setLocked] = useState(false);
   const [busy, setBusy] = useState(false);
