@@ -11,7 +11,7 @@ export default function TabLayout() {
       tabBarInactiveTintColor: "#7f8587",
       tabBarLabelStyle: { fontSize: 10, fontWeight: "700", marginBottom: 5 }
     }}>
-      <Tabs.Screen name="index" options={{ title: "Overview", tabBarIcon: ({ color, size }) => <Ionicons name="grid-outline" color={color} size={size} /> }} />
+      <Tabs.Screen name="index" options={{ title: "Overview", tabBarIcon: ({ color, size }) => <Ionicons name="grid-outline" color={color ?? "#7f8587"} size={size} /> }} />
       <Tabs.Screen name="investments" options={{ title: "Investments", tabBarIcon: ({ color, size }) => <Ionicons name="wallet-outline" color={color} size={size} /> }} />
       <Tabs.Screen name="strategies" options={{ title: "Strategies", tabBarIcon: ({ color, size }) => <Ionicons name="analytics-outline" color={color} size={size} /> }} />
       <Tabs.Screen name="account" options={{ title: "Account", tabBarIcon: ({ color, size }) => <Ionicons name="person-circle-outline" color={color} size={size} /> }} />
