@@ -86,7 +86,8 @@ export async function ensureNativeDevice(): Promise<void> {
     try {
       await zynthApi("/api/pwa/validate");
       return;
-    } catch {
+    } catch (reason) {
+      if (!(reason instanceof ZynthApiError) || reason.code !== "PWA_REQUIRED") throw reason;
       await clearNativeDeviceToken();
       await clearNativeSecurityDeviceId();
     }
