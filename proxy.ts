@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/supabase/config";
 import { PWA_TOKEN_HEADER, validatePwaCredential } from "@/lib/pwa/server";
+import { createSupabaseBearerClient, getBearerToken } from "@/lib/supabase/request";
 
 const PUBLIC_API_PREFIXES=["/api/health","/api/cron","/api/pwa","/api/webhooks","/api/payments/nowpayments/ipn","/api/payments/nowpayments/reconcile","/api/human-check","/api/register"];
 const PUSH_API_PREFIXES=["/api/push"];
@@ -45,10 +46,15 @@ export async function proxy(request:NextRequest){
   response.headers.set("Referrer-Policy","strict-origin-when-cross-origin");
   if(!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY)return NextResponse.json({error:"Authentication service is unavailable."},{status:503});
 
-  const supabase=createServerClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{cookies:{
-    getAll:()=>request.cookies.getAll(),
-    setAll(values){values.forEach(({name,value,options})=>{request.cookies.set(name,value);response.cookies.set(name,value,options);});}
-  }});
+  // A valid Supabase access token is the only native authentication signal.
+  // Do not trust User-Agent, query parameters or a client-supplied native flag.
+  const bearerToken=getBearerToken(request.headers);
+  const supabase=bearerToken
+    ? createSupabaseBearerClient(bearerToken)
+    : createServerClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{cookies:{
+        getAll:()=>request.cookies.getAll(),
+        setAll(values){values.forEach(({name,value,options})=>{request.cookies.set(name,value);response.cookies.set(name,value,options);});}
+      }});
   const {data:{user}}=await supabase.auth.getUser();
   const protectedPage=isInvestorPage(path)||isAdminPage(path)||isTraderPage(path);
   const protectedApi=isProtectedApi(path,request.method);
@@ -79,6 +85,8 @@ export async function proxy(request:NextRequest){
     return response;
   }
   if(protectedApi){
+    // Native clients must present the same per-install device credential as
+    // installed PWAs. Bearer authentication alone never unlocks protected APIs.
     const valid=await validatePwaCredential(supabase,user.id,request.headers.get(PWA_TOKEN_HEADER));
     if(!valid)return denied("PWA_REQUIRED","Install and open ZYNTH as an app to access protected workspace features.");
     return response;
