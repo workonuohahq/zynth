@@ -3252,3 +3252,6 @@ html[data-theme="light"] .risk-avatar{background:#f4ecdc;border-color:#e2d4b9}
 .pwa-device-install .pwa-footnote{grid-column:2;grid-row:7}
 @media(max-width:760px){.admin-pwa-grid{grid-template-columns:1fr}.admin-pwa-hero{align-items:flex-start;flex-wrap:wrap}.admin-pwa-secure{margin-left:68px}.pwa-device-install{display:flex;flex-direction:column;min-height:100dvh}.pwa-device-install .pwa-device-summary{margin:18px 22px 0}.pwa-device-install .pwa-benefits{margin:18px 22px 0}.pwa-device-install>.pwa-checking,.pwa-device-install>.pwa-success-guide,.pwa-device-install>.pwa-manual-guide,.pwa-device-install>.pwa-install-actions,.pwa-device-install>.pwa-install-premium-btn{margin:20px 22px 0}.pwa-device-install .pwa-footnote{margin:12px 22px 24px}}
 @media(prefers-reduced-motion:reduce){.admin-pwa *,.pwa-device-install *{animation:none!important;transition:none!important}}
+
+.pwa-device-install .pwa-trust-footer{grid-row:7;margin:18px 72px 0}
+.pwa-device-install .pwa-footnote{grid-row:8}
