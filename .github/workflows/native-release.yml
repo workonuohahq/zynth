@@ -1,79 +1,100 @@
-name: ZYNTH Signed Native Release Builds
+name: ZYNTH Android APK Release
 
 on:
   workflow_dispatch:
-    inputs:
-      platform:
-        description: Build platform
-        type: choice
-        required: true
-        default: all
-        options:
-          - all
-          - android
-          - ios
 
 permissions:
   contents: read
 
 concurrency:
-  group: zynth-signed-native-release
+  group: zynth-android-release
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build signed ${{ inputs.platform }} release
+  build-android-apk:
+    name: Build signed Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - name: Checkout main
+      - name: Check out selected release commit
         uses: actions/checkout@v4
-        with:
-          ref: main
 
-      - name: Validate release credentials are configured
+      - name: Validate permanent signing credentials
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$EXPO_TOKEN" || { echo "::error::Add EXPO_TOKEN as a GitHub Actions secret."; exit 1; }
-          [[ "$EAS_PROJECT_ID" =~ ^[0-9a-fA-F-]{36}$ ]] || { echo "::error::Add the linked EAS project UUID as the EAS_PROJECT_ID repository variable."; exit 1; }
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Configure the permanent Android signing secrets first."; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "::error::ANDROID_KEYSTORE_PASSWORD is missing."; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "::error::ANDROID_KEY_ALIAS is missing."; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "::error::ANDROID_KEY_PASSWORD is missing."; exit 1; }
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: mobile/package.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Install native dependencies
         working-directory: mobile
         run: npm install --no-audit --no-fund
 
-      - name: Validate Expo project configuration
+      - name: Generate Android project
         working-directory: mobile
         env:
-          EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
-        run: |
-          npx expo install --check
-          npx expo config --type public > /tmp/zynth-expo-config.json
-          node -e 'const c=require("/tmp/zynth-expo-config.json"); if(c.extra?.eas?.projectId !== process.env.EAS_PROJECT_ID) process.exit(1)'
-
-      - name: Configure EAS CLI
-        uses: expo/expo-github-action@v8
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
-
-      - name: Build signed native release
-        working-directory: mobile
-        env:
-          EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: |
           set -euo pipefail
-          eas build --platform "${{ inputs.platform }}" --profile production --non-interactive --wait
+          npx expo install --check
+          npx expo prebuild --platform android --clean
 
-      - name: Release handoff
-        if: success()
-        run: echo "Signed build completed. Review the EAS build page and complete internal device QA before store submission."
+      - name: Restore permanent signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/zynth-signing"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/zynth-signing/zynth-release.keystore"
+          test -s "$RUNNER_TEMP/zynth-signing/zynth-release.keystore"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/zynth-signing/zynth-release.keystore" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
+        working-directory: mobile/android
+        env:
+          ANDROID_RELEASE_SIGNING_ENABLED: "true"
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/zynth-signing/zynth-release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Verify APK signature and package identity
+        run: |
+          set -euo pipefail
+          APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          BUILD_TOOLS="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='surf.devs.zynth'"
+
+      - name: Publish APK as a downloadable build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zynth-android-signed-apk-${{ github.run_number }}
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
