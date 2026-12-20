@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDownToLine, ArrowRight, CheckCircle2, ChevronRight, CircleHelp, Download, ExternalLink, Laptop, LockKeyhole, MonitorDown, MoreHorizontal, Share, ShieldCheck, Smartphone, Sparkles, Zap } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, CheckCircle2, CircleHelp, Download, Laptop, LockKeyhole, MonitorDown, Share, ShieldCheck, Smartphone, Sparkles, Zap } from "lucide-react";
 
 declare global {
   interface WindowEventMap { beforeinstallprompt: BeforeInstallPromptEvent; }
@@ -126,12 +126,13 @@ export default function InstallPage() {
         </div>
 
         {checking ? <div className="pwa-checking" aria-live="polite"><span/>Checking the available ZYNTH app release…</div>
-          : installed ? <div className="pwa-ios-guide pwa-success-guide"><div className="pwa-guide-icon"><CheckCircle2 size={17}/></div><div><b>ZYNTH is installed</b><p>Open ZYNTH from your home screen, Dock or app launcher to continue.</p></div></div>
           : isAndroid && release?.available ? <div className="pwa-install-actions">
               <a className="pwa-install-btn pwa-install-premium-btn" href="/api/pwa/android?download=1" onClick={() => setDownloadStarted(true)}><span className="pwa-install-btn-label">Download Android app · v{release.release?.version}</span><ArrowDownToLine size={17}/></a>
               <div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><Download size={17}/></div><div><b>{downloadStarted ? "Your APK download has started" : "After the download"}</b><p>Open the downloaded APK from your notification or Downloads folder. If Android asks, allow your browser or file manager to install unknown apps, then return to the APK and tap Install. Android requires you to approve this step; a website cannot install an APK silently.</p><small>{formatBytes(release.release?.fileSize || 0)} · Official ZYNTH Android package</small></div></div>
             </div>
+          : installed ? <div className="pwa-ios-guide pwa-success-guide"><div className="pwa-guide-icon"><CheckCircle2 size={17}/></div><div><b>ZYNTH is installed</b><p>Open ZYNTH from your home screen, Dock or app launcher to continue.</p></div></div>
           : isAndroid && installPrompt ? <button className="pwa-install-btn pwa-install-premium-btn" onClick={installWebApp} disabled={installing}><span className="pwa-install-btn-label">{installing ? "Opening installation…" : "Install ZYNTH App"}</span><ArrowRight size={16}/></button>
+          : isAndroid ? <div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><Smartphone size={17}/></div><div><b>Install ZYNTH from your browser</b><ol><li>Open the browser menu (⋮ or …).</li><li>Choose Install app or Add to Home Screen if offered.</li><li>If no install option appears, open ZYNTH in Chrome and try again.</li></ol><p className="pwa-browser-note">The official Android APK has not been published yet. The web app remains available while the release is prepared.</p></div></div>
           : isIos ? <div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><Share size={17}/></div><div><b>Add ZYNTH to your Home Screen</b><ol>{iosInstructions.map((step) => <li key={step}>{step}</li>)}</ol><p className="pwa-browser-note">{device?.browser === "Safari" ? "Safari is the recommended iPhone installation route." : `For ${device?.browser}, use its Share option. If Add to Home Screen is not shown, open this page in Safari.`}</p></div></div>
           : isDesktop && installed ? null
           : isDesktop && installPrompt ? <button className="pwa-install-btn pwa-install-premium-btn" onClick={installWebApp} disabled={installing}><span className="pwa-install-btn-label">{installing ? "Opening installation…" : "Install ZYNTH App"}</span><ArrowRight size={16}/></button>
