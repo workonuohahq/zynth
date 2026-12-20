@@ -47,9 +47,9 @@ test("Native Human Check uses a persisted random client identifier while browser
 test("Native device activation fails closed when security-device registration fails", () => {
   const activation = read("../../app/api/pwa/activate/route.ts");
   assert.match(activation, /x-zynth-native-platform/);
-  assert.match(activation, /nativePlatform && !deviceId/);
+  assert.match(activation, /nativePlatform && \(!deviceId \|\| !sessionId\)/);
   assert.match(activation, /revoked_at: new Date\(\)\.toISOString\(\)/);
-  assert.match(activation, /Native device security registration is unavailable/);
+  assert.match(activation, /Native device and session security registration is unavailable/);
 });
 
 test("Native login reuses a valid device credential and exposes an accessible password toggle", () => {
