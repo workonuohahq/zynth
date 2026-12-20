@@ -62,7 +62,12 @@ test("Native login reuses a valid device credential and exposes an accessible pa
 
 test("Native lock gate resolves the unavailable-biometric state without an infinite loader", () => {
   const gate = read("../../mobile/src/components/native-lock-gate.tsx");
-  assert.match(gate, /if \(!hardware \|\| !enrolled\) \{[\s\S]*?setReady\(true\)/);
+  assert.match(gate, /getEnrolledLevelAsync\(\)/);
+  assert.match(gate, /SecurityLevel\.NONE/);
+  assert.match(gate, /if \(enrolledLevel === LocalAuthentication\.SecurityLevel\.NONE\) \{[\s\S]*?setReady\(true\)/);
+  const account = read("../../mobile/app/(tabs)/account.tsx");
+  assert.match(account, /getEnrolledLevelAsync\(\)/);
+  assert.match(account, /enrolledLevel !== LocalAuthentication\.SecurityLevel\.NONE/);
 });
 
 test("Native sign-out revokes the server-side device credential before local deletion", () => {
