@@ -75,8 +75,11 @@ test("Native sign-out revokes the server-side device credential before local del
   const api = read("../../mobile/src/lib/api.ts");
   assert.match(securityRoute, /action === "revoke_device"/);
   assert.match(securityRoute, /zynth_security_revoke_device/);
+  assert.match(api, /new URL\("\/api\/pwa\/revoke", API_ORIGIN\)/);
+  assert.match(api, /"x-zynth-pwa-token": token/);
   assert.match(api, /await zynthApi\("\/api\/security\/session"/);
   assert.match(api, /await clearNativeDeviceToken\(\)/);
+  assert.match(read("../../app/api/pwa/revoke/route.ts"), /revoked_at: new Date\(\)\.toISOString\(\)/);
   assert.match(read("../../proxy.ts"), /"\/api\/security\/session"/);
 });
 
