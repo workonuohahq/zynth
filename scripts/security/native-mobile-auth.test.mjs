@@ -27,6 +27,7 @@ test("Native requests do not bypass account status, role checks or the existing 
   assert.match(proxy, /zynth_get_my_roles/);
   assert.match(proxy, /validatePwaCredential/);
   assert.match(proxy, /if\(!valid\)return denied\("PWA_REQUIRED"/);
+  assert.match(proxy, /if\(path==="\/api\/pwa\/deactivate"\)return false/);
 });
 
 test("Native Human Check uses a persisted random client identifier while browser cookies remain supported", () => {
@@ -59,6 +60,7 @@ test("Native sign-out revokes the server-side device credential before local del
   assert.match(revokeRoute, /\.eq\("token_hash", tokenHash\)/);
   assert.match(api, /await zynthApi\("\/api\/pwa\/deactivate"/);
   assert.match(api, /await clearNativeDeviceToken\(\)/);
+  assert.match(read("../../proxy.ts"), /if\(path==="\/api\/pwa\/deactivate"\)return false/);
 });
 
 test("Native Supabase sessions use encrypted platform storage and both API credentials", () => {
