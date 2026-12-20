@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { detectDeviceInfo } from "../../lib/pwa/device.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -42,4 +43,30 @@ test("The install page detects mobile and desktop families and provides the iPho
   assert.match(page, /Add to Home Screen/);
   assert.match(page, /Open in Safari/);
   assert.match(page, /api\/pwa\/android\?download=1/);
+});
+
+test("Device detection distinguishes iOS browsers and iPadOS desktop-mode Safari", () => {
+  const safari = detectDeviceInfo("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1", "iPhone", 5);
+  const chrome = detectDeviceInfo("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148 Safari/604.1", "iPhone", 5);
+  const edge = detectDeviceInfo("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 EdgiOS/120.0 Mobile/15E148 Safari/604.1", "iPhone", 5);
+  const firefox = detectDeviceInfo("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 FxiOS/120.0 Mobile/15E148 Safari/604.1", "iPhone", 5);
+  const ipad = detectDeviceInfo("Mozilla/5.0 (Macintosh; Intel Mac OS X 13_6) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1", "MacIntel", 5);
+  assert.deepEqual(safari, { family: "ios", browser: "Safari" });
+  assert.deepEqual(chrome, { family: "ios", browser: "Chrome" });
+  assert.deepEqual(edge, { family: "ios", browser: "Edge" });
+  assert.deepEqual(firefox, { family: "ios", browser: "Firefox" });
+  assert.deepEqual(ipad, { family: "ios", browser: "Safari" });
+});
+
+test("Device detection distinguishes Android, Mac, Windows and ChromeOS", () => {
+  const android = detectDeviceInfo("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36", "Linux armv8l", 5);
+  const samsung = detectDeviceInfo("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 SamsungBrowser/25.0 Chrome/121.0 Mobile Safari/537.36", "Linux armv8l", 5);
+  const mac = detectDeviceInfo("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15", "MacIntel", 0);
+  const windows = detectDeviceInfo("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/121.0 Safari/537.36 Edg/121.0", "Win32", 0);
+  const chromeos = detectDeviceInfo("Mozilla/5.0 (X11; CrOS x86_64 15699.0.0) AppleWebKit/537.36 Chrome/120.0 Safari/537.36", "Linux x86_64", 0);
+  assert.deepEqual(android, { family: "android", browser: "Chrome" });
+  assert.deepEqual(samsung, { family: "android", browser: "Samsung Internet" });
+  assert.deepEqual(mac, { family: "mac", browser: "Safari" });
+  assert.deepEqual(windows, { family: "windows", browser: "Edge" });
+  assert.deepEqual(chromeos, { family: "chromeos", browser: "Chrome" });
 });
