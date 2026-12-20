@@ -22,12 +22,11 @@ export default function AccountScreen() {
     try {
       const [account, hardware, enrolled, enabled] = await Promise.all([
         zynthApi<{ profile?: any }>("/api/account/profile"),
-        LocalAuthentication.hasHardwareAsync(),
-        LocalAuthentication.isEnrolledAsync(),
+        LocalAuthentication.getEnrolledLevelAsync(),
         SecureStore.getItemAsync(NATIVE_BIOMETRIC_LOCK_KEY)
       ]);
       setProfile(account.profile || null);
-      setBiometricAvailable(hardware && enrolled);
+      setBiometricAvailable(hardware !== LocalAuthentication.SecurityLevel.NONE);
       setBiometricEnabled(enabled === "true");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to load account details.");
@@ -90,7 +89,7 @@ export default function AccountScreen() {
         <View style={styles.setting}>
           <View style={{ flex: 1 }}>
             <Text style={styles.settingTitle}>Biometric / device unlock</Text>
-            <Text style={styles.meta}>{biometricAvailable ? "Require device authentication when ZYNTH returns to the foreground." : "Set up device biometrics or a secure device passcode to enable this feature."}</Text>
+            <Text style={styles.meta}>{biometricAvailable ? "Require Face ID, fingerprint or your device PIN/pattern when ZYNTH returns to the foreground." : "Set up Face ID, fingerprint or a secure device PIN/pattern to enable this feature."}</Text>
           </View>
           <Switch value={biometricEnabled} onValueChange={toggleBiometric} disabled={!biometricAvailable || busy} trackColor={{ false: "#394043", true: "#9a7b45" }} thumbColor={biometricEnabled ? "#f0d59b" : "#b7b7b7"}/>
         </View>
