@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 
     if (action === "prepare") {
       const version = String(body.version || "").trim();
-      const fileName = String(body.fileName || "").replace(/[\\/]/g, "").trim();
+      const fileName = String(body.fileName || "").replace(/[\/]/g, "").trim();
       const fileSize = Number(body.fileSize);
       if (!/^[0-9A-Za-z][0-9A-Za-z.+_-]{0,39}$/.test(version)) {
         return jsonError("Enter a valid version, for example 1.2.0.");
@@ -66,9 +66,9 @@ export async function POST(request: Request) {
     if (action === "publish") {
       const path = String(body.path || "");
       const version = String(body.version || "").trim();
-      const fileName = String(body.fileName || "").replace(/[\\/]/g, "").trim();
+      const fileName = String(body.fileName || "").replace(/[\/]/g, "").trim();
       const fileSize = Number(body.fileSize);
-      if (!/^android\\/[0-9a-f-]{36}\\.apk$/i.test(path)) return jsonError("Invalid upload reference.");
+      if (!/^android\/[0-9a-f-]{36}\.apk$/i.test(path)) return jsonError("Invalid upload reference.");
       if (!/^[0-9A-Za-z][0-9A-Za-z.+_-]{0,39}$/.test(version)) return jsonError("Invalid release version.");
       if (!fileName.toLowerCase().endsWith(".apk") || !Number.isSafeInteger(fileSize) || fileSize <= 0 || fileSize > MAX_APK_BYTES) {
         return jsonError("Invalid APK details.");
