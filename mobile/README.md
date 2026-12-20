@@ -37,7 +37,7 @@ Do not publish the native apps to stores until critical workflows for each inten
 
 The Supabase URL and publishable key in `.env.example` are public client configuration, not secrets. Never put service-role keys, signing keys or private API credentials in the app bundle.
 
-## CI artifacts
+## CI validation artifacts
 
 The native validation workflow builds:
 - Android debug APK (for internal installation/testing only).
@@ -45,21 +45,26 @@ The native validation workflow builds:
 
 These are build-validation artifacts, not production releases.
 
-## Production signing and distribution
+## Signed release builds
 
-Android:
-- Create a ZYNTH-owned upload/release keystore and securely back it up.
-- Store keystore and passwords as protected GitHub Actions secrets.
-- Produce a signed APK for direct distribution and an AAB for Google Play.
-- Preserve the signing key for all future updates; do not regenerate it between releases.
+The repository now includes `mobile/eas.json`, an EAS-aware Expo app config, and the manually triggered `.github/workflows/native-release.yml` workflow.
 
-iOS:
-- Enrol the publisher in the Apple Developer Program.
-- Create the App Store Connect app record, bundle ID, signing certificate and provisioning profile.
-- Store signing material and App Store Connect API credentials as protected GitHub Actions secrets.
-- Build a signed IPA and upload to TestFlight; App Store release remains subject to Apple's review and approval.
+Before running it, the publisher must:
 
-The release workflow must fail closed when any required secret is missing. No placeholder signing values are permitted.
+1. Create or select a ZYNTH-owned Expo account and create/link the native project from `mobile/` using `eas init`.
+2. Configure production signing credentials in EAS:
+   - Android: create and securely back up the permanent ZYNTH upload/release keystore. Keep the same key for every update.
+   - iOS: enrol the publishing legal entity in the Apple Developer Program, create the App Store Connect app record, and configure the distribution certificate and App Store provisioning profile.
+3. Add the EAS project UUID as the GitHub repository variable `EAS_PROJECT_ID`.
+4. Add an Expo access token as the GitHub Actions secret `EXPO_TOKEN`.
+5. Run **Actions → ZYNTH Signed Native Release Builds → Run workflow** and select Android, iOS or both.
+
+The workflow checks these two GitHub settings before starting. EAS performs the actual signed builds using the publisher's configured remote credentials. It is build-only: it does not upload to Google Play, submit to TestFlight or publish to either store. Missing credentials must stop the build; do not use placeholder signing values or generate a new Android key for an update.
+
+Profiles:
+- `development`: development client, Android APK and iOS Simulator.
+- `preview`: internal Android APK and iOS Simulator validation.
+- `production`: signed Android App Bundle and signed iOS App Store IPA, with remote version auto-increment.
 
 ## Store eligibility gate
 
@@ -73,4 +78,4 @@ Universal HTTPS App Links also require the Android signing-certificate fingerpri
 - Keep the existing admin APK upload route and release bucket temporarily until a signed automated Android release is built, downloaded and installed successfully.
 - After the automated release path is proven, replace manual APK uploads with CI-generated signed releases, migrate the install endpoint, and only then remove the obsolete manual upload UI, API route, release metadata table and storage bucket.
 - Do not purge the PWA device credential/security tables; native and PWA installs share that device-security model.
-- No production Supabase migration or Vercel deployment is part of this native foundation PR.
+- This release-pipeline change does not modify production Supabase data or financial RPCs.
