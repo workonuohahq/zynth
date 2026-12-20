@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import { useRouter } from "expo-router";
@@ -10,6 +10,7 @@ const LOCK_KEY = "zynth.native.biometric-lock.enabled";
 
 export function NativeLockGate({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const [ready, setReady] = useState(false);
   const [locked, setLocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -25,11 +26,13 @@ export function NativeLockGate({ children }: { children: ReactNode }) {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         setLocked(false);
+        setReady(true);
         return;
       }
       const enabled = await SecureStore.getItemAsync(LOCK_KEY);
       if (enabled !== "true") {
         setLocked(false);
+        setReady(true);
         return;
       }
       const hardware = await LocalAuthentication.hasHardwareAsync();
@@ -53,6 +56,7 @@ export function NativeLockGate({ children }: { children: ReactNode }) {
       }
     } catch {
       setLocked(true);
+      setReady(true);
       setMessage("Device authentication could not be completed. Try again or sign out.");
     } finally {
       setBusy(false);
@@ -87,6 +91,7 @@ export function NativeLockGate({ children }: { children: ReactNode }) {
     setBusy(false);
   }
 
+  if (!ready) return <View style={styles.checking}><ActivityIndicator color="#c9a86a" /><Text style={styles.copy}>Checking device security…</Text></View>;
   if (!locked) return <>{children}</>;
   return (
     <View style={styles.overlay}>
@@ -110,6 +115,7 @@ export function NativeLockGate({ children }: { children: ReactNode }) {
 export const NATIVE_BIOMETRIC_LOCK_KEY = LOCK_KEY;
 
 const styles = StyleSheet.create({
+  checking: { flex: 1, backgroundColor: "#080a0c", alignItems: "center", justifyContent: "center", gap: 14 },
   overlay: { flex: 1, backgroundColor: "#080a0c", alignItems: "center", justifyContent: "center", padding: 24 },
   card: { width: "100%", maxWidth: 420, borderRadius: 24, padding: 28, backgroundColor: "#121518", borderWidth: 1, borderColor: "#393126", alignItems: "center" },
   mark: { width: 56, height: 56, borderRadius: 17, backgroundColor: "#c9a86a", alignItems: "center", justifyContent: "center", marginBottom: 14 },
