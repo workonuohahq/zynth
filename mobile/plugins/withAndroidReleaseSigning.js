@@ -4,16 +4,9 @@ function withAndroidReleaseSigning(config) {
   return withAppBuildGradle(config, (config) => {
     if (process.env.ANDROID_RELEASE_SIGNING_ENABLED !== "true") return config;
 
-    const required = [
-      "ANDROID_KEYSTORE_FILE",
-      "ANDROID_KEYSTORE_PASSWORD",
-      "ANDROID_KEY_ALIAS",
-      "ANDROID_KEY_PASSWORD"
-    ];
+    const required = ["ANDROID_KEYSTORE_FILE", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD"];
     const missing = required.filter((key) => !process.env[key]);
-    if (missing.length) {
-      throw new Error("Android release signing is enabled but required environment variables are missing: " + missing.join(", "));
-    }
+    if (missing.length) throw new Error("Missing Android release signing variables: " + missing.join(", "));
 
     let contents = config.modResults.contents;
     if (!contents.includes("signingConfigs {")) {
@@ -28,18 +21,13 @@ function withAndroidReleaseSigning(config) {
     }
 
 `;
-      if (!/\bbuildTypes\s*\{/.test(contents)) {
-        throw new Error("Could not find the Android app buildTypes block to configure release signing.");
-      }
-      contents = contents.replace(/\bbuildTypes\s*\{/, signingConfig + "    buildTypes {");
+      if (!/\\bbuildTypes\\s*\\{/.test(contents)) throw new Error("Android buildTypes block not found.");
+      contents = contents.replace(/\\bbuildTypes\\s*\\{/, signingConfig + "    buildTypes {");
     }
 
-    const releaseBlock = /(release\s*\{)/;
-    if (!releaseBlock.test(contents)) {
-      throw new Error("Could not find the Android release build type.");
-    }
-    contents = contents.replace(releaseBlock, "$1\n            signingConfig signingConfigs.release");
-
+    const releaseBlock = /(release\\s*\\{)/;
+    if (!releaseBlock.test(contents)) throw new Error("Android release build type not found.");
+    contents = contents.replace(releaseBlock, "$1\\n            signingConfig signingConfigs.release");
     config.modResults.contents = contents;
     return config;
   });
