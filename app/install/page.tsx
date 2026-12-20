@@ -76,9 +76,9 @@ export default function InstallPage() {
     setInstalling(true);
     try {
       await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice.outcome === "dismissed") setInstalling(false);
-      else setInstallPrompt(null);
+      await installPrompt.userChoice;
+      setInstallPrompt(null);
+      setInstalling(false);
     } catch {
       setInstalling(false);
     }
@@ -132,7 +132,6 @@ export default function InstallPage() {
           : isAndroid && installPrompt ? <button className="pwa-install-btn pwa-install-premium-btn" onClick={installWebApp} disabled={installing}><span className="pwa-install-btn-label">{installing ? "Opening installation…" : "Install ZYNTH App"}</span><ArrowRight size={16}/></button>
           : isAndroid ? <div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><Smartphone size={17}/></div><div><b>Install ZYNTH from your browser</b><ol><li>Open the browser menu (⋮ or …).</li><li>Choose Install app or Add to Home Screen if offered.</li><li>If no install option appears, open ZYNTH in Chrome and try again.</li></ol><p className="pwa-browser-note">The official Android APK has not been published yet. The web app remains available while the release is prepared.</p></div></div>
           : isIos ? <div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><Share size={17}/></div><div><b>Add ZYNTH to your Home Screen</b><ol>{iosInstructions.map((step) => <li key={step}>{step}</li>)}</ol><p className="pwa-browser-note">{device?.browser === "Safari" ? "Safari is the recommended iPhone installation route." : `For ${device?.browser}, use its Share option. If Add to Home Screen is not shown, open this page in Safari.`}</p></div></div>
-          : isDesktop && installed ? null
           : isDesktop && installPrompt ? <button className="pwa-install-btn pwa-install-premium-btn" onClick={installWebApp} disabled={installing}><span className="pwa-install-btn-label">{installing ? "Opening installation…" : "Install ZYNTH App"}</span><ArrowRight size={16}/></button>
           : isDesktop ? <div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><MonitorDown size={17}/></div><div><b>Install ZYNTH on this computer</b><ol>{desktopInstructions.map((step) => <li key={step}>{step}</li>)}</ol></div></div>
           : <div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><CircleHelp size={17}/></div><div><b>Open ZYNTH in a supported browser</b><p>Use a modern browser with app installation support, or continue using ZYNTH directly on the website.</p></div></div>}
