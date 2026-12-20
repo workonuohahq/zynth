@@ -1,0 +1,79 @@
+name: ZYNTH Signed Native Release Builds
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Build platform
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - android
+          - ios
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zynth-signed-native-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build signed ${{ inputs.platform }} release
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validate release credentials are configured
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$EXPO_TOKEN" || { echo "::error::Add EXPO_TOKEN as a GitHub Actions secret."; exit 1; }
+          [[ "$EAS_PROJECT_ID" =~ ^[0-9a-fA-F-]{36}$ ]] || { echo "::error::Add the linked EAS project UUID as the EAS_PROJECT_ID repository variable."; exit 1; }
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package.json
+
+      - name: Install native dependencies
+        working-directory: mobile
+        run: npm install --no-audit --no-fund
+
+      - name: Validate Expo project configuration
+        working-directory: mobile
+        env:
+          EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+        run: |
+          npx expo install --check
+          npx expo config --type public > /tmp/zynth-expo-config.json
+          node -e 'const c=require("/tmp/zynth-expo-config.json"); if(c.extra?.eas?.projectId !== process.env.EAS_PROJECT_ID) process.exit(1)'
+
+      - name: Configure EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Build signed native release
+        working-directory: mobile
+        env:
+          EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          eas build --platform "${{ inputs.platform }}" --profile production --non-interactive --wait
+
+      - name: Release handoff
+        if: success()
+        run: echo "Signed build completed. Review the EAS build page and complete internal device QA before store submission."
