@@ -1,5 +1,6 @@
 import "react-native-gesture-handler";
 import { Stack } from "expo-router";
+import type { ReactNode } from "react";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { NativeLockGate } from "@/components/native-lock-gate";
