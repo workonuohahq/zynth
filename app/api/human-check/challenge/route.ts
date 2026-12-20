@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/supabase/config";
+import { getHumanCheckClientId } from "@/lib/human-check/client-id";
 
 export const runtime = "nodejs";
 
@@ -8,7 +9,7 @@ export async function GET(request: NextRequest) {
     const bridgeSecret = process.env.ZYNTH_REGISTRATION_BRIDGE_SECRET?.trim();
     if (!bridgeSecret) return NextResponse.json({ error: "Human verification is temporarily unavailable." }, { status: 503 });
     const mode = new URL(request.url).searchParams.get("mode") === "text" ? "text" : "visual";
-    const clientId = request.cookies.get("zynth_human_check_id")?.value || crypto.randomUUID();
+    const clientId = getHumanCheckClientId(request);
     const response = await fetch(`${SUPABASE_URL}/functions/v1/zynth-registration`, {
       method: "POST",
       cache: "no-store",
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
       body: JSON.stringify({ action: "challenge", mode }),
     });
     const data = await response.json().catch(() => ({}));
-    const result = NextResponse.json(data, { status: response.status });
+    const result = NextResponse.json(data, { status: response.status, headers: { "Cache-Control": "private, no-store" } });
     result.cookies.set("zynth_human_check_id", clientId, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
