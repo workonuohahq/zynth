@@ -1,5 +1,23 @@
 const { withAppBuildGradle } = require("@expo/config-plugins");
 
+function findBlock(contents, keyword, fromIndex = 0) {
+  const match = new RegExp("\\b" + keyword + "\\s*\\{", "g");
+  match.lastIndex = fromIndex;
+  const found = match.exec(contents);
+  if (!found) return null;
+
+  const openBrace = contents.indexOf("{", found.index);
+  let depth = 0;
+  for (let index = openBrace; index < contents.length; index += 1) {
+    if (contents[index] === "{") depth += 1;
+    if (contents[index] === "}") {
+      depth -= 1;
+      if (depth === 0) return { start: found.index, openBrace, closeBrace: index };
+    }
+  }
+  throw new Error("Unclosed Android Gradle block: " + keyword);
+}
+
 function withAndroidReleaseSigning(config) {
   return withAppBuildGradle(config, (config) => {
     if (process.env.ANDROID_RELEASE_SIGNING_ENABLED !== "true") return config;
@@ -19,31 +37,38 @@ function withAndroidReleaseSigning(config) {
     ].join("\n");
 
     if (!contents.includes('storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))')) {
-      if (/\bsigningConfigs\s*\{/.test(contents)) {
-        contents = contents.replace(/\bsigningConfigs\s*\{/, (match) => match + "\n" + releaseSigning);
+      const signingConfigs = findBlock(contents, "signingConfigs");
+      if (signingConfigs) {
+        contents = contents.slice(0, signingConfigs.closeBrace) + "\n" + releaseSigning + contents.slice(signingConfigs.closeBrace);
       } else {
+        const buildTypes = findBlock(contents, "buildTypes");
+        if (!buildTypes) throw new Error("Android buildTypes block not found.");
         const signingBlock = "    signingConfigs {\n" + releaseSigning + "    }\n\n";
-        if (!/\bbuildTypes\s*\{/.test(contents)) throw new Error("Android buildTypes block not found.");
-        contents = contents.replace(/\bbuildTypes\s*\{/, signingBlock + "    buildTypes {");
+        contents = contents.slice(0, buildTypes.start) + signingBlock + contents.slice(buildTypes.start);
       }
     }
 
-    const buildTypeRelease = /(buildTypes\s*\{[\s\S]*?\brelease\s*\{)/;
-    if (!buildTypeRelease.test(contents)) throw new Error("Android release build type not found.");
-    contents = contents.replace(buildTypeRelease, (releaseBlock) => {
-      const lines = releaseBlock.split("\n");
-      const signingLine = "            signingConfig signingConfigs.release";
-      const existingSigningLine = /^\s*signingConfig\s+signingConfigs\.(debug|release)\s*$/;
-      const signingIndex = lines.findIndex((line) => existingSigningLine.test(line));
-      if (signingIndex >= 0) {
-        lines[signingIndex] = signingLine;
-      } else {
-        lines.splice(1, 0, signingLine);
-      }
-      return lines.join("\n");
-    });
+    const buildTypes = findBlock(contents, "buildTypes");
+    if (!buildTypes) throw new Error("Android buildTypes block not found.");
+    const release = findBlock(contents, "release", buildTypes.openBrace + 1);
+    if (!release || release.start >= buildTypes.closeBrace) throw new Error("Android release build type not found.");
+
+    const releaseBody = contents.slice(release.openBrace + 1, release.closeBrace);
+    const cleanedBody = releaseBody.replace(/^\s*signingConfig\s+signingConfigs\.(?:debug|release)\s*;?\s*$/gm, "");
+    const signingLine = "\n            signingConfig signingConfigs.release";
+    const updatedBody = signingLine + cleanedBody;
+    contents = contents.slice(0, release.openBrace + 1) + updatedBody + contents.slice(release.closeBrace);
+
+    const updatedBuildTypes = findBlock(contents, "buildTypes");
+    const updatedRelease = findBlock(contents, "release", updatedBuildTypes.openBrace + 1);
+    const finalReleaseBody = contents.slice(updatedRelease.openBrace + 1, updatedRelease.closeBrace);
+    if (!/signingConfig\s+signingConfigs\.release/.test(finalReleaseBody) || /signingConfig\s+signingConfigs\.debug/.test(finalReleaseBody)) {
+      throw new Error("Failed to enforce the official signing configuration for Android release builds.");
+    }
+
     config.modResults.contents = contents;
     return config;
   });
 }
+
 module.exports = withAndroidReleaseSigning;
