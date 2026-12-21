@@ -85,21 +85,23 @@ jobs:
       - name: Verify APK and enforce website size limit
         run: |
           set -euo pipefail
-          APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
-          test -s "$APK"
-          APK_SIZE="$(stat -c%s "$APK")"
+          SOURCE_APK="mobile/android/app/build/outputs/apk/release/app-arm64-v8a-release.apk"
+          test -s "$SOURCE_APK"
+          APK_SIZE="$(stat -c%s "$SOURCE_APK")"
           if [ "$APK_SIZE" -gt 52428800 ]; then
-            echo "::error::The APK is larger than ZYNTH's current 50 MB upload limit ($APK_SIZE bytes)."
+            echo "::error::The ARM64 APK is larger than ZYNTH's current 50 MiB upload limit ($APK_SIZE bytes)."
             exit 1
           fi
           BUILD_TOOLS="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
-          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='surf.devs.zynth'"
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose "$SOURCE_APK"
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging "$SOURCE_APK" | grep -F "package: name='surf.devs.zynth'"
+          mkdir -p mobile/release
+          cp "$SOURCE_APK" mobile/release/zynth-android-arm64.apk
 
       - name: Save signed APK
         uses: actions/upload-artifact@v4
         with:
           name: zynth-android-signed-apk-${{ github.run_number }}
-          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          path: mobile/release/zynth-android-arm64.apk
           if-no-files-found: error
           retention-days: 30
