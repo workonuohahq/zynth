@@ -213,7 +213,7 @@ jobs:
             for attempt in $(seq 1 120); do
               STATE="$(adb get-state 2>/dev/null || true)"
               if [ "$STATE" = "device" ]; then
-                BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
+                BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
                 if [ "$BOOTED" = "1" ]; then
                   break
                 fi
