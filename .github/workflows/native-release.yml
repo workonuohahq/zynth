@@ -76,16 +76,7 @@ jobs:
         run: |
           set -euo pipefail
           npm install --no-save --no-audit --no-fund sharp
-          mkdir -p assets
-          node <<'NODE'
-          const sharp = require("sharp");
-          sharp("assets/zynth-android-foreground.svg")
-            .resize(1024, 1024, { fit: "contain" })
-            .png()
-            .toFile("assets/zynth-android-foreground.png")
-            .then(({ width, height }) => console.log(`Generated Android launcher icon: ${width}x${height}`))
-            .catch(error => { console.error(error); process.exitCode = 1; });
-          NODE
+          node scripts/generate-android-icon.cjs
           test -s assets/zynth-android-foreground.png
 
       - name: Restore signing key and detect its alias
