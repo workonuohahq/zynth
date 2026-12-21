@@ -22,7 +22,7 @@ if (!fs.existsSync(androidGradleProperties)) {
 
 let settings = fs.readFileSync(reactNativeSettings, "utf8");
 const resolverId = "org.gradle.toolchains.foojay-resolver-convention";
-const resolverBlock = /^\s*plugins\s*\{\s*id\("org\\.gradle\\.toolchains\\.foojay-resolver-convention"\)\.version\("1\\.0\\.0"\)\s*\}\s*$/m;
+const resolverBlock = /^\s*plugins\s*\{\s*id\("org\.gradle\.toolchains\.foojay-resolver-convention"\)\.version\("1\.0\.0"\)\s*\}\s*$/m;
 
 if (settings.includes(resolverId)) {
   if (!resolverBlock.test(settings)) {
