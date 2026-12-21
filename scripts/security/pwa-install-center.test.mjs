@@ -158,3 +158,11 @@ test("The PWA service worker is registered globally for offline fallback and not
   assert.match(serviceWorker, /navigator\.serviceWorker/);
   assert.match(serviceWorker, /register\("\/sw\.js"/);
 });
+
+test("iPhone home-screen installs have a generated PNG touch icon", () => {
+  const layout = read("../../app/layout.tsx");
+  const icon = read("../../app/apple-icon.tsx");
+  assert.match(layout, /apple: "\/apple-icon"/);
+  assert.match(icon, /contentType = "image\/png"/);
+  assert.match(icon, /ImageResponse/);
+});
