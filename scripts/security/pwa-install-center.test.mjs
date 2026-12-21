@@ -24,12 +24,12 @@ test("Android app releases are served from GitHub Releases with a temporary lega
 test("Android release workflow verifies and publishes the full signed APK without the old 50 MiB cap", () => {
   const workflow = read("../../.github/workflows/native-release.yml");
   assert.match(workflow, /contents: write/);
-  assert.match(workflow, /assembleRelease/);
+  assert.match(workflow, /bubblewrap build/);
   assert.match(workflow, /apksigner.*verify/);
   assert.match(workflow, /package: name='surf\.devs\.zynth'/);
   assert.match(workflow, /gh release create/);
   assert.match(workflow, /sha256sum/);
-  assert.match(workflow, /universal APK/);
+  assert.match(workflow, /Trusted Web Activity/);
   assert.match(workflow, /2147483648/);
   assert.doesNotMatch(workflow, /50 \* 1024 \* 1024|52428800/);
 });
@@ -123,4 +123,38 @@ test("Install page respects installation pause but allows mandatory updates thro
   assert.match(page, /updateMode/);
   assert.match(page, /download=1&update=1/);
   assert.match(route, /installationPaused && !isMandatoryUpdate/);
+});
+
+test("Android distribution is a signed Trusted Web Activity using the existing ZYNTH identity", () => {
+  const manifest = JSON.parse(read("../../twa/twa-manifest.json"));
+  const assetLinks = JSON.parse(read("../../public/.well-known/assetlinks.json"));
+  assert.equal(manifest.packageId, "surf.devs.zynth");
+  assert.equal(manifest.host, "zynth.devs.surf");
+  assert.equal(manifest.startUrl, "/pwa-boot?source=twa");
+  assert.equal(manifest.minSdkVersion, 24);
+  assert.equal(manifest.enableNotifications, true);
+  assert.equal(assetLinks[0].target.package_name, manifest.packageId);
+  assert.deepEqual(assetLinks[0].target.sha256_cert_fingerprints, [manifest.fingerprints[0].value]);
+});
+
+test("PWA launch reuses a valid credential instead of creating a new one on every launch", () => {
+  const boot = read("../../app/pwa-boot/page.tsx");
+  assert.match(boot, /loadPwaCredential/);
+  assert.match(boot, /pwaFetch\("\/api\/pwa\/validate"/);
+  assert.match(boot, /clearPwaCredential/);
+});
+
+test("TWA launch detection is tied to the ZYNTH Android package and survives the boot redirect", () => {
+  const client = read("../../lib/pwa/client.ts");
+  assert.match(client, /android-app:\/\/surf\.devs\.zynth/);
+  assert.match(client, /sessionStorage/);
+  assert.doesNotMatch(client, /document\.referrer\.startsWith\("android-app:\/\/"\)/);
+});
+
+test("The PWA service worker is registered globally for offline fallback and notifications", () => {
+  const layout = read("../../app/layout.tsx");
+  const serviceWorker = read("../../components/pwa-service-worker.tsx");
+  assert.match(layout, /PwaServiceWorker/);
+  assert.match(serviceWorker, /navigator\.serviceWorker/);
+  assert.match(serviceWorker, /register\("\/sw\.js"/);
 });
