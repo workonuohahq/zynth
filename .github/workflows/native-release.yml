@@ -113,6 +113,7 @@ jobs:
           set -euo pipefail
           npx expo install --check
           npx expo prebuild --platform android --clean
+          node ../scripts/prepare-native-gradle-ci.cjs
 
       - name: Build signed universal APK
         working-directory: mobile/android
