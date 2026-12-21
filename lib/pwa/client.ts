@@ -1,5 +1,7 @@
 const STORAGE_KEY = "zynth-pwa-credential";
 const TOKEN_HEADER = "x-zynth-pwa-token";
+const TWA_SESSION_KEY = "zynth-twa-session";
+const TWA_REFERRER = "android-app://surf.devs.zynth";
 
 let memoryCredential: string | null = null;
 let loadPromise: Promise<string | null> | null = null;
@@ -8,14 +10,29 @@ function hasStorage() {
   return typeof window !== "undefined" && "localStorage" in window;
 }
 
+function isZynthTwaLaunch() {
+  if (typeof window === "undefined") return false;
+  const referrer = document.referrer;
+  if (referrer === TWA_REFERRER || referrer.startsWith(TWA_REFERRER + "/")) {
+    try {
+      window.sessionStorage.setItem(TWA_SESSION_KEY, "1");
+    } catch {
+      // The initial TWA referrer remains a valid signal for this page load.
+    }
+    return true;
+  }
+  try {
+    return window.sessionStorage.getItem(TWA_SESSION_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function isPwaStandalone() {
   if (typeof window === "undefined") return false;
   const standaloneMedia = window.matchMedia("(display-mode: standalone)").matches;
   const iosStandalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
-  // Android WebAPK launches can expose an android-app:// referrer even when
-  // a browser build reports display-mode inconsistently.
-  const androidAppLaunch = document.referrer.startsWith("android-app://");
-  return standaloneMedia || iosStandalone || androidAppLaunch;
+  return standaloneMedia || iosStandalone || isZynthTwaLaunch();
 }
 
 export function getPwaCredential(): string | null {

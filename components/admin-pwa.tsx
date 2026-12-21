@@ -118,7 +118,7 @@ export default function AdminPwa() {
             <div>
               <span className="muted">CURRENT LIVE VERSION</span>
               <h3>Latest Android release</h3>
-              <p>This is the version delivered to new Android installations and required by older native app builds.</p>
+              <p>This is the version delivered to new Android installations and required by older ZYNTH Android installations.</p>
             </div>
             <button className="ghost" type="button" onClick={() => void load()} disabled={loading}><RefreshCw size={14} className={loading ? "spin" : ""}/> Refresh</button>
           </div>
@@ -139,7 +139,7 @@ export default function AdminPwa() {
             </div>
           ) : <div className="admin-pwa-empty"><FileArchive size={24}/><b>No Android APK published yet</b><p>Run the signed release workflow. The new APK will appear here automatically after GitHub publishes it.</p></div>}
           <a className="admin-pwa-publish" href={WORKFLOW_URL} target="_blank" rel="noreferrer"><Smartphone size={16}/> Build & publish a new Android version <ExternalLink size={14}/></a>
-          <p className="admin-pwa-hint">The workflow builds the complete signed universal APK, verifies the package and signature, and publishes the APK plus checksum. No 50 MB upload restriction applies.</p>
+          <p className="admin-pwa-hint">The workflow packages the live ZYNTH web app as a signed Trusted Web Activity, verifies the package, domain association and signing certificate, then publishes the APK plus checksum.</p>
         </section>
 
         <section className="admin-card admin-pwa-history">

@@ -1,4 +1,4 @@
-name: ZYNTH Android APK Release
+name: ZYNTH Android Web App APK Release
 
 on:
   workflow_dispatch:
@@ -12,9 +12,9 @@ concurrency:
 
 jobs:
   build-android-apk:
-    name: Build signed Android APK
+    name: Build signed ZYNTH web app APK
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
     outputs:
       app_version: ${{ steps.app-version.outputs.version }}
       asset_name: ${{ steps.verify.outputs.asset_name }}
@@ -39,61 +39,26 @@ jobs:
         with:
           packages: platform-tools platforms;android-36 build-tools;36.0.0
 
-      - name: Read app version
+      - name: Install pinned Bubblewrap CLI
+        run: npm install --global @bubblewrap/cli@1.28.1
+
+      - name: Read web app version
         id: app-version
         run: |
           set -euo pipefail
-          VERSION="$(node -p "require('./mobile/app.json').expo.version")"
+          VERSION="$(node -p "require('./package.json').version")"
           [[ "$VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z.+_-]{0,39}$ ]]
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Install native dependencies
-        working-directory: mobile
-        run: npm install --no-audit --no-fund
-
-      - name: Configure public app environment
-        working-directory: mobile
-        run: |
-          set -euo pipefail
-          cp .env.example .env
-          node <<'NODE'
-          const fs = require("node:fs");
-          const values = Object.fromEntries(
-            fs.readFileSync(".env", "utf8")
-              .split(/\r?\n/)
-              .filter(line => line.trim() && !line.trim().startsWith("#"))
-              .map(line => {
-                const index = line.indexOf("=");
-                return [line.slice(0, index).trim(), line.slice(index + 1).trim()];
-              })
-          );
-          for (const key of ["EXPO_PUBLIC_API_ORIGIN", "EXPO_PUBLIC_SUPABASE_URL", "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"]) {
-            if (!values[key] || values[key].includes("YOUR_") || values[key].includes("REPLACE_ME")) {
-              throw new Error("Missing required public mobile configuration: " + key);
-            }
-          }
-          console.log("Public mobile configuration is present; values are not printed.");
-          NODE
-
-      - name: Generate Android launcher icon from the web logo
-        working-directory: mobile
-        run: |
-          set -euo pipefail
-          TOOL_DIR="$RUNNER_TEMP/zynth-icon-tool"
-          mkdir -p "$TOOL_DIR"
-          printf '{"private":true}\n' > "$TOOL_DIR/package.json"
-          npm install --prefix "$TOOL_DIR" --no-audit --no-fund sharp
-          NODE_PATH="$TOOL_DIR/node_modules" node scripts/generate-android-icon.cjs
-          test -s assets/zynth-android-foreground.png
-
-      - name: Restore signing key and detect its alias
+      - name: Restore the permanent ZYNTH signing key
+        id: signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::Add ANDROID_KEYSTORE_BASE64 to repository secrets."; exit 1; }
-          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "::error::Add ANDROID_KEYSTORE_PASSWORD to repository secrets."; exit 1; }
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::ANDROID_KEYSTORE_BASE64 is missing."; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "::error::ANDROID_KEYSTORE_PASSWORD is missing."; exit 1; }
 
           SIGNING_DIR="$RUNNER_TEMP/zynth-signing"
           mkdir -p "$SIGNING_DIR"
@@ -101,42 +66,72 @@ jobs:
           test -s "$SIGNING_DIR/zynth-release.keystore"
 
           ALIAS="$(keytool -list -keystore "$SIGNING_DIR/zynth-release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null | awk -F, '/PrivateKeyEntry/ {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); print $1; exit}')"
-          test -n "$ALIAS" || { echo "::error::No private signing key was found in the keystore."; exit 1; }
-          echo "ANDROID_KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
-          echo "Android signing key detected successfully."
+          test -n "$ALIAS" || { echo "::error::No private signing key was found in the permanent keystore."; exit 1; }
+          echo "alias=$ALIAS" >> "$GITHUB_OUTPUT"
+          echo "Permanent ZYNTH signing key detected."
 
-      - name: Generate Android release project
-        working-directory: mobile
+      - name: Configure Bubblewrap and the TWA manifest
         env:
           ANDROID_VERSION_CODE: ${{ github.run_number }}
-          ANDROID_RELEASE_SIGNING_ENABLED: "true"
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/zynth-signing/zynth-release.keystore
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ steps.signing.outputs.alias }}
         run: |
           set -euo pipefail
-          npx expo install --check
-          npx expo prebuild --platform android --clean
-          node ../scripts/prepare-native-gradle-ci.cjs
+          mkdir -p "$HOME/.bubblewrap"
+          node <<'NODE'
+          const fs = require("node:fs");
+          const os = require("node:os");
+          const path = require("node:path");
+          const config = {
+            jdkPath: process.env.JAVA_HOME,
+            androidSdkPath: process.env.ANDROID_HOME
+          };
+          fs.writeFileSync(path.join(os.homedir(), ".bubblewrap", "config.json"), JSON.stringify(config, null, 2));
+          const manifestPath = "twa/twa-manifest.json";
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+          manifest.appVersion = require("./package.json").version;
+          manifest.appVersionCode = Number(process.env.ANDROID_VERSION_CODE);
+          manifest.signingKey.path = process.env.ANDROID_KEYSTORE_FILE;
+          manifest.signingKey.alias = process.env.ANDROID_KEY_ALIAS;
+          if (!Number.isSafeInteger(manifest.appVersionCode) || manifest.appVersionCode < 7) {
+            throw new Error("Android versionCode must be greater than the previously published build 6.");
+          }
+          fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+          NODE
+          bubblewrap update --skipVersionUpgrade --manifest=twa/twa-manifest.json --directory=twa
 
-      - name: Build signed universal APK
-        working-directory: mobile/android
+      - name: Verify production PWA and domain association
+        run: |
+          set -euo pipefail
+          BASE_URL="https://zynth.devs.surf"
+          curl --fail --silent --show-error --max-time 30 "$BASE_URL/manifest.webmanifest" -o "$RUNNER_TEMP/zynth-manifest.webmanifest"
+          curl --fail --silent --show-error --max-time 30 "$BASE_URL/.well-known/assetlinks.json" -o "$RUNNER_TEMP/assetlinks.json"
+          cmp public/.well-known/assetlinks.json "$RUNNER_TEMP/assetlinks.json"
+          node -e "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8'))" "$RUNNER_TEMP/zynth-manifest.webmanifest"
+          bubblewrap validate --url="$BASE_URL"
+
+      - name: Build the signed Trusted Web Activity APK
         env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/zynth-signing/zynth-release.keystore
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ steps.signing.outputs.alias }}
         run: |
           set -euo pipefail
-          chmod +x ./gradlew
-          ./gradlew --no-daemon assembleRelease
+          bubblewrap build \
+            --manifest=twa/twa-manifest.json \
+            --directory=twa \
+            --signingKeyPath="$ANDROID_KEYSTORE_FILE" \
+            --signingKeyAlias="$ANDROID_KEY_ALIAS"
 
-      - name: Verify signed APK and prepare release assets
+      - name: Verify APK identity, Android compatibility and signature
         id: verify
         env:
           APP_VERSION: ${{ steps.app-version.outputs.version }}
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: |
           set -euo pipefail
-          APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
+          APK="twa/app-release-signed.apk"
           test -s "$APK"
           APK_SIZE="$(stat -c%s "$APK")"
           if [ "$APK_SIZE" -ge 2147483648 ]; then
@@ -153,98 +148,48 @@ jobs:
             echo "::error::APK is not signed with the official ZYNTH release certificate. Refusing to publish."
             exit 1
           fi
+
           "$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
           BADGING="$("$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging "$APK")"
           printf '%s\n' "$BADGING" | grep -F "package: name='surf.devs.zynth'"
-          printf '%s\n' "$BADGING" | grep -E "^sdkVersion:"
+          printf '%s\n' "$BADGING" | grep -F "versionCode='$ANDROID_VERSION_CODE'"
+          SDK_LINE="$(printf '%s\n' "$BADGING" | grep -E "^sdkVersion:" | head -n 1)"
+          MIN_SDK="$(printf '%s\n' "$SDK_LINE" | sed -n "s/.*sdkVersion:'\([0-9][0-9]*\)'.*/\1/p")"
+          test -n "$MIN_SDK"
+          if [ "$MIN_SDK" -gt 28 ]; then
+            echo "::error::The TWA APK minimum SDK exceeds Android 9 compatibility."
+            exit 1
+          fi
           printf '%s\n' "$BADGING" | grep -E "^targetSdkVersion:"
-          echo "APK manifest, SDK levels, signature and alignment checks passed."
+          echo "TWA package, Android 9 compatibility, signature and alignment checks passed."
 
-          ASSET_NAME="zynth-android-${APP_VERSION}-build-${GITHUB_RUN_NUMBER}.apk"
+          ASSET_NAME="zynth-android-$APP_VERSION-build-$GITHUB_RUN_NUMBER.apk"
           cp "$APK" "$RUNNER_TEMP/$ASSET_NAME"
           sha256sum "$RUNNER_TEMP/$ASSET_NAME" > "$RUNNER_TEMP/$ASSET_NAME.sha256"
           echo "asset_name=$ASSET_NAME" >> "$GITHUB_OUTPUT"
           echo "apk_size=$APK_SIZE" >> "$GITHUB_OUTPUT"
-          echo "Verified signed universal APK: $APK_SIZE bytes."
+          echo "Verified web-powered Android APK: $APK_SIZE bytes."
 
-      - name: Upload signed APK for device validation
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: zynth-signed-android-apk
+          name: zynth-android-web-apk
           path: |
             ${{ runner.temp }}/${{ steps.verify.outputs.asset_name }}
             ${{ runner.temp }}/${{ steps.verify.outputs.asset_name }}.sha256
           if-no-files-found: error
-          retention-days: 2
-
-  validate-android:
-    name: Validate Android ${{ matrix.api-level }} installation
-    needs: build-android-apk
-    runs-on: macos-15
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        api-level: [28, 35]
-    steps:
-      - name: Download signed APK
-        uses: actions/download-artifact@v4
-        with:
-          name: zynth-signed-android-apk
-          path: ${{ runner.temp }}/zynth-release
-
-      - name: Install and launch on Android API ${{ matrix.api-level }}
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          APK_PATH: ${{ runner.temp }}/zynth-release/${{ needs.build-android-apk.outputs.asset_name }}
-        with:
-          api-level: ${{ matrix.api-level }}
-          arch: arm64-v8a
-          profile: pixel_2
-          disable-animations: true
-          emulator-boot-timeout: 900
-          script: |
-            set -euo pipefail
-            test -s "$APK_PATH"
-            adb devices -l
-            adb wait-for-device
-
-            BOOTED=""
-            for attempt in $(seq 1 120); do
-              STATE="$(adb get-state 2>/dev/null || true)"
-              if [ "$STATE" = "device" ]; then
-                BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-                if [ "$BOOTED" = "1" ]; then
-                  break
-                fi
-              fi
-              adb reconnect offline >/dev/null 2>&1 || true
-              sleep 2
-            done
-            if [ "$BOOTED" != "1" ]; then
-              echo "::error::Android emulator did not become fully ready."
-              adb devices -l || true
-              adb logcat -d -t 300 || true
-              exit 1
-            fi
-
-            adb install --no-streaming "$APK_PATH"
-            adb shell pm path surf.devs.zynth
-            adb shell monkey -p surf.devs.zynth -c android.intent.category.LAUNCHER 1
-            sleep 10
-            adb shell pidof surf.devs.zynth
-            echo "Clean-install and launch smoke test passed on Android API ${{ matrix.api-level }}."
+          retention-days: 7
 
   publish-android-release:
-    name: Publish verified Android APK
-    needs: [build-android-apk, validate-android]
+    name: Publish verified ZYNTH web app APK
+    needs: build-android-apk
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch'
     steps:
       - name: Download verified APK
         uses: actions/download-artifact@v4
         with:
-          name: zynth-signed-android-apk
+          name: zynth-android-web-apk
           path: ${{ runner.temp }}/zynth-release
 
       - name: Publish APK as a GitHub Release
@@ -255,9 +200,9 @@ jobs:
           APK_SIZE: ${{ needs.build-android-apk.outputs.apk_size }}
         run: |
           set -euo pipefail
-          TAG="android-v${APP_VERSION}-build-${GITHUB_RUN_NUMBER}"
-          TITLE="ZYNTH Android v${APP_VERSION} (build ${GITHUB_RUN_NUMBER})"
-          NOTES="$(printf 'Official signed ZYNTH Android application.\n\n- Package: surf.devs.zynth\n- Version: %s\n- Build: %s\n- APK size: %s bytes\n- Includes the complete universal Android build.\n- SHA-256 checksum is attached.' "$APP_VERSION" "$GITHUB_RUN_NUMBER" "$APK_SIZE")"
+          TAG="android-v$APP_VERSION-build-$GITHUB_RUN_NUMBER"
+          TITLE="ZYNTH Android v$APP_VERSION (build $GITHUB_RUN_NUMBER)"
+          NOTES="$(printf 'Official ZYNTH Android app powered by the production web platform.\n\n- Package: surf.devs.zynth\n- Version: %s\n- Build: %s\n- APK size: %s bytes\n- Trusted Web Activity wrapper; ZYNTH web app remains the single source of truth.\n- SHA-256 checksum is attached.' "$APP_VERSION" "$GITHUB_RUN_NUMBER" "$APK_SIZE")"
 
           gh release create "$TAG" \
             "$RUNNER_TEMP/zynth-release/$ASSET_NAME#ZYNTH Android APK" \

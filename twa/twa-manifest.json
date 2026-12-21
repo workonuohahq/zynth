@@ -1,0 +1,37 @@
+{
+  "packageId": "surf.devs.zynth",
+  "host": "zynth.devs.surf",
+  "name": "ZYNTH",
+  "launcherName": "ZYNTH",
+  "display": "standalone",
+  "themeColor": "#0b0d0f",
+  "themeColorDark": "#0b0d0f",
+  "navigationColor": "#0b0d0f",
+  "navigationColorDark": "#0b0d0f",
+  "navigationDividerColor": "#0b0d0f",
+  "navigationDividerColorDark": "#0b0d0f",
+  "backgroundColor": "#0b0d0f",
+  "enableNotifications": true,
+  "startUrl": "/pwa-boot?source=twa",
+  "iconUrl": "https://zynth.devs.surf/icons/zynth-icon.svg",
+  "maskableIconUrl": "https://zynth.devs.surf/icons/zynth-icon.svg",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./zynth-release.keystore",
+    "alias": "zynth"
+  },
+  "appVersion": "1.0.0",
+  "appVersionCode": 20,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://zynth.devs.surf/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [
+    {
+      "name": "ZYNTH Android release",
+      "value": "70:C2:C1:67:F7:80:0C:2C:38:B2:D4:AE:98:4C:B5:5E:48:57:07:EB:83:6B:CC:B4:6F:08:2A:0A:E0:1F:2A:79"
+    }
+  ]
+}
