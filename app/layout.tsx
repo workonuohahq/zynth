@@ -6,6 +6,7 @@ import "./zynth-notifications.css";
 import "./../components/security-center.css";
 import "./strategy-intelligence.css";
 import ZynthNotifications from "@/components/zynth-notifications";
+import PwaServiceWorker from "@/components/pwa-service-worker";
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
@@ -32,5 +33,5 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en"><body>{children}<ZynthNotifications /></body></html>;
+  return <html lang="en"><body>{children}<PwaServiceWorker /><ZynthNotifications /></body></html>;
 }
