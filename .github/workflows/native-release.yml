@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: zynth-android-release
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build-android-apk:
-    name: Build signed Android APK
+    name: Build and publish signed Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -34,6 +34,14 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           packages: platform-tools platforms;android-36 build-tools;36.0.0
+
+      - name: Read app version
+        id: app-version
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./mobile/app.json').expo.version")"
+          [[ "$VERSION" =~ ^[0-9A-Za-z][0-9A-Za-z.+_-]{0,39}$ ]]
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Install native dependencies
         working-directory: mobile
@@ -71,7 +79,7 @@ jobs:
           npx expo install --check
           npx expo prebuild --platform android --clean
 
-      - name: Build signed release APK
+      - name: Build signed universal APK
         working-directory: mobile/android
         env:
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/zynth-signing/zynth-release.keystore
@@ -82,24 +90,48 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon assembleRelease
 
-      - name: Verify APK and enforce website size limit
+      - name: Verify signed APK and prepare release assets
+        id: verify
+        env:
+          APP_VERSION: ${{ steps.app-version.outputs.version }}
         run: |
           set -euo pipefail
           APK="mobile/android/app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           APK_SIZE="$(stat -c%s "$APK")"
-          if [ "$APK_SIZE" -gt 52428800 ]; then
-            echo "::error::The APK is larger than ZYNTH's current 50 MB upload limit ($APK_SIZE bytes)."
+          if [ "$APK_SIZE" -ge 2147483648 ]; then
+            echo "::error::GitHub release assets must be smaller than 2 GiB. APK size: $APK_SIZE bytes."
             exit 1
           fi
+
           BUILD_TOOLS="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='surf.devs.zynth'"
 
-      - name: Save signed APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: zynth-android-signed-apk-${{ github.run_number }}
-          path: mobile/android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-          retention-days: 30
+          ASSET_NAME="zynth-android-${APP_VERSION}-build-${GITHUB_RUN_NUMBER}.apk"
+          cp "$APK" "$RUNNER_TEMP/$ASSET_NAME"
+          sha256sum "$RUNNER_TEMP/$ASSET_NAME" > "$RUNNER_TEMP/$ASSET_NAME.sha256"
+          echo "asset_name=$ASSET_NAME" >> "$GITHUB_OUTPUT"
+          echo "apk_size=$APK_SIZE" >> "$GITHUB_OUTPUT"
+          echo "Verified signed universal APK: $APK_SIZE bytes."
+
+      - name: Publish APK as a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_VERSION: ${{ steps.app-version.outputs.version }}
+          ASSET_NAME: ${{ steps.verify.outputs.asset_name }}
+          APK_SIZE: ${{ steps.verify.outputs.apk_size }}
+        run: |
+          set -euo pipefail
+          TAG="android-v${APP_VERSION}-build-${GITHUB_RUN_NUMBER}"
+          TITLE="ZYNTH Android v${APP_VERSION} (build ${GITHUB_RUN_NUMBER})"
+          NOTES="$(printf 'Official signed ZYNTH Android application.\n\n- Package: surf.devs.zynth\n- Version: %s\n- Build: %s\n- APK size: %s bytes\n- Includes the complete universal Android build; no CPU architecture was removed to meet a hosting limit.\n- SHA-256 checksum is attached.' "$APP_VERSION" "$GITHUB_RUN_NUMBER" "$APK_SIZE")"
+
+          gh release create "$TAG" \
+            "$RUNNER_TEMP/$ASSET_NAME#ZYNTH Android APK" \
+            "$RUNNER_TEMP/$ASSET_NAME.sha256#SHA-256 checksum" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$TITLE" \
+            --notes "$NOTES" \
+            --target "$GITHUB_SHA" \
+            --latest
