@@ -77,7 +77,8 @@ jobs:
           set -euo pipefail
           TOOL_DIR="$RUNNER_TEMP/zynth-icon-tool"
           mkdir -p "$TOOL_DIR"
-          npm install --prefix "$TOOL_DIR" --no-save --no-audit --no-fund sharp
+          printf '{"private":true}\n' > "$TOOL_DIR/package.json"
+          npm install --prefix "$TOOL_DIR" --no-audit --no-fund sharp
           NODE_PATH="$TOOL_DIR/node_modules" node scripts/generate-android-icon.cjs
           test -s assets/zynth-android-foreground.png
 
