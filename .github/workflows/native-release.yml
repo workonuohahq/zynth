@@ -56,8 +56,6 @@ jobs:
           ALIAS="$(keytool -list -keystore "$SIGNING_DIR/zynth-release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null | awk -F, '/PrivateKeyEntry/ {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $1); print $1; exit}')"
           test -n "$ALIAS" || { echo "::error::No private signing key was found in the keystore."; exit 1; }
           echo "ANDROID_KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
-          echo "ANDROID_KEYSTORE_FILE=$SIGNING_DIR/zynth-release.keystore" >> "$GITHUB_ENV"
-          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "Android signing key detected successfully."
 
       - name: Generate Android release project
