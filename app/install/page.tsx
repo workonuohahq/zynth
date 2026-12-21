@@ -116,7 +116,7 @@ export default function InstallPage() {
         <div className="pwa-hero-mark"><div className="pwa-hero-ring pwa-ring-one"/><div className="pwa-hero-ring pwa-ring-two"/><div className="pwa-hero-icon">{isDesktop ? <Laptop size={30} strokeWidth={1.5}/> : <Smartphone size={30} strokeWidth={1.5}/>}</div></div>
         <span className="pwa-eyebrow"><ShieldCheck size={13}/> SECURE WORKSPACE</span>
         <h1 id="pwa-install-title">ZYNTH belongs<br/>on your device.</h1>
-        <p className="pwa-copy">A dedicated, app-like way to access your {destinationLabel.toLowerCase()}. We have identified your device and selected the installation route that fits it.</p>
+        <p className="pwa-copy">The official ZYNTH app experience, powered by the same secure web platform used on every device. We have identified your device and selected the right installation route.</p>
 
         <div className="pwa-device-summary">
           <span><span className="pwa-device-summary-dot"/> DEVICE DETECTED</span>
