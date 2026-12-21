@@ -2,6 +2,11 @@ name: ZYNTH Android APK Release
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/native-release.yml"
+      - "mobile/**"
 
 permissions:
   contents: write
@@ -140,8 +145,20 @@ jobs:
           fi
 
           BUILD_TOOLS="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
-          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='surf.devs.zynth'"
+          SIGNATURE_REPORT="$("$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK")"
+          printf '%s\n' "$SIGNATURE_REPORT"
+          EXPECTED_CERT_SHA256="70c2c167f7800c2c38b2d4ae984cb55e485707eb836bccb46f082a0ae01f2a79"
+          ACTUAL_CERT_SHA256="$(printf '%s\n' "$SIGNATURE_REPORT" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::APK is not signed with the official ZYNTH release certificate. Refusing to publish."
+            exit 1
+          fi
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+          BADGING="$("$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | grep -F "package: name='surf.devs.zynth'"
+          printf '%s\n' "$BADGING" | grep -E "^sdkVersion:"
+          printf '%s\n' "$BADGING" | grep -E "^targetSdkVersion:"
+          echo "APK manifest, SDK levels, signature and alignment checks passed."
 
           ASSET_NAME="zynth-android-${APP_VERSION}-build-${GITHUB_RUN_NUMBER}.apk"
           cp "$APK" "$RUNNER_TEMP/$ASSET_NAME"
@@ -150,7 +167,46 @@ jobs:
           echo "apk_size=$APK_SIZE" >> "$GITHUB_OUTPUT"
           echo "Verified signed universal APK: $APK_SIZE bytes."
 
+      - name: Install and launch APK on a clean Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            test -s "$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk"
+            adb install "$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk"
+            adb shell pm path surf.devs.zynth
+            adb shell monkey -p surf.devs.zynth -c android.intent.category.LAUNCHER 1
+            sleep 10
+            adb shell pidof surf.devs.zynth
+            echo "Clean-install and launch smoke test passed on Android API 35."
+
+      - name: Verify Android 9 (API 28) compatibility
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 28
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            test -s "$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk"
+            adb install "$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk"
+            adb shell pm path surf.devs.zynth
+            adb shell monkey -p surf.devs.zynth -c android.intent.category.LAUNCHER 1
+            sleep 10
+            adb shell pidof surf.devs.zynth
+            echo "Clean-install and launch smoke test passed on Android 9 (API 28)."
+
       - name: Publish APK as a GitHub Release
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
           APP_VERSION: ${{ steps.app-version.outputs.version }}
