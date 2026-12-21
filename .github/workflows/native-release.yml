@@ -2,11 +2,6 @@ name: ZYNTH Android APK Release
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - ".github/workflows/native-release.yml"
-      - "mobile/**"
 
 permissions:
   contents: write
@@ -118,6 +113,7 @@ jobs:
           set -euo pipefail
           npx expo install --check
           npx expo prebuild --platform android --clean
+          node ../scripts/prepare-native-gradle-ci.cjs
 
       - name: Build signed universal APK
         working-directory: mobile/android
@@ -187,9 +183,11 @@ jobs:
             echo "Clean-install and launch smoke test passed on Android API 35."
 
       - name: Verify Android 9 (API 28) compatibility
+        timeout-minutes: 15
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
+          ASSET_NAME: ${{ steps.verify.outputs.asset_name }}
         with:
           api-level: 28
           arch: x86_64
@@ -197,8 +195,16 @@ jobs:
           disable-animations: true
           script: |
             set -euo pipefail
-            test -s "$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk"
-            adb install "$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk"
+            APK="$RUNNER_TEMP/$ASSET_NAME"
+            test -s "$APK"
+            adb wait-for-device
+            if ! timeout 300s adb install --no-streaming "$APK"; then
+              echo "::error::Android 9 APK installation did not complete within five minutes."
+              adb devices -l || true
+              adb shell getprop sys.boot_completed || true
+              adb logcat -d -t 200 || true
+              exit 1
+            fi
             adb shell pm path surf.devs.zynth
             adb shell monkey -p surf.devs.zynth -c android.intent.category.LAUNCHER 1
             sleep 10
