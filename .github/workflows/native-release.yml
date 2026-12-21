@@ -75,8 +75,10 @@ jobs:
         working-directory: mobile
         run: |
           set -euo pipefail
-          npm install --no-save --no-audit --no-fund sharp
-          node scripts/generate-android-icon.cjs
+          TOOL_DIR="$RUNNER_TEMP/zynth-icon-tool"
+          mkdir -p "$TOOL_DIR"
+          npm install --prefix "$TOOL_DIR" --no-save --no-audit --no-fund sharp
+          NODE_PATH="$TOOL_DIR/node_modules" node scripts/generate-android-icon.cjs
           test -s assets/zynth-android-foreground.png
 
       - name: Restore signing key and detect its alias
