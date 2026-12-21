@@ -12,9 +12,13 @@ concurrency:
 
 jobs:
   build-android-apk:
-    name: Build and publish signed Android APK
+    name: Build signed Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    outputs:
+      app_version: ${{ steps.app-version.outputs.version }}
+      asset_name: ${{ steps.verify.outputs.asset_name }}
+      apk_size: ${{ steps.verify.outputs.apk_size }}
     steps:
       - name: Check out release source
         uses: actions/checkout@v4
@@ -163,69 +167,101 @@ jobs:
           echo "apk_size=$APK_SIZE" >> "$GITHUB_OUTPUT"
           echo "Verified signed universal APK: $APK_SIZE bytes."
 
-      - name: Install and launch APK on a clean Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
+      - name: Upload signed APK for device validation
+        uses: actions/upload-artifact@v4
         with:
-          api-level: 35
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          script: |
-            set -euo pipefail
-            test -s "$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk"
-            adb install "$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk"
-            adb shell pm path surf.devs.zynth
-            adb shell monkey -p surf.devs.zynth -c android.intent.category.LAUNCHER 1
-            sleep 10
-            adb shell pidof surf.devs.zynth
-            echo "Clean-install and launch smoke test passed on Android API 35."
+          name: zynth-signed-android-apk
+          path: |
+            ${{ runner.temp }}/${{ steps.verify.outputs.asset_name }}
+            ${{ runner.temp }}/${{ steps.verify.outputs.asset_name }}.sha256
+          if-no-files-found: error
+          retention-days: 2
 
-      - name: Verify Android 9 (API 28) compatibility
-        timeout-minutes: 15
+  validate-android:
+    name: Validate Android ${{ matrix.api-level }} installation
+    needs: build-android-apk
+    runs-on: macos-15
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [28, 35]
+    steps:
+      - name: Download signed APK
+        uses: actions/download-artifact@v4
+        with:
+          name: zynth-signed-android-apk
+          path: ${{ runner.temp }}/zynth-release
+
+      - name: Install and launch on Android API ${{ matrix.api-level }}
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-          APK_PATH: ${{ runner.temp }}/${{ steps.verify.outputs.asset_name }}
+          APK_PATH: ${{ runner.temp }}/zynth-release/${{ needs.build-android-apk.outputs.asset_name }}
         with:
-          api-level: 28
-          arch: x86_64
+          api-level: ${{ matrix.api-level }}
+          arch: arm64-v8a
           profile: pixel_2
           disable-animations: true
+          emulator-boot-timeout: 900
           script: |
             set -euo pipefail
             test -s "$APK_PATH"
+            adb devices -l
             adb wait-for-device
-            if ! timeout 300s adb install --no-streaming "$APK_PATH"; then
-              echo "::error::Android 9 APK installation did not complete within five minutes."
+
+            BOOTED=""
+            for attempt in $(seq 1 120); do
+              STATE="$(adb get-state 2>/dev/null || true)"
+              if [ "$STATE" = "device" ]; then
+                BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+                if [ "$BOOTED" = "1" ]; then
+                  break
+                fi
+              fi
+              adb reconnect offline >/dev/null 2>&1 || true
+              sleep 2
+            done
+            if [ "$BOOTED" != "1" ]; then
+              echo "::error::Android emulator did not become fully ready."
               adb devices -l || true
-              adb shell getprop sys.boot_completed || true
-              adb logcat -d -t 200 || true
+              adb logcat -d -t 300 || true
               exit 1
             fi
+
+            adb install --no-streaming "$APK_PATH"
             adb shell pm path surf.devs.zynth
             adb shell monkey -p surf.devs.zynth -c android.intent.category.LAUNCHER 1
             sleep 10
             adb shell pidof surf.devs.zynth
-            echo "Clean-install and launch smoke test passed on Android 9 (API 28)."
+            echo "Clean-install and launch smoke test passed on Android API ${{ matrix.api-level }}."
+
+  publish-android-release:
+    name: Publish verified Android APK
+    needs: [build-android-apk, validate-android]
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Download verified APK
+        uses: actions/download-artifact@v4
+        with:
+          name: zynth-signed-android-apk
+          path: ${{ runner.temp }}/zynth-release
 
       - name: Publish APK as a GitHub Release
-        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
-          APP_VERSION: ${{ steps.app-version.outputs.version }}
-          ASSET_NAME: ${{ steps.verify.outputs.asset_name }}
-          APK_SIZE: ${{ steps.verify.outputs.apk_size }}
+          APP_VERSION: ${{ needs.build-android-apk.outputs.app_version }}
+          ASSET_NAME: ${{ needs.build-android-apk.outputs.asset_name }}
+          APK_SIZE: ${{ needs.build-android-apk.outputs.apk_size }}
         run: |
           set -euo pipefail
           TAG="android-v${APP_VERSION}-build-${GITHUB_RUN_NUMBER}"
           TITLE="ZYNTH Android v${APP_VERSION} (build ${GITHUB_RUN_NUMBER})"
-          NOTES="$(printf 'Official signed ZYNTH Android application.\n\n- Package: surf.devs.zynth\n- Version: %s\n- Build: %s\n- APK size: %s bytes\n- Includes the complete universal Android build; no CPU architecture was removed to meet a hosting limit.\n- SHA-256 checksum is attached.' "$APP_VERSION" "$GITHUB_RUN_NUMBER" "$APK_SIZE")"
+          NOTES="$(printf 'Official signed ZYNTH Android application.\n\n- Package: surf.devs.zynth\n- Version: %s\n- Build: %s\n- APK size: %s bytes\n- Includes the complete universal Android build.\n- SHA-256 checksum is attached.' "$APP_VERSION" "$GITHUB_RUN_NUMBER" "$APK_SIZE")"
 
           gh release create "$TAG" \
-            "$RUNNER_TEMP/$ASSET_NAME#ZYNTH Android APK" \
-            "$RUNNER_TEMP/$ASSET_NAME.sha256#SHA-256 checksum" \
+            "$RUNNER_TEMP/zynth-release/$ASSET_NAME#ZYNTH Android APK" \
+            "$RUNNER_TEMP/zynth-release/$ASSET_NAME.sha256#SHA-256 checksum" \
             --repo "$GITHUB_REPOSITORY" \
             --title "$TITLE" \
             --notes "$NOTES" \
