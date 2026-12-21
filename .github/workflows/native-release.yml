@@ -140,8 +140,13 @@ jobs:
           fi
 
           BUILD_TOOLS="$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
-          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='surf.devs.zynth'"
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+          BADGING="$("$ANDROID_HOME/build-tools/$BUILD_TOOLS/aapt" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | grep -F "package: name='surf.devs.zynth'"
+          printf '%s\n' "$BADGING" | grep -E "^sdkVersion:"
+          printf '%s\n' "$BADGING" | grep -E "^targetSdkVersion:"
+          echo "APK manifest, SDK levels, signature and alignment checks passed."
 
           ASSET_NAME="zynth-android-${APP_VERSION}-build-${GITHUB_RUN_NUMBER}.apk"
           cp "$APK" "$RUNNER_TEMP/$ASSET_NAME"
@@ -149,6 +154,23 @@ jobs:
           echo "asset_name=$ASSET_NAME" >> "$GITHUB_OUTPUT"
           echo "apk_size=$APK_SIZE" >> "$GITHUB_OUTPUT"
           echo "Verified signed universal APK: $APK_SIZE bytes."
+
+      - name: Install and launch APK on a clean Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk"
+            adb install "$APK"
+            adb shell pm path surf.devs.zynth
+            adb shell monkey -p surf.devs.zynth -c android.intent.category.LAUNCHER 1
+            sleep 10
+            adb shell pidof surf.devs.zynth
+            echo "Clean-install and launch smoke test passed on Android API 35."
 
       - name: Publish APK as a GitHub Release
         env:
