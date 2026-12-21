@@ -30,9 +30,18 @@ function withAndroidReleaseSigning(config) {
 
     const buildTypeRelease = /(buildTypes\s*\{[\s\S]*?\brelease\s*\{)/;
     if (!buildTypeRelease.test(contents)) throw new Error("Android release build type not found.");
-    if (!/signingConfig\s+signingConfigs\.release/.test(contents)) {
-      contents = contents.replace(buildTypeRelease, "$1\n            signingConfig signingConfigs.release");
-    }
+    contents = contents.replace(buildTypeRelease, (releaseBlock) => {
+      const lines = releaseBlock.split("\n");
+      const signingLine = "            signingConfig signingConfigs.release";
+      const existingSigningLine = /^\s*signingConfig\s+signingConfigs\.(debug|release)\s*$/;
+      const signingIndex = lines.findIndex((line) => existingSigningLine.test(line));
+      if (signingIndex >= 0) {
+        lines[signingIndex] = signingLine;
+      } else {
+        lines.splice(1, 0, signingLine);
+      }
+      return lines.join("\n");
+    });
     config.modResults.contents = contents;
     return config;
   });
