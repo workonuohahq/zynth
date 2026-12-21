@@ -148,7 +148,7 @@ jobs:
           SIGNATURE_REPORT="$("$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK")"
           printf '%s\n' "$SIGNATURE_REPORT"
           EXPECTED_CERT_SHA256="70c2c167f7800c2c38b2d4ae984cb55e485707eb836bccb46f082a0ae01f2a79"
-          ACTUAL_CERT_SHA256="$(printf '%s\n' "$SIGNATURE_REPORT" | awk -F': ' '/certificate SHA-256 digest:/ {gsub(/:/, "", $2); print tolower($2); exit}')"
+          ACTUAL_CERT_SHA256="$(printf '%s\n' "$SIGNATURE_REPORT" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
             echo "::error::APK is not signed with the official ZYNTH release certificate. Refusing to publish."
             exit 1
