@@ -5,26 +5,32 @@ import { detectDeviceInfo } from "../../lib/pwa/device.ts";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("Android APK uploads require administrator authorization and use signed direct-to-Storage uploads", () => {
-  const route = read("../../app/api/admin/pwa/route.ts");
+test("Android app releases are served from GitHub Releases with a temporary legacy fallback", () => {
+  const route = read("../../app/api/pwa/android/route.ts");
   const component = read("../../components/admin-pwa.tsx");
-  assert.match(route, /export async function GET\(\)[\s\S]*getAdminContext\(\)/);
-  assert.match(route, /export async function POST\(request: Request\)[\s\S]*getAdminContext\(\)/);
-  assert.match(route, /createSignedUploadUrl\(path/);
-  assert.match(component, /uploadToSignedUrl\(prepared\.path, prepared\.token, file/);
-  assert.doesNotMatch(route, /request\.formData\(\)|request\.arrayBuffer\(\)/);
+  assert.match(route, /api\.github\.com\/repos\/workonuohahq\/zynth\/releases\/latest/);
+  assert.match(route, /browser_download_url/);
+  assert.match(route, /getLegacyRelease/);
+  assert.match(route, /NextResponse\.redirect\(release\.downloadUrl/);
+  assert.match(component, /actions\/workflows\/native-release\.yml/);
+  assert.match(component, /Open Android release workflow/);
+  assert.doesNotMatch(component, /uploadToSignedUrl|type="file"|createSupabaseBrowserClient/);
 });
 
-test("APK publishing enforces the Free-plan file limit and validates the uploaded object", () => {
-  const route = read("../../app/api/admin/pwa/route.ts");
-  assert.match(route, /MAX_APK_BYTES = 50 \* 1024 \* 1024/);
-  assert.match(route, /fileSize > MAX_APK_BYTES/);
-  assert.match(route, /uploadedSize !== fileSize/);
-  assert.match(route, /uploadedMime !== APK_MIME/);
-  assert.match(route, /android\\\/\[0-9a-f-\]\{36\}\\\.apk/);
+test("Android release workflow verifies and publishes the full signed APK without the old 50 MiB cap", () => {
+  const workflow = read("../../.github/workflows/native-release.yml");
+  assert.match(workflow, /contents: write/);
+  assert.match(workflow, /assembleRelease/);
+  assert.match(workflow, /apksigner.*verify/);
+  assert.match(workflow, /package: name='surf\.devs\.zynth'/);
+  assert.match(workflow, /gh release create/);
+  assert.match(workflow, /sha256sum/);
+  assert.match(workflow, /universal APK/);
+  assert.match(workflow, /2147483648/);
+  assert.doesNotMatch(workflow, /50 \* 1024 \* 1024|52428800/);
 });
 
-test("APK release metadata is service-role-only and the bucket has no public upload policy", () => {
+test("Legacy APK release metadata remains service-role-only during the hosting transition", () => {
   const migration = read("../../supabase/migrations/20261220170000_zynth_pwa_android_release.sql");
   assert.match(migration, /create table if not exists public\.zynth_pwa_releases/);
   assert.match(migration, /alter table public\.zynth_pwa_releases enable row level security/);
