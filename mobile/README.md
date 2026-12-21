@@ -31,9 +31,11 @@ Do not publish the native apps to stores until critical workflows for each inten
 
 1. Copy `.env.example` to `.env`.
 2. Install dependencies with `npm install`.
-3. Run `npx expo install --check`.
-4. Generate native projects with `npx expo prebuild`.
-5. Use `npx expo run:android` on an Android development machine or `npx expo run:ios` on macOS with Xcode.
+3. For Android only, generate the launcher icon from the shared web logo:
+   `npm install --no-save sharp`, then `node scripts/generate-android-icon.cjs`.
+4. Run `npx expo install --check`.
+5. Generate Android native files with `npx expo prebuild --platform android`.
+6. Use `npx expo run:android` on an Android development machine. The separate iOS setup remains unchanged.
 
 The Supabase URL and publishable key in `.env.example` are public client configuration, not secrets. Never put service-role keys, signing keys or private API credentials in the app bundle.
 
@@ -60,11 +62,13 @@ The keystore and passwords must never be committed to Git, placed in app assets,
 
 Run **Actions → ZYNTH Android APK Release → Run workflow** on the intended release commit. The workflow:
 
-1. Validates all four signing secrets and stops if any are missing.
-2. Generates the native Android project.
-3. Signs the APK with the permanent ZYNTH key.
-4. Verifies the APK signature and package ID `surf.devs.zynth`.
-5. Publishes the APK as a GitHub Actions artifact for 30 days.
+1. Copies and validates the public mobile configuration from `.env.example` before building.
+2. Generates the Android launcher PNG from the shared ZYNTH SVG logo.
+3. Validates all signing secrets and stops if any are missing.
+4. Generates the native Android project.
+5. Signs the APK with the permanent ZYNTH key.
+6. Verifies the APK signature and package ID `surf.devs.zynth`.
+7. Publishes the APK as a GitHub Release with a SHA-256 checksum.
 
 The Android version code is incremented from the GitHub workflow run number. Every release must be built from the intended release commit; do not rerun an older build and publish it over a newer version.
 
