@@ -2,6 +2,11 @@ name: ZYNTH Android APK Release
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/native-release.yml"
+      - "mobile/**"
 
 permissions:
   contents: write
@@ -173,6 +178,7 @@ jobs:
             echo "Clean-install and launch smoke test passed on Android API 35."
 
       - name: Publish APK as a GitHub Release
+        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
           APP_VERSION: ${{ steps.app-version.outputs.version }}
