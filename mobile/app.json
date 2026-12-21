@@ -18,17 +18,27 @@
     "android": {
       "package": "surf.devs.zynth",
       "versionCode": 1,
-      "permissions": ["INTERNET", "VIBRATE"]
+      "permissions": [
+        "INTERNET",
+        "VIBRATE"
+      ]
     },
     "plugins": [
       "expo-router",
-      ["expo-secure-store", {
-        "configureAndroidBackup": true,
-        "faceIDPermission": "Allow ZYNTH to protect your sign-in session."
-      }],
-      ["expo-local-authentication", {
-        "faceIDPermission": "Use Face ID to securely unlock your ZYNTH account."
-      }]
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true,
+          "faceIDPermission": "Allow ZYNTH to protect your sign-in session."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Use Face ID to securely unlock your ZYNTH account."
+        }
+      ],
+      "./plugins/withAndroidReleaseSigning"
     ],
     "extra": {
       "apiOrigin": "https://zynth.devs.surf"
