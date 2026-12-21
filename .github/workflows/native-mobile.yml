@@ -54,8 +54,11 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Generate Android launcher icon from the shared ZYNTH logo
         run: |
-          npm install --no-save --no-audit --no-fund sharp
-          node scripts/generate-android-icon.cjs
+          set -euo pipefail
+          TOOL_DIR="$RUNNER_TEMP/zynth-icon-tool"
+          mkdir -p "$TOOL_DIR"
+          npm install --prefix "$TOOL_DIR" --no-save --no-audit --no-fund sharp
+          NODE_PATH="$TOOL_DIR/node_modules" node scripts/generate-android-icon.cjs
       - name: Upload generated mobile lockfile
         uses: actions/upload-artifact@v4
         with:
