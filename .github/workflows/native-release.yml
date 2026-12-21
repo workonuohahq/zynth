@@ -37,7 +37,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: platform-tools platforms;android-36 build-tools;36.0.0
+          packages: platforms;android-36 build-tools;36.0.0
 
       - name: Install pinned Bubblewrap CLI
         run: npm install --global @bubblewrap/cli@1.28.1
@@ -107,8 +107,41 @@ jobs:
           curl --fail --silent --show-error --max-time 30 "$BASE_URL/manifest.webmanifest" -o "$RUNNER_TEMP/zynth-manifest.webmanifest"
           curl --fail --silent --show-error --max-time 30 "$BASE_URL/.well-known/assetlinks.json" -o "$RUNNER_TEMP/assetlinks.json"
           cmp public/.well-known/assetlinks.json "$RUNNER_TEMP/assetlinks.json"
-          node -e "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8'))" "$RUNNER_TEMP/zynth-manifest.webmanifest"
-          bubblewrap validate --url="$BASE_URL"
+          node <<'NODE'
+          const assert = require("node:assert/strict");
+          const fs = require("node:fs");
+          const baseUrl = "https://zynth.devs.surf";
+          const webManifest = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/zynth-manifest.webmanifest", "utf8"));
+          const twaManifest = JSON.parse(fs.readFileSync("twa/twa-manifest.json", "utf8"));
+          const assetLinks = JSON.parse(fs.readFileSync("public/.well-known/assetlinks.json", "utf8"));
+          const expectedOrigin = new URL(baseUrl).origin;
+
+          assert.equal(webManifest.name, "ZYNTH");
+          assert.equal(webManifest.short_name, "ZYNTH");
+          assert.equal(webManifest.start_url, "/pwa-boot");
+          assert.equal(webManifest.scope, "/");
+          assert.equal(webManifest.display, "standalone");
+          assert.equal(new URL(webManifest.start_url, baseUrl).origin, expectedOrigin);
+
+          assert.equal(twaManifest.packageId, "surf.devs.zynth");
+          assert.equal(twaManifest.host, new URL(baseUrl).hostname);
+          assert.equal(twaManifest.startUrl, "/pwa-boot?source=twa");
+
+          const association = assetLinks.find((entry) =>
+            entry.target?.namespace === "android_app" &&
+            entry.target?.package_name === twaManifest.packageId
+          );
+          assert.ok(association, "Digital Asset Links must identify the official ZYNTH Android package.");
+          assert.ok(association.relation?.includes("delegate_permission/common.handle_all_urls"));
+          const normalize = (value) => value.replace(/:/g, "").toLowerCase();
+          const expectedFingerprint = normalize(twaManifest.fingerprints[0].value);
+          assert.ok(
+            association.target.sha256_cert_fingerprints.some((value) => normalize(value) === expectedFingerprint),
+            "Digital Asset Links must contain the official ZYNTH signing certificate."
+          );
+
+          console.log("Production PWA manifest and Android domain association checks passed.");
+          NODE
 
       - name: Build the signed Trusted Web Activity APK
         env:
