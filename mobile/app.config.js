@@ -12,6 +12,10 @@ module.exports = ({ config }) => {
     android: {
       ...(base.android || {}),
       versionCode
+    },
+    extra: {
+      ...(base.extra || {}),
+      androidBuildNumber: versionCode
     }
   };
 };
