@@ -8,12 +8,16 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 test("Android app releases are served from GitHub Releases with a temporary legacy fallback", () => {
   const route = read("../../app/api/pwa/android/route.ts");
   const component = read("../../components/admin-pwa.tsx");
-  assert.match(route, /api\.github\.com\/repos\/workonuohahq\/zynth\/releases\/latest/);
-  assert.match(route, /browser_download_url/);
+  const releases = read("../../lib/pwa/github-releases.ts");
+  assert.match(releases, /api\.github\.com\/repos\/workonuohahq\/zynth/);
+  assert.match(releases, /releases\?per_page=100/);
+  assert.match(releases, /versionCode: parsed\.buildNumber/);
+  assert.match(releases, /browser_download_url/);
+  assert.match(route, /getLatestAndroidGithubRelease/);
   assert.match(route, /getLegacyRelease/);
   assert.match(route, /NextResponse\.redirect\(release\.downloadUrl/);
   assert.match(component, /actions\/workflows\/native-release\.yml/);
-  assert.match(component, /Open Android release workflow/);
+  assert.match(component, /Build & publish a new Android version/);
   assert.doesNotMatch(component, /uploadToSignedUrl|type="file"|createSupabaseBrowserClient/);
 });
 
@@ -76,4 +80,47 @@ test("Device detection distinguishes Android, Mac, Windows and ChromeOS", () => 
   assert.deepEqual(mac, { family: "mac", browser: "Safari" });
   assert.deepEqual(windows, { family: "windows", browser: "Edge" });
   assert.deepEqual(chromeos, { family: "chromeos", browser: "Chrome" });
+});
+
+
+test("Admin app release manager reads release history without requiring a GitHub write token", () => {
+  const route = read("../../app/api/admin/pwa/releases/route.ts");
+  const component = read("../../components/admin-pwa.tsx");
+  assert.match(route, /getAdminContext/);
+  assert.match(route, /set_installation_paused/);
+  assert.doesNotMatch(route, /delete_release|GITHUB_RELEASE_TOKEN|Authorization: `Bearer/);
+  assert.match(component, /Previous app versions/);
+  assert.match(component, /Pause installations/);
+  assert.match(component, /Resume installations/);
+  assert.doesNotMatch(component, /type="file"|uploadToSignedUrl|createSupabaseBrowserClient/);
+});
+
+test("Android installation controls are publicly readable but writable only by administrators", () => {
+  const migration = read("../../supabase/migrations/20261221110000_zynth_app_release_controls.sql");
+  assert.match(migration, /enable row level security/);
+  assert.match(migration, /for select to anon, authenticated/);
+  assert.match(migration, /for insert to authenticated/);
+  assert.match(migration, /for update to authenticated/);
+  assert.match(migration, /zynth_has_role\(auth\.uid\(\), 'admin'\)/);
+  assert.match(migration, /account_status = 'active'/);
+  assert.doesNotMatch(migration, /grant .*update .* to anon/i);
+});
+
+test("Android native app requires a newer GitHub build before opening the workspace", () => {
+  const gate = read("../../mobile/src/components/native-release-gate.tsx");
+  const layout = read("../../mobile/app/_layout.tsx");
+  assert.match(gate, /versionCode/);
+  assert.match(gate, /latestBuild > installedBuild/);
+  assert.match(gate, /install\?update=1/);
+  assert.match(gate, /A new version is required/);
+  assert.match(layout, /NativeReleaseGate/);
+});
+
+test("Install page respects installation pause but allows mandatory updates through", () => {
+  const page = read("../../app/install/page.tsx");
+  const route = read("../../app/api/pwa/android/route.ts");
+  assert.match(page, /installationPaused/);
+  assert.match(page, /updateMode/);
+  assert.match(page, /download=1&update=1/);
+  assert.match(route, /installationPaused && !isMandatoryUpdate/);
 });

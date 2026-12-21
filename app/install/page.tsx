@@ -12,7 +12,7 @@ declare global {
   }
 }
 
-type AndroidRelease = { available: boolean; release: { version: string; fileName: string; fileSize: number } | null };
+type AndroidRelease = { available: boolean; installationPaused?: boolean; release: { version: string; versionCode?: number; fileName: string; fileSize: number } | null };
 
 function getDeviceInfo(): DeviceInfo {
   const detected = detectDeviceInfo(navigator.userAgent || "", navigator.platform || "", navigator.maxTouchPoints || 0);
@@ -39,9 +39,11 @@ export default function InstallPage() {
   const [installing, setInstalling] = useState(false);
   const [downloadStarted, setDownloadStarted] = useState(false);
   const [nextPath, setNextPath] = useState("/dashboard");
+  const [updateMode, setUpdateMode] = useState(false);
 
   useEffect(() => {
     setNextPath(getNextPath());
+    setUpdateMode(new URLSearchParams(window.location.search).get("update") === "1");
     const info = getDeviceInfo();
     setDevice(info);
     setInstalled(info.standalone);
@@ -128,8 +130,10 @@ export default function InstallPage() {
         </div>
 
         {checking ? <div className="pwa-checking" aria-live="polite"><span/>Checking the available ZYNTH app release…</div>
+          : isAndroid && release?.installationPaused && !updateMode ? <div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><LockKeyhole size={17}/></div><div><b>New Android installations are temporarily paused</b><p>ZYNTH is carrying out an app distribution update. Please check again later. Existing users who need a mandatory update can use their in-app update prompt.</p></div></div>
           : isAndroid && release?.available ? <div className="pwa-install-actions">
-              <a className="pwa-install-btn pwa-install-premium-btn" href="/api/pwa/android?download=1" onClick={() => setDownloadStarted(true)}><span className="pwa-install-btn-label">Download Android app · v{release.release?.version}</span><ArrowDownToLine size={17}/></a>
+              {updateMode ? <div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><ShieldCheck size={17}/></div><div><b>Required ZYNTH update</b><p>Your installed app needs the latest version before you can continue. Download and install this official update, then reopen ZYNTH.</p></div></div> : null}
+              <a className="pwa-install-btn pwa-install-premium-btn" href={updateMode ? "/api/pwa/android?download=1&update=1" : "/api/pwa/android?download=1"} onClick={() => setDownloadStarted(true)}><span className="pwa-install-btn-label">{updateMode ? "Download required update" : "Download Android app"} · v{release.release?.version}</span><ArrowDownToLine size={17}/></a>
               <div className="pwa-ios-guide pwa-manual-guide"><div className="pwa-guide-icon"><Download size={17}/></div><div><b>{downloadStarted ? "Your APK download has started" : "After the download"}</b><p>Open the downloaded APK from your notification or Downloads folder. If Android asks, allow your browser or file manager to install unknown apps, then return to the APK and tap Install. Android requires you to approve this step; a website cannot install an APK silently.</p><small>{formatBytes(release.release?.fileSize || 0)} · Official ZYNTH Android package</small></div></div>
             </div>
           : installed ? <div className="pwa-ios-guide pwa-success-guide"><div className="pwa-guide-icon"><CheckCircle2 size={17}/></div><div><b>ZYNTH is installed</b><p>Open ZYNTH from your home screen, Dock or app launcher to continue.</p></div></div>
