@@ -31,6 +31,10 @@ test("Android release workflow verifies and publishes the full signed APK withou
   assert.match(workflow, /sha256sum/);
   assert.match(workflow, /Trusted Web Activity/);
   assert.match(workflow, /2147483648/);
+  assert.match(workflow, /Production PWA manifest and Android domain association checks passed/);
+  assert.match(workflow, /sha256_cert_fingerprints/);
+  assert.doesNotMatch(workflow, /bubblewrap validate|pagespeedonline/i);
+  assert.doesNotMatch(workflow, /platform-tools/);
   assert.doesNotMatch(workflow, /50 \* 1024 \* 1024|52428800/);
 });
 
