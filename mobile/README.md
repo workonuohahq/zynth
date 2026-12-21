@@ -1,3 +1,5 @@
+> **Legacy workspace — not used for current app distribution.** The production Android APK is now generated as a Trusted Web Activity from the root ZYNTH web app. iOS/native work is paused for a future phase. This workspace is retained as historical source only; do not use its old workflows to publish Android builds.
+
 # ZYNTH native applications
 
 The native application lives in this isolated Expo / React Native workspace. It is a real native Android and iOS app with locally bundled React Native screens; it does not load the production website in a remote WebView.
