@@ -76,6 +76,8 @@ jobs:
         run: npm run typecheck
       - name: Generate Android project
         run: npx expo prebuild --platform android --no-install
+      - name: Configure Gradle to use the preinstalled JDK
+        run: node ../scripts/prepare-native-gradle-ci.cjs
       - name: Build Android debug APK
         run: |
           cd android
