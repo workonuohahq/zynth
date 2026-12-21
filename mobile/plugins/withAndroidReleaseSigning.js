@@ -7,7 +7,7 @@ function withAndroidReleaseSigning(config) {
     // Build a phone-ready ARM64 APK instead of bundling four CPU architectures
     // into one oversized universal APK. This keeps the direct website download
     // compatible with the existing 50 MiB Supabase upload limit.
-    if (!/\bsplits\s*\{/.test(contents)) {
+    if (process.env.ANDROID_RELEASE_SIGNING_ENABLED === "true" && !/\bsplits\s*\{/.test(contents)) {
       const androidBlock = /\bandroid\s*\{/;
       if (!androidBlock.test(contents)) throw new Error("Android configuration block not found.");
       const abiSplits = [
