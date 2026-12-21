@@ -257,13 +257,13 @@ jobs:
           set -euo pipefail
           TAG="android-v${APP_VERSION}-build-${GITHUB_RUN_NUMBER}"
           TITLE="ZYNTH Android v${APP_VERSION} (build ${GITHUB_RUN_NUMBER})"
-          NOTES="$(printf 'Official signed ZYNTH Android application.\\n\\n- Package: surf.devs.zynth\\n- Version: %s\\n- Build: %s\\n- APK size: %s bytes\\n- Includes the complete universal Android build.\\n- SHA-256 checksum is attached.' "$APP_VERSION" "$GITHUB_RUN_NUMBER" "$APK_SIZE")"
+          NOTES="$(printf 'Official signed ZYNTH Android application.\n\n- Package: surf.devs.zynth\n- Version: %s\n- Build: %s\n- APK size: %s bytes\n- Includes the complete universal Android build.\n- SHA-256 checksum is attached.' "$APP_VERSION" "$GITHUB_RUN_NUMBER" "$APK_SIZE")"
 
-          gh release create "$TAG" \\
-            "$RUNNER_TEMP/zynth-release/$ASSET_NAME#ZYNTH Android APK" \\
-            "$RUNNER_TEMP/zynth-release/$ASSET_NAME.sha256#SHA-256 checksum" \\
-            --repo "$GITHUB_REPOSITORY" \\
-            --title "$TITLE" \\
-            --notes "$NOTES" \\
-            --target "$GITHUB_SHA" \\
+          gh release create "$TAG" \
+            "$RUNNER_TEMP/zynth-release/$ASSET_NAME#ZYNTH Android APK" \
+            "$RUNNER_TEMP/zynth-release/$ASSET_NAME.sha256#SHA-256 checksum" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$TITLE" \
+            --notes "$NOTES" \
+            --target "$GITHUB_SHA" \
             --latest
