@@ -187,6 +187,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: "yes"
+          ASSET_NAME: ${{ steps.verify.outputs.asset_name }}
         with:
           api-level: 28
           arch: x86_64
@@ -194,7 +195,7 @@ jobs:
           disable-animations: true
           script: |
             set -euo pipefail
-            APK="$GITHUB_WORKSPACE/mobile/android/app/build/outputs/apk/release/app-release.apk"
+            APK="$RUNNER_TEMP/$ASSET_NAME"
             test -s "$APK"
             adb wait-for-device
             if ! timeout 300s adb install --no-streaming "$APK"; then
