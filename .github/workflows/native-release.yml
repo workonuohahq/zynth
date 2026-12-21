@@ -47,6 +47,41 @@ jobs:
         working-directory: mobile
         run: npm install --no-audit --no-fund
 
+      - name: Configure public app environment
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          cp .env.example .env
+          node <<'NODE'
+          const fs = require("node:fs");
+          const values = Object.fromEntries(
+            fs.readFileSync(".env", "utf8")
+              .split(/\r?\n/)
+              .filter(line => line.trim() && !line.trim().startsWith("#"))
+              .map(line => {
+                const index = line.indexOf("=");
+                return [line.slice(0, index).trim(), line.slice(index + 1).trim()];
+              })
+          );
+          for (const key of ["EXPO_PUBLIC_API_ORIGIN", "EXPO_PUBLIC_SUPABASE_URL", "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"]) {
+            if (!values[key] || values[key].includes("YOUR_") || values[key].includes("REPLACE_ME")) {
+              throw new Error("Missing required public mobile configuration: " + key);
+            }
+          }
+          console.log("Public mobile configuration is present; values are not printed.");
+          NODE
+
+      - name: Generate Android launcher icon from the web logo
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          TOOL_DIR="$RUNNER_TEMP/zynth-icon-tool"
+          mkdir -p "$TOOL_DIR"
+          printf '{"private":true}\n' > "$TOOL_DIR/package.json"
+          npm install --prefix "$TOOL_DIR" --no-audit --no-fund sharp
+          NODE_PATH="$TOOL_DIR/node_modules" node scripts/generate-android-icon.cjs
+          test -s assets/zynth-android-foreground.png
+
       - name: Restore signing key and detect its alias
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
