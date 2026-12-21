@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   icons: {
     icon: "/icons/zynth-icon.svg",
-    apple: "/icons/zynth-apple-touch-icon.png"
+    apple: "/apple-icon"
   },
   appleWebApp: {
     capable: true,
