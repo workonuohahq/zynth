@@ -94,7 +94,7 @@ export default function AdminPwa() {
             <a className="admin-pwa-test-link" href="/api/pwa/android?download=1"><Download size={14}/> Test download</a>
           </div> : <div className="admin-pwa-empty"><FileArchive size={24}/><b>No Android APK published yet</b><p>Run the signed Android release workflow. The PWA remains available while the first GitHub Release is prepared.</p></div>}
           <a className="admin-pwa-test-link admin-pwa-releases-link" href={RELEASES_URL} target="_blank" rel="noreferrer">View all Android releases <ExternalLink size={13}/></a>
-          {release && <p className="admin-pwa-notice"><CheckCircle2 size={15}/> The public install page is using the latest verified release asset.</p>}
+          {release && <p className="admin-pwa-notice"><CheckCircle2 size={15}/> {release.source === "github" ? "The public install page is using the latest GitHub Release asset." : "The previous Supabase-hosted APK remains available until the first GitHub release is published."}</p>}
         </section>
       </div>
     </section>
