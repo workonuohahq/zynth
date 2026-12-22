@@ -158,7 +158,7 @@ begin
 
   select r.key into v_role_key from public.zynth_roles r
   where r.id=new.role_id and r.is_active;
-  if v_role_key<>'zpa' then return new; end if;
+  if v_role_key is distinct from 'zpa' then return new; end if;
 
   if new.is_active and (new.expires_at is null or new.expires_at>now()) then
     if tg_op='INSERT' or not old.is_active or old.assigned_at is distinct from new.assigned_at then
@@ -457,8 +457,8 @@ begin
           and (ur.expires_at is null or ur.expires_at>now())
       )
     order by sc.ends_at,sc.zpa_id
-    for update of sc skip locked
-    limit 1;
+    limit 1
+    for update of sc skip locked;
     if not found then exit; end if;
 
     select count(*) into v_qualified_count
