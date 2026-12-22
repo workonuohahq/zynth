@@ -21,6 +21,7 @@ type ManagerResponse = {
   forceUpdateEnabled: boolean;
   minimumSupportedVersionCode: number;
   updateMessage: string;
+  releaseHistoryUnavailable?: boolean;
 };
 const WORKFLOW_URL = "https://github.com/workonuohahq/zynth/actions/workflows/native-release.yml";
 const RELEASES_URL = "https://github.com/workonuohahq/zynth/releases";
@@ -188,7 +189,7 @@ export default function AdminPwa() {
         </label>
         <div className={styles.controlFooter}>
           <span className={styles.helper}>Publish and test the replacement APK before enabling enforcement.</span>
-          <button className={styles.primaryAction} type="button" disabled={saving || loading || !current || minimumInvalid} onClick={saveMandatoryUpdate}>
+          <button className={styles.primaryAction} type="button" disabled={saving || loading || (data.forceUpdateEnabled && !current) || minimumInvalid} onClick={saveMandatoryUpdate}>
             <ShieldCheck size={15}/>{saving ? "Saving settings…" : "Save update policy"}
           </button>
         </div>
@@ -211,7 +212,7 @@ export default function AdminPwa() {
                 {current.checksum && <a href={current.checksum.browser_download_url} target="_blank" rel="noreferrer">SHA-256</a>}
               </div>
             </div>
-          ) : <div className={styles.empty}><FileArchive size={24}/><b>No Android release yet</b><p>Run the signed release workflow to publish the first APK.</p></div>}
+          ) : data.releaseHistoryUnavailable ? <div className={styles.empty}><AlertCircle size={24}/><b>Release history unavailable</b><p>GitHub could not be reached. Installation and update controls remain usable.</p></div> : <div className={styles.empty}><FileArchive size={24}/><b>No Android release yet</b><p>Run the signed release workflow to publish the first APK.</p></div>}
           <a className={styles.workflowLink} href={WORKFLOW_URL} target="_blank" rel="noreferrer"><Smartphone size={16}/> Build & publish a new Android version <ArrowUpRight size={15}/></a>
           <p className={styles.footnote}>The release workflow builds the web-powered Android app, verifies its package identity and signing certificate, then publishes the APK and checksum.</p>
         </section>
@@ -229,7 +230,7 @@ export default function AdminPwa() {
                 <a href={release.apk.browser_download_url} target="_blank" rel="noreferrer">Download APK <ArrowUpRight size={12}/></a></div>
               <a className={styles.external} href={release.releaseUrl} target="_blank" rel="noreferrer" aria-label={`Open version ${release.version} release`}><ExternalLink size={14}/></a>
             </article>)}</div>
-          ) : <div className={styles.empty}><FileArchive size={22}/><b>No previous versions</b><p>Older releases will appear here automatically when a new build is published.</p></div>}
+          ) : data.releaseHistoryUnavailable ? <div className={styles.empty}><AlertCircle size={22}/><b>History temporarily unavailable</b><p>Refresh after GitHub connectivity is restored.</p></div> : <div className={styles.empty}><FileArchive size={22}/><b>No previous versions</b><p>Older releases will appear here automatically when a new build is published.</p></div>}
           <a className={styles.archiveLink} href={RELEASES_URL} target="_blank" rel="noreferrer">Open complete GitHub release archive <ArrowUpRight size={14}/></a>
         </section>
       </div>
