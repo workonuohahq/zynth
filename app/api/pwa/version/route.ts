@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getLatestAndroidGithubRelease } from "@/lib/pwa/github-releases";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +17,6 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const platform = params.get("platform") === "android" ? "android" : "web";
     const installedBuild = Math.max(0, Number.parseInt(params.get("build") || "0", 10) || 0);
-    const release = platform === "android" ? await getLatestAndroidGithubRelease() : null;
     const minimumBuild = Number(data?.minimum_supported_version_code || 0);
     const forceEnabled = Boolean(data?.force_update_enabled);
     const updateRequired = platform === "android" && forceEnabled && installedBuild < minimumBuild;
@@ -29,13 +27,7 @@ export async function GET(request: Request) {
       forceUpdateEnabled: forceEnabled,
       minimumSupportedVersionCode: minimumBuild,
       updateRequired,
-      updateMessage: data?.update_message || "A new version of ZYNTH is required. Please update to continue.",
-      latestRelease: release ? {
-        version: release.version,
-        versionCode: release.versionCode,
-        downloadUrl: "/api/pwa/android?download=1&update=1",
-        releaseUrl: release.releaseUrl
-      } : null
+      updateMessage: data?.update_message || "A new version of ZYNTH is required. Please update to continue."
     }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
     console.error("[PWA_VERSION_CHECK_FAILED]", error);
