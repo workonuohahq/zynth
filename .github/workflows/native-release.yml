@@ -163,7 +163,7 @@ jobs:
 
           assert.equal(twaManifest.packageId, "surf.devs.zynth");
           assert.equal(twaManifest.host, new URL(baseUrl).hostname);
-          assert.match(twaManifest.startUrl, /^\\/pwa-boot\\?source=twa&build=\\d+$/);
+          assert.match(twaManifest.startUrl, /^\/pwa-boot\?source=twa&build=\d+$/);
           assert.equal(Number(new URL(twaManifest.startUrl, baseUrl).searchParams.get("build")), twaManifest.appVersionCode);
 
           const association = assetLinks.find((entry) =>
