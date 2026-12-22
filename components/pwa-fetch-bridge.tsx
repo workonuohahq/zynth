@@ -43,7 +43,16 @@ export default function PwaFetchBridge() {
         }
       } catch {}
 
-      return originalFetch(input, { ...(init || {}), headers });
+      const response = await originalFetch(input, { ...(init || {}), headers });
+      if (response.status === 426) {
+        try {
+          const build = window.sessionStorage.getItem("zynth-android-build") || "0";
+          window.location.replace("/pwa-boot?source=twa&build=" + encodeURIComponent(build));
+        } catch {
+          window.location.replace("/pwa-boot?source=twa&build=0");
+        }
+      }
+      return response;
     };
 
     return () => {

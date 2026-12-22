@@ -40,14 +40,24 @@ export default function PwaBootPage() {
 
       try {
         if (androidTwa) {
-          const response = await fetch(`/api/pwa/version?platform=android&build=${build}`, { cache: "no-store" });
-          if (!response.ok) throw new Error("Version verification is temporarily unavailable.");
-          const version = await response.json() as VersionCheck;
-          if (cancelled) return;
-          if (version.updateRequired) {
-            setUpdate(version);
-            setChecking(false);
-            return;
+          try {
+            const response = await fetch(`/api/pwa/version?platform=android&build=${build}`, { cache: "no-store" });
+            if (response.ok) {
+              const version = await response.json() as VersionCheck;
+              if (cancelled) return;
+              if (version.updateRequired) {
+                setUpdate(version);
+                setChecking(false);
+                return;
+              }
+            } else {
+              console.warn("[ZYNTH_VERSION_CHECK_UNAVAILABLE]", response.status);
+            }
+          } catch (error) {
+            // A temporary version-service outage must not lock out every
+            // existing user. Protected APIs still enforce the gate when
+            // the control plane is available.
+            console.warn("[ZYNTH_VERSION_CHECK_UNAVAILABLE]", error);
           }
           try { window.sessionStorage.setItem("zynth-android-build", String(build)); } catch {}
         }

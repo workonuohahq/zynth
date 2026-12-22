@@ -94,9 +94,9 @@ export async function proxy(request:NextRequest){
         .from("zynth_app_release_controls")
         .select("force_update_enabled,minimum_supported_version_code")
         .eq("platform", "android").maybeSingle();
-      if (controlsError) return NextResponse.json({ error: "App version could not be verified." }, { status: 503 });
+      if (controlsError) console.error("[ANDROID_VERSION_ENFORCEMENT_UNAVAILABLE]", controlsError);
       const installedBuild = Number.parseInt(request.headers.get("x-zynth-android-build") || "0", 10) || 0;
-      if (controls?.force_update_enabled && installedBuild < Number(controls.minimum_supported_version_code || 0)) {
+      if (!controlsError && controls?.force_update_enabled && installedBuild < Number(controls.minimum_supported_version_code || 0)) {
         return NextResponse.json({
           error: "A newer ZYNTH Android version is required.",
           code: "APP_UPDATE_REQUIRED",
