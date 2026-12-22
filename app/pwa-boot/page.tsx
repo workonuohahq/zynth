@@ -83,9 +83,12 @@ export default function PwaBootPage() {
         const response = await fetch("/api/pwa/activate", {
           method: "POST", credentials: "include", cache: "no-store", headers
         });
-        if (!response.ok) throw new Error("Activation failed");
-        const data = await response.json();
-        if (!data.token) throw new Error("Credential missing");
+        const data = await response.json().catch(() => null) as { token?: string; error?: string; code?: string } | null;
+        if (!response.ok) {
+          const fallback = `Activation failed (HTTP ${response.status}). Please retry.`;
+          throw new Error(data?.error || fallback);
+        }
+        if (!data?.token) throw new Error("Credential missing");
         await setPwaCredential(data.token);
         if (!cancelled) window.location.replace(getNextPath());
       } catch (error) {

@@ -49,5 +49,11 @@ test("Installed-device activation fails closed when security-device registration
   assert.match(activation, /x-zynth-native-platform/);
   assert.match(activation, /nativePlatform && \(!deviceId \|\| !sessionId\)/);
   assert.match(activation, /revoked_at: new Date\(\)\.toISOString\(\)/);
-  assert.match(activation, /Native device and session security registration is unavailable/);
+  assert.match(activation, /DEVICE_REGISTRATION_FAILED/);
+  assert.match(activation, /SESSION_REGISTRATION_FAILED/);
+  assert.match(activation, /PWA_ACTIVATION_FAILURE/);
+  assert.match(activation, /CREDENTIAL_CREATE_FAILED/);
+  const boot = read("../../app/pwa-boot/page.tsx");
+  assert.match(boot, /response\.status/);
+  assert.match(boot, /data\?\.error \|\| fallback/);
 });
