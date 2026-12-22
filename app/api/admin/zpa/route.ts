@@ -5,9 +5,13 @@ export async function GET(){
   try{
     const {supabase,user}=await getAdminContext();
     if(!user)return NextResponse.json({error:"Admin authorization required."},{status:403});
-    const {data,error}=await supabase.rpc("zynth_admin_zpa_dashboard",{p_admin_id:user.id});
+    const [{data,error},{data:salaryData,error:salaryError}]=await Promise.all([
+      supabase.rpc("zynth_admin_zpa_dashboard",{p_admin_id:user.id}),
+      supabase.rpc("zynth_admin_zpa_salary_dashboard",{p_admin_id:user.id})
+    ]);
     if(error)throw error;
-    return NextResponse.json(data);
+    if(salaryError)throw salaryError;
+    return NextResponse.json({...data,salary:salaryData||null});
   }catch(error){
     console.error(error);
     return NextResponse.json({error:"Unable to load ZPA management."},{status:500});
@@ -37,9 +41,20 @@ export async function POST(req:Request){
         p_capital_rate:capitalRate,
         p_minimum_qualifying_investment:minimumQualifyingInvestment
       }));
-    }else if(b.action==="milestones"){
-      if(!Array.isArray(b.milestones))return NextResponse.json({error:"Milestones must be an array."},{status:400});
-      ({data,error}=await supabase.rpc("zynth_admin_zpa_milestones",{p_admin_id:user.id,p_milestones:b.milestones}));
+    }else if(b.action==="salary_settings"){
+      const salaryAmount=Number(b.salary_amount);
+      const requiredQualifiedInvestors=Number(b.required_qualified_investors);
+      const minimumRetentionRate=Number(b.minimum_retention_rate);
+      if(!Number.isFinite(salaryAmount)||!Number.isFinite(requiredQualifiedInvestors)||!Number.isInteger(requiredQualifiedInvestors)||!Number.isFinite(minimumRetentionRate)){
+        return NextResponse.json({error:"Invalid ZPA salary settings."},{status:400});
+      }
+      ({data,error}=await supabase.rpc("zynth_admin_zpa_salary_settings",{
+        p_admin_id:user.id,
+        p_enabled:Boolean(b.enabled),
+        p_salary_amount:salaryAmount,
+        p_required_qualified_investors:requiredQualifiedInvestors,
+        p_minimum_retention_rate:minimumRetentionRate
+      }));
     }else if(b.action==="detail"){
       ({data,error}=await supabase.rpc("zynth_admin_zpa_detail",{p_admin_id:user.id,p_zpa_id:String(b.zpa_id)}));
     }else{
