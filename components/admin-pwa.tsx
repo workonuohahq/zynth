@@ -48,8 +48,9 @@ export default function AdminPwa() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function load() {
-    setLoading(true); setError("");
+  async function load(silent = false) {
+    if (!silent) setLoading(true);
+    setError("");
     try {
       const response = await fetch("/api/admin/pwa/releases", { cache: "no-store" });
       const payload = await response.json() as ManagerResponse & { error?: string };
@@ -60,12 +61,12 @@ export default function AdminPwa() {
       // failed refresh. Preserve the independent installation/update controls.
       setData(current => ({ ...current, releases: [], releaseHistoryUnavailable: true, githubSyncedAt: null }));
       setError(reason instanceof Error ? reason.message : "Could not load GitHub releases.");
-    } finally { setLoading(false); }
+    } finally { if (!silent) setLoading(false); }
   }
   useEffect(() => {
     void load();
     const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") void load();
+      if (document.visibilityState === "visible") void load(true);
     };
     window.addEventListener("focus", refreshWhenVisible);
     document.addEventListener("visibilitychange", refreshWhenVisible);
