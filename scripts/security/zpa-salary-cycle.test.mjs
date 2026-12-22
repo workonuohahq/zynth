@@ -51,3 +51,21 @@ test("ZPA dashboards no longer expose milestone targets and show salary history"
   assert.match(desk, /salary\.history/);
   assert.match(desk, /serverOffset/);
 });
+
+test("Dashboard RPCs no longer contain milestone eligibility or calendar-month targets", () => {
+  const sql = read("../../supabase/migrations/20261222140000_zpa_30_day_salary_cycle.sql").toLowerCase();
+  const userStart = sql.lastIndexOf("create or replace function public.zynth_zpa_dashboard");
+  const adminStart = sql.lastIndexOf("create or replace function public.zynth_admin_zpa_dashboard");
+  assert.ok(userStart >= 0 && adminStart >= 0);
+  const userEnd = sql.indexOf("$function$;", userStart) + "$function$;".length;
+  const adminEnd = sql.indexOf("$function$;", adminStart) + "$function$;".length;
+  assert.doesNotMatch(sql.slice(userStart, userEnd), /milestone|cycle_month|month_end_withheld/);
+  assert.doesNotMatch(sql.slice(adminStart, adminEnd), /milestone|month_end_withheld/);
+});
+
+test("Multi-role updates preserve an active ZPA assignment timestamp", () => {
+  const migration = read("../../supabase/migrations/20261222140000_zpa_30_day_salary_cycle.sql");
+  assert.match(migration, /and 'zpa'=any\(new_keys\)/);
+  assert.match(migration, /on conflict \(user_id,role_id\) do nothing/);
+  assert.match(migration, /zynth_zpa_salary_role_sync/);
+});
