@@ -22,6 +22,7 @@ type ManagerResponse = {
   minimumSupportedVersionCode: number;
   updateMessage: string;
   releaseHistoryUnavailable?: boolean;
+  githubSyncedAt?: string | null;
 };
 const WORKFLOW_URL = "https://github.com/workonuohahq/zynth/actions/workflows/native-release.yml";
 const RELEASES_URL = "https://github.com/workonuohahq/zynth/releases";
@@ -39,7 +40,8 @@ function formatDate(value: string | null) {
 export default function AdminPwa() {
   const [data, setData] = useState<ManagerResponse>({
     releases: [], installationPaused: false, forceUpdateEnabled: false,
-    minimumSupportedVersionCode: 0, updateMessage: DEFAULT_MESSAGE
+    minimumSupportedVersionCode: 0, updateMessage: DEFAULT_MESSAGE,
+    releaseHistoryUnavailable: false, githubSyncedAt: null
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -54,10 +56,26 @@ export default function AdminPwa() {
       if (!response.ok) throw new Error(payload.error || "Could not load GitHub releases.");
       setData(payload);
     } catch (reason) {
+      // Never keep presenting a previous GitHub snapshot as current after a
+      // failed refresh. Preserve the independent installation/update controls.
+      setData(current => ({ ...current, releases: [], releaseHistoryUnavailable: true, githubSyncedAt: null }));
       setError(reason instanceof Error ? reason.message : "Could not load GitHub releases.");
     } finally { setLoading(false); }
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    void load();
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    const interval = window.setInterval(refreshWhenVisible, 60_000);
+    return () => {
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.clearInterval(interval);
+    };
+  }, []);
 
   async function postAction(body: Record<string, unknown>, success: (payload: any) => void) {
     setSaving(true); setError(""); setNotice("");
@@ -119,9 +137,16 @@ export default function AdminPwa() {
 
       <div className={styles.sectionHeading}>
         <div><span className={styles.eyebrow}>CONTROL CENTRE</span><h3>Distribution overview</h3></div>
-        <button className={styles.refresh} type="button" onClick={() => void load()} disabled={loading}>
-          <RefreshCw size={14} className={loading ? styles.spin : ""}/> Refresh data
-        </button>
+        <div>
+          <button className={styles.refresh} type="button" onClick={() => void load()} disabled={loading}>
+            <RefreshCw size={14} className={loading ? styles.spin : ""}/> Refresh data
+          </button>
+          <p className={styles.helper} aria-live="polite">
+            {data.githubSyncedAt ? `GitHub synced ${formatDate(data.githubSyncedAt)} · auto-refreshes every minute`
+              : data.releaseHistoryUnavailable ? "GitHub release history is currently unavailable"
+              : "Connecting to GitHub release history…"}
+          </p>
+        </div>
       </div>
 
       <div className={styles.metrics}>
@@ -221,7 +246,7 @@ export default function AdminPwa() {
         <section className={styles.releaseCard}>
           <div className={styles.cardHeading}>
             <div className={styles.headingIcon}><Clock3 size={18}/></div>
-            <div><span className={styles.eyebrow}>VERSION HISTORY</span><h3>Previous app versions</h3><p>Previous signed APKs remain available in the release archive for reference.</p></div>
+            <div><span className={styles.eyebrow}>VERSION HISTORY</span><h3>Previous app versions</h3><p>Only currently published GitHub releases with verified ZYNTH APK assets appear here. Deleted releases disappear after the next sync.</p></div>
             <span className={styles.count}>{history.length} {history.length === 1 ? "version" : "versions"}</span>
           </div>
           {loading ? <div className={styles.empty}>Loading release history…</div> : history.length ? (
