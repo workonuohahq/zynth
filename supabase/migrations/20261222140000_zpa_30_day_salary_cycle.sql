@@ -241,29 +241,23 @@ begin
     raise exception 'CANNOT_REMOVE_ADMIN_ACCESS_FROM_SELF';
   end if;
 
-  update public.zynth_user_roles ur
-  set is_active=false,expires_at=null
+  delete from public.zynth_user_roles ur
   where ur.user_id=p_user_id
-    and not exists (
-      select 1 from public.zynth_roles r
-      where r.id=ur.role_id and r.key=any(new_keys)
+    and not (
+      exists (
+        select 1 from public.zynth_roles r
+        where r.id=ur.role_id and r.key='zpa'
+      )
+      and 'zpa'=any(new_keys)
+      and ur.is_active
+      and (ur.expires_at is null or ur.expires_at>now())
     );
 
   foreach k in array new_keys loop
     select id into v_role_id from public.zynth_roles where key = k;
     insert into public.zynth_user_roles(user_id, role_id, assigned_by, is_active)
     values(p_user_id, v_role_id, auth.uid(), true)
-    on conflict (user_id,role_id) do update
-    set is_active=true,
-        assigned_by=excluded.assigned_by,
-        assigned_at=case
-          when public.zynth_user_roles.is_active
-            and (public.zynth_user_roles.expires_at is null or public.zynth_user_roles.expires_at>now())
-          then public.zynth_user_roles.assigned_at else now() end,
-        expires_at=case
-          when public.zynth_user_roles.is_active
-            and (public.zynth_user_roles.expires_at is null or public.zynth_user_roles.expires_at>now())
-          then public.zynth_user_roles.expires_at else null end;
+    on conflict (user_id,role_id) do nothing;
   end loop;
 
   update public.users
