@@ -69,3 +69,19 @@ test("Multi-role updates preserve an active ZPA assignment timestamp", () => {
   assert.match(migration, /on conflict \(user_id,role_id\) do nothing/);
   assert.match(migration, /zynth_zpa_salary_role_sync/);
 });
+
+test("Retired milestone schema is physically removed by the cleanup migration", () => {
+  const cleanup = read("../../supabase/migrations/20261222195000_purge_legacy_zpa_milestone_schema.sql");
+  assert.match(cleanup, /drop table if exists public\.zynth_zpa_milestones/i);
+  assert.match(cleanup, /drop column if exists milestone_threshold/i);
+  assert.match(cleanup, /drop column if exists milestone_reward/i);
+  assert.match(cleanup, /drop column if exists cycle_month/i);
+  assert.match(cleanup, /array\['capital_incentive','salary'\]/i);
+  assert.match(cleanup, /LEGACY_ZPA_MILESTONE_DATA_PRESENT/);
+});
+
+test("Salary retention is correlated to each acquisition investor", () => {
+  const fix = read("../../supabase/migrations/20261222195500_fix_zpa_salary_retention_investor_correlation.sql");
+  assert.match(fix, /i\.user_id=acq\.investor_id/);
+  assert.match(fix, /EXPECTED_ONE_LEGACY_RETENTION_REFERENCE/);
+});
