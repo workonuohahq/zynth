@@ -95,6 +95,7 @@ export default function AdminPwa() {
   const history = data.releases.filter(release => release.id !== current?.id);
   const minimumInvalid = !Number.isSafeInteger(Number(data.minimumSupportedVersionCode))
     || Number(data.minimumSupportedVersionCode) < 0
+    || (data.forceUpdateEnabled && Number(data.minimumSupportedVersionCode) < 1)
     || (!!current && data.forceUpdateEnabled && Number(data.minimumSupportedVersionCode) > current.versionCode);
 
   return (
