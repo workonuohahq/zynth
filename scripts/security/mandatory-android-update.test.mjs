@@ -19,8 +19,9 @@ test("the boot screen checks Android version before validating or activating cre
 
 test("admin accounts bypass Android version enforcement in the boot check and protected API proxy", () => {
   const versionRoute = read("../../app/api/pwa/version/route.ts");
-  assert.ok(versionRoute.includes("getAdminContext"));
-  assert.ok(versionRoute.includes("!adminExempt && installedBuild < minimumBuild"));
+  assert.ok(versionRoute.includes('supabase.rpc("zynth_get_my_roles"'));
+  assert.ok(versionRoute.includes("roleLookupUnavailable"));
+  assert.ok(versionRoute.includes("!roleLookupUnavailable && installedBuild < minimumBuild"));
   const proxy = read("../../proxy.ts");
   assert.ok(proxy.includes('x-zynth-app-platform") === "android" && rolesVerified && !isAdmin'));
 });
