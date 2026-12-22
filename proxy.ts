@@ -76,7 +76,8 @@ export async function proxy(request:NextRequest){
 
   if(path==="/login")return NextResponse.redirect(new URL("/dashboard",request.url));
   let roles=new Set<string>();
-  if(protectedPage||protectedApi){const {data}=await supabase.rpc("zynth_get_my_roles",{p_user_id:user.id});roles=getRoleKeys(data);}
+  let rolesVerified=true;
+  if(protectedPage||protectedApi){const {data,error:roleLookupError}=await supabase.rpc("zynth_get_my_roles",{p_user_id:user.id});rolesVerified=!roleLookupError;roles=getRoleKeys(data);}
   const isAdmin=roles.has("admin"),isTrader=roles.has("trader"),isInvestor=roles.has("investor");
   if(isAdminPage(path)){if(!isAdmin)return NextResponse.redirect(new URL("/dashboard",request.url));return response;}
   if(isTraderPage(path)){if(!isTrader)return NextResponse.redirect(new URL("/dashboard",request.url));return response;}
@@ -89,7 +90,7 @@ export async function proxy(request:NextRequest){
     // installed PWAs. Bearer authentication alone never unlocks protected APIs.
     const valid=await validatePwaCredential(supabase,user.id,request.headers.get(PWA_TOKEN_HEADER));
     if(!valid)return denied("PWA_REQUIRED","Install and open ZYNTH as an app to access protected workspace features.");
-    if (request.headers.get("x-zynth-app-platform") === "android" && !isAdmin) {
+    if (request.headers.get("x-zynth-app-platform") === "android" && rolesVerified && !isAdmin) {
       const { data: controls, error: controlsError } = await supabase
         .from("zynth_app_release_controls")
         .select("force_update_enabled,minimum_supported_version_code")
