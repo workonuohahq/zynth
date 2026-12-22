@@ -94,6 +94,8 @@ test("Admin app release manager reads release history without requiring a GitHub
   assert.match(route, /set_installation_paused/);
   assert.match(route, /releaseHistoryUnavailable/);
   assert.match(route, /if \(body\.enabled\)/);
+  assert.match(route, /minimum < 1/);
+  assert.match(component, /minimumSupportedVersionCode\) < 1/);
   assert.match(component, /data\.releaseHistoryUnavailable/);
   assert.match(component, /data\.forceUpdateEnabled && !current/);
   assert.doesNotMatch(route, /delete_release|GITHUB_RELEASE_TOKEN|Authorization: `Bearer/);
