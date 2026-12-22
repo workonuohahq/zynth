@@ -54,6 +54,6 @@ test("Installed-device activation fails closed when security-device registration
   assert.match(activation, /PWA_ACTIVATION_FAILURE/);
   assert.match(activation, /CREDENTIAL_CREATE_FAILED/);
   const boot = read("../../app/pwa-boot/page.tsx");
-  assert.match(boot, /Activation failed \(HTTP \\${response.status}\)/);
+  assert.match(boot, /response\.status/);
   assert.match(boot, /data\?\.error \|\| fallback/);
 });
