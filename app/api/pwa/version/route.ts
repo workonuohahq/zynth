@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getAdminContext } from "@/lib/admin/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,13 +16,19 @@ export async function GET(request: Request) {
 
     // Verified administrators must retain access to the control plane even
     // when their installed Android shell is below the enforced user minimum.
-    const { user: adminUser } = await getAdminContext();
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data: roles, error: rolesError } = user
+      ? await supabase.rpc("zynth_get_my_roles", { p_user_id: user.id })
+      : { data: [], error: null };
+    // Fail open for the version gate if role lookup is unavailable. This
+    // prevents a temporary role-service outage from locking administrators out.
+    const adminExempt = Boolean(user && (rolesError || (Array.isArray(roles) && roles.includes("admin"))));
     const params = new URL(request.url).searchParams;
     const platform = params.get("platform") === "android" ? "android" : "web";
     const installedBuild = Math.max(0, Number.parseInt(params.get("build") || "0", 10) || 0);
     const minimumBuild = Number(data?.minimum_supported_version_code || 0);
     const forceEnabled = Boolean(data?.force_update_enabled);
-    const updateRequired = platform === "android" && forceEnabled && !adminUser && installedBuild < minimumBuild;
+    const updateRequired = platform === "android" && forceEnabled && !adminExempt && installedBuild < minimumBuild;
 
     return NextResponse.json({
       platform,
@@ -31,7 +36,7 @@ export async function GET(request: Request) {
       forceUpdateEnabled: forceEnabled,
       minimumSupportedVersionCode: minimumBuild,
       updateRequired,
-      adminExempt: Boolean(adminUser),
+      adminExempt,
       updateMessage: data?.update_message || "A new version of ZYNTH is required. Please update to continue."
     }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
