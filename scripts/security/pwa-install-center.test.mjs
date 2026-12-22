@@ -11,6 +11,9 @@ test("Android app releases are served from GitHub Releases with a temporary lega
   const releases = read("../../lib/pwa/github-releases.ts");
   assert.match(releases, /api\.github\.com\/repos\/workonuohahq\/zynth/);
   assert.match(releases, /releases\?per_page=100/);
+  assert.match(releases, /cache: "no-store"/);
+  assert.match(releases, /isAndroidRelease: Boolean\(match\)/);
+  assert.match(releases, /expectedApkName/);
   assert.match(releases, /versionCode: parsed\.buildNumber/);
   assert.match(releases, /browser_download_url/);
   assert.match(route, /getLatestAndroidGithubRelease/);
@@ -97,6 +100,11 @@ test("Admin app release manager reads release history without requiring a GitHub
   assert.match(route, /minimum < 1/);
   assert.match(component, /minimumSupportedVersionCode\) < 1/);
   assert.match(component, /data\.releaseHistoryUnavailable/);
+  assert.match(component, /releaseHistoryUnavailable: true/);
+  assert.match(component, /visibilitychange/);
+  assert.match(component, /setInterval\(refreshWhenVisible, 60_000\)/);
+  assert.match(route, /githubSyncedAt/);
+  assert.match(component, /GitHub synced/);
   assert.match(component, /data\.forceUpdateEnabled && !current/);
   assert.doesNotMatch(route, /delete_release|GITHUB_RELEASE_TOKEN|Authorization: `Bearer/);
   assert.match(component, /Previous app versions/);
