@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getAdminContext } from "@/lib/admin/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,15 +15,10 @@ export async function GET(request: Request) {
       .maybeSingle();
     if (error) throw error;
 
-    // Verified administrators must retain access to the control plane even
-    // when their installed Android shell is below the enforced user minimum.
-    const { data: { user } } = await supabase.auth.getUser();
-    const { data: roles, error: rolesError } = user
-      ? await supabase.rpc("zynth_get_my_roles", { p_user_id: user.id })
-      : { data: [], error: null };
-    // Fail open for the version gate if role lookup is unavailable. This
-    // prevents a temporary role-service outage from locking administrators out.
-    const adminExempt = Boolean(user && (rolesError || (Array.isArray(roles) && roles.includes("admin"))));
+    // Use the same server-verified role and active-account check as the
+    // admin control plane. Never treat a role lookup failure as admin access.
+    const { user: adminUser } = await getAdminContext();
+    const adminExempt = Boolean(adminUser);
     const params = new URL(request.url).searchParams;
     const platform = params.get("platform") === "android" ? "android" : "web";
     const installedBuild = Math.max(0, Number.parseInt(params.get("build") || "0", 10) || 0);
