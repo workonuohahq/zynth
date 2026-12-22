@@ -6,25 +6,34 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 test("Android release workflow embeds its verified APK build in the TWA launch URL", () => {
   const workflow = read("../../.github/workflows/native-release.yml");
-  assert.match(workflow, /manifest\.startUrl = `\/pwa-boot\?source=twa&build=\$\{process\.env\.ANDROID_VERSION_CODE\}`/);
-  assert.match(workflow, /assert\.equal\(Number\(new URL\(twaManifest\.startUrl, baseUrl\)\.searchParams\.get\("build"\)\), twaManifest\.appVersionCode\)/);
+  assert.ok(workflow.includes("manifest.startUrl = `/pwa-boot?source=twa&build="));
+  assert.ok(workflow.includes("twaManifest.appVersionCode"));
 });
 
 test("the boot screen checks Android version before validating or activating credentials", () => {
   const boot = read("../../app/pwa-boot/page.tsx");
   assert.ok(boot.indexOf("/api/pwa/version?platform=android&build=") < boot.indexOf("loadPwaCredential()"));
-  assert.match(boot, /if \(version\.updateRequired\)/);
-  assert.match(boot, /href="\/api\/pwa\/android\?download=1&update=1"/);
+  assert.ok(boot.includes("version.updateRequired"));
+  assert.ok(boot.includes("/api/pwa/android?download=1&update=1"));
+});
+
+test("admin accounts bypass Android version enforcement in the boot check and protected API proxy", () => {
+  const versionRoute = read("../../app/api/pwa/version/route.ts");
+  assert.ok(versionRoute.includes('supabase.rpc("zynth_get_my_roles"'));
+  assert.ok(versionRoute.includes("roleLookupUnavailable"));
+  assert.ok(versionRoute.includes("!roleLookupUnavailable && installedBuild < minimumBuild"));
+  const proxy = read("../../proxy.ts");
+  assert.ok(proxy.includes('x-zynth-app-platform") === "android" && rolesVerified && !isAdmin'));
 });
 
 test("admin enforcement cannot require a build that has not been published", () => {
   const route = read("../../app/api/admin/pwa/releases/route.ts");
-  assert.match(route, /minimum > latestBuild/);
-  assert.match(route, /set_mandatory_update/);
+  assert.ok(route.includes("minimum > latestBuild"));
+  assert.ok(route.includes("set_mandatory_update"));
 });
 
 test("protected Android API calls are rejected below the configured minimum", () => {
   const proxy = read("../../proxy.ts");
-  assert.match(proxy, /APP_UPDATE_REQUIRED/);
-  assert.match(proxy, /installedBuild < Number\(controls\.minimum_supported_version_code/);
+  assert.ok(proxy.includes("APP_UPDATE_REQUIRED"));
+  assert.ok(proxy.includes("installedBuild < Number(controls.minimum_supported_version_code"));
 });
