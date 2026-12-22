@@ -328,7 +328,7 @@ CREATE OR REPLACE FUNCTION public.zynth_process_zpa()
 AS $function$
 declare
   a record; e record; c record; s public.zynth_zpa_settings%rowtype;
-  v_tx uuid; v_ref text;
+  v_cycle date; v_tx uuid; v_ref text;
   v_released numeric:=0; v_qualified integer:=0; v_failed integer:=0;
   v_salary_cycles integer:=0; v_salary_paid numeric:=0;
   v_qualified_count integer:=0; v_retained_count integer:=0; v_retention_rate numeric:=0;
