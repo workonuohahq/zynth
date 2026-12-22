@@ -23,8 +23,9 @@ test("Salary credit is cycle-idempotent and stays in the ZPA earnings ledger", (
 
 test("The scheduled ZPA processor no longer creates or releases milestone payouts", () => {
   const migration = read("../../supabase/migrations/20261222140000_zpa_30_day_salary_cycle.sql");
-  const start = migration.indexOf("create or replace function public.zynth_process_zpa()");
-  const end = migration.indexOf("create or replace function public.zynth_zpa_salary_dashboard", start);
+  const sql = migration.toLowerCase();
+  const start = sql.indexOf("create or replace function public.zynth_process_zpa()");
+  const end = sql.indexOf("create or replace function public.zynth_zpa_salary_dashboard", start);
   assert.ok(start >= 0 && end > start);
   const processor = migration.slice(start, end);
   assert.doesNotMatch(processor, /earning_type\s*=\s*'milestone'/);
