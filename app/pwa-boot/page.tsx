@@ -88,7 +88,7 @@ export default function PwaBootPage() {
           const fallback = `Activation failed (HTTP ${response.status}). Please retry.`;
           throw new Error(data?.error || fallback);
         }
-        if (!data.token) throw new Error("Credential missing");
+        if (!data?.token) throw new Error("Credential missing");
         await setPwaCredential(data.token);
         if (!cancelled) window.location.replace(getNextPath());
       } catch (error) {
