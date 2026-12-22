@@ -155,7 +155,7 @@ export default function AdminPwa() {
           <button className={data.installationPaused ? styles.secondaryAction : styles.primaryAction}
             type="button" disabled={saving || loading} onClick={() => setInstallationPaused(!data.installationPaused)}>
             {data.installationPaused ? <Play size={15}/> : <Pause size={15}/>}
-            {saving ? "Saving…" : data.installationPaused ? "Resume installations" : "Pause new installations"}
+            {saving ? "Saving…" : data.installationPaused ? "Resume installations" : "Pause installations"}
           </button>
         </div>
       </section>
