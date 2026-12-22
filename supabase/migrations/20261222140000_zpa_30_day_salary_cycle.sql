@@ -39,7 +39,7 @@ create table if not exists public.zynth_zpa_salary_cycles (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint zynth_zpa_salary_cycle_window_check
-    check (ends_at=starts_at+interval '30 days'),
+    check (ends_at=starts_at+interval '720 hours'),
   constraint zynth_zpa_salary_cycle_unique
     unique (zpa_id,role_assigned_at,cycle_number)
 );
@@ -115,13 +115,13 @@ begin
   if not found then raise exception 'ZPA_SETTINGS_MISSING'; end if;
 
   v_number:=greatest(1,floor(extract(epoch from (clock_timestamp()-p_role_assigned_at))/2592000)::integer+1);
-  v_start:=p_role_assigned_at+((v_number-1)*interval '30 days');
+  v_start:=p_role_assigned_at+((v_number-1)*interval '720 hours');
 
   insert into public.zynth_zpa_salary_cycles(
     zpa_id,role_assigned_at,cycle_number,starts_at,ends_at,
     salary_enabled,salary_amount,required_qualified_investors,minimum_retention_rate
   ) values (
-    p_zpa_id,p_role_assigned_at,v_number,v_start,v_start+interval '30 days',
+    p_zpa_id,p_role_assigned_at,v_number,v_start,v_start+interval '720 hours',
     v_settings.salary_enabled,v_settings.salary_amount,
     v_settings.salary_required_qualified_investors,v_settings.salary_min_retention_rate
   )
@@ -590,7 +590,7 @@ begin
       salary_enabled,salary_amount,required_qualified_investors,minimum_retention_rate
     )
     select c.zpa_id,c.role_assigned_at,c.cycle_number+1,c.ends_at,
-      c.ends_at+interval '30 days',s.salary_enabled,s.salary_amount,
+      c.ends_at+interval '720 hours',s.salary_enabled,s.salary_amount,
       s.salary_required_qualified_investors,s.salary_min_retention_rate
     where exists (
       select 1 from public.zynth_user_roles ur
@@ -688,7 +688,7 @@ begin
       ) order by h.cycle_number desc),'[]'::jsonb)
       from public.zynth_zpa_salary_cycles h
       left join public.zynth_zpa_earnings e on e.salary_cycle_id=h.id
-      where h.zpa_id=p_user_id and h.role_assigned_at=v_assigned_at)
+      where h.zpa_id=p_user_id)
   );
 end;
 $function$;
