@@ -127,6 +127,7 @@ jobs:
           const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
           manifest.appVersion = require("./package.json").version;
           manifest.appVersionCode = Number(process.env.ANDROID_VERSION_CODE);
+          manifest.startUrl = `/pwa-boot?source=twa&build=${process.env.ANDROID_VERSION_CODE}`;
           manifest.signingKey.path = process.env.ANDROID_KEYSTORE_FILE;
           manifest.signingKey.alias = process.env.ANDROID_KEY_ALIAS;
           if (!Number.isSafeInteger(manifest.appVersionCode) || manifest.appVersionCode < 7) {
@@ -162,7 +163,8 @@ jobs:
 
           assert.equal(twaManifest.packageId, "surf.devs.zynth");
           assert.equal(twaManifest.host, new URL(baseUrl).hostname);
-          assert.equal(twaManifest.startUrl, "/pwa-boot?source=twa");
+          assert.match(twaManifest.startUrl, /^\\/pwa-boot\\?source=twa&build=\\d+$/);
+          assert.equal(Number(new URL(twaManifest.startUrl, baseUrl).searchParams.get("build")), twaManifest.appVersionCode);
 
           const association = assetLinks.find((entry) =>
             entry.target?.namespace === "android_app" &&
