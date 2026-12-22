@@ -68,6 +68,7 @@ export async function POST(request: Request) {
     if (action === "set_mandatory_update") {
       if (typeof body.enabled !== "boolean") return jsonError("A valid mandatory-update state is required.");
       const minimum = Number(body.minimumSupportedVersionCode);
+      if (body.enabled && minimum < 1) return jsonError("Choose a published minimum Android build greater than zero.");
       const message = String(body.updateMessage || "").trim();
       if (!Number.isSafeInteger(minimum) || minimum < 0) return jsonError("Enter a valid minimum Android build number.");
       if (message.length < 1 || message.length > 500) return jsonError("The update message must contain 1–500 characters.");
