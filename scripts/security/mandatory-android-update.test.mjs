@@ -17,7 +17,7 @@ test("the boot screen checks Android version before validating or activating cre
   assert.match(boot, /href="\/api\/pwa\/android\?download=1&update=1"/);
 });
 
-test("admin accounts bypass Android version enforcement in the boot check and protected API proxy", () => {\n  const versionRoute = read("../../app/api/pwa/version/route.ts");\n  assert.match(versionRoute, /getAdminContext/);\n  assert.match(versionRoute, /!adminUser && installedBuild < minimumBuild/);\n  const proxy = read("../../proxy.ts");\n  assert.match(proxy, /x-zynth-app-platform"\) === "android" && !isAdmin/);\n});\n\ntest("admin enforcement cannot require a build that has not been published", () => {
+test("admin accounts bypass Android version enforcement in the boot check and protected API proxy", () => {\n  const versionRoute = read("../../app/api/pwa/version/route.ts");\n  assert.match(versionRoute, /getAdminContext/);\n  assert.match(versionRoute, /!adminExempt && installedBuild < minimumBuild/);\n  const proxy = read("../../proxy.ts");\n  assert.match(proxy, /x-zynth-app-platform"\) === "android" && rolesVerified && !isAdmin/);\n});\n\ntest("admin enforcement cannot require a build that has not been published", () => {
   const route = read("../../app/api/admin/pwa/releases/route.ts");
   assert.match(route, /minimum > latestBuild/);
   assert.match(route, /set_mandatory_update/);
