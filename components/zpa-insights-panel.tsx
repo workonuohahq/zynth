@@ -53,9 +53,9 @@ export default function ZpaInsightsPanel({finance}:{finance?:any}){
   {finance&&<div className="zpi-wallet">
    <div className="zpi-wallet-top"><div><span className="zpi-wallet-label">AVAILABLE ZPA EARNINGS</span><strong>{money(finance.available)}</strong><small><ShieldCheck size={12}/> Separate ZPA ledger · Ready for withdrawal</small></div></div>
    <div className="zpi-wallet-breakdown">
-    <div><span>Qualifying</span><b>{money(finance.qualifying)}</b></div><div><span>Pending</span><b>{money(finance.pending)}</b></div><div><span>Month-end withheld</span><b>{money(finance.monthEndWithheld)}</b></div><div><span>Qualified capital</span><b>{money(finance.qualifiedCapital)}</b></div><div><span>Capital incentives earned</span><b>{money(finance.capitalEarned)}</b></div><div><span>Milestone incentives earned</span><b>{money(finance.milestoneEarned)}</b></div>
+    <div><span>Qualifying commission</span><b>{money(finance.qualifying)}</b></div><div><span>Pending commission</span><b>{money(finance.pending)}</b></div><div><span>Qualified capital</span><b>{money(finance.qualifiedCapital)}</b></div><div><span>5% first-investment commission earned</span><b>{money(finance.capitalEarned)}</b></div><div><span>30-day salary earned</span><b>{money(finance.salaryEarned)}</b></div>
    </div>
-   <div className="zpi-wallet-foot"><span>Capital incentive rate {Number(finance.capitalRate||0).toFixed(2)}%</span><span>Minimum first investment {money(finance.minimumInvestment)}</span></div>
+   <div className="zpi-wallet-foot"><span>First-investment commission rate {Number(finance.capitalRate||0).toFixed(2)}%</span><span>Minimum first investment {money(finance.minimumInvestment)}</span></div>
   </div>}
   {loading&&!data?<div className="zpi-loading"><RefreshCw size={15} className="spin"/> Calculating verified acquisition outcomes…</div>:null}
   {error?<div className="zpi-error" role="alert">{error}</div>:null}
