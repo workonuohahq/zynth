@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {ArrowUpRight,ChevronDown,Copy,Gift,RefreshCw,Share2,Target,UsersRound,WalletCards} from "lucide-react";
+import {ArrowUpRight,ChevronDown,Copy,RefreshCw,Share2,Target,UsersRound,WalletCards} from "lucide-react";
 import ZpaInsightsPanel from "@/components/zpa-insights-panel";
 
 const money=(n:any)=>`₦${Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
@@ -12,7 +12,7 @@ export default function ZpaDesk(){
  async function load(){
   setLoading(true);
   try{const r=await fetch("/api/zpa",{cache:"no-store"});const j=await r.json();if(!r.ok)throw new Error(j.error||"Unable to load ZPA desk.");setData(j);if(j.salary?.server_now)setServerOffset(Date.parse(j.salary.server_now)-Date.now());}
-  catch(e){setData({settings:{},code:"",link:"",qualified_investors:0,next_milestone:0,next_reward:0,available:0,qualifying:0,pending:0,month_end_withheld:0,capital_incentives_earned:0,milestone_incentives_earned:0,qualified_capital:0,acquisitions:[],earnings:[]});setMessage(e instanceof Error?e.message:"Unable to load ZPA desk.");}
+  catch(e){setData({settings:{},code:"",link:"",available:0,qualifying:0,pending:0,capital_incentives_earned:0,qualified_capital:0,acquisitions:[],earnings:[],salary:null});setMessage(e instanceof Error?e.message:"Unable to load ZPA desk.");}
   finally{setLoading(false);}
  }
  useEffect(()=>{load()},[]);
@@ -61,7 +61,7 @@ export default function ZpaDesk(){
   </section>
  </div></details>
 <details className="zpa-desk-fold"><summary><span className="zpa-desk-fold-copy"><b>Your investors</b><small>Review the acquisition pipeline and first-investment status for your referrals.</small></span><ChevronDown size={16}/></summary><div className="zpa-desk-fold-body">  <section className="panel"><div className="panel-head"><div><span className="muted">ACQUISITION HISTORY</span><h2>Your investors</h2></div><UsersRound size={18}/></div><div className="admin-table">{(data.acquisitions||[]).map((a:any)=><div className="admin-row" key={a.id}><div className="admin-person"><span className="avatar"><UsersRound size={14}/></span><span><b>{a.investor_name}</b><small>{a.status==="qualifying"?"Qualifying · due "+new Date(a.qualification_due_at).toLocaleDateString("en-NG"):a.status}</small></span></div><span>{a.first_investment_amount?money(a.first_investment_amount):"Awaiting investment"}</span><strong>{a.status}</strong></div>)}{!(data.acquisitions||[]).length&&<div className="admin-empty"><UsersRound size={22}/><p>No acquisitions yet.</p></div>}</div></section></div></details>
-<details className="zpa-desk-fold"><summary><span className="zpa-desk-fold-copy"><b>Earnings transaction history</b><small>Review first-investment commissions and 30-day salary payments.</small></span><ChevronDown size={16}/></summary><div className="zpa-desk-fold-body">  <section className="panel"><div className="panel-head"><div><span className="muted">COMMISSION LEDGER</span><h2>Incentive transaction history</h2></div><WalletCards size={18}/></div><div className="admin-table">{(data.earnings||[]).map((e:any)=><div className="admin-row" key={e.id}><div className="admin-person"><span className="avatar">{e.earning_type==="salary"?<WalletCards size={14}/>:<Target size={14}/>}</span><span><b>{e.earning_type==="salary"?"30-day salary":"5% first-investment commission"}</b><small>{e.status.replaceAll("_"," ")}{e.milestone_threshold?" · "+e.milestone_threshold+" qualified":""}</small></span></div><span>{money(e.amount)}</span><strong>{e.status}</strong></div>)}{!(data.earnings||[]).length&&<div className="admin-empty"><WalletCards size={22}/><p>No incentive records yet.</p></div>}</div></section></div></details>
+<details className="zpa-desk-fold"><summary><span className="zpa-desk-fold-copy"><b>Earnings transaction history</b><small>Review first-investment commissions and 30-day salary payments.</small></span><ChevronDown size={16}/></summary><div className="zpa-desk-fold-body">  <section className="panel"><div className="panel-head"><div><span className="muted">COMMISSION LEDGER</span><h2>Incentive transaction history</h2></div><WalletCards size={18}/></div><div className="admin-table">{(data.earnings||[]).map((e:any)=><div className="admin-row" key={e.id}><div className="admin-person"><span className="avatar">{e.earning_type==="salary"?<WalletCards size={14}/>:<Target size={14}/>}</span><span><b>{e.earning_type==="salary"?"30-day salary":"5% first-investment commission"}</b><small>{e.status.replaceAll("_"," ")}{e.earning_type==="capital_incentive"&&e.rate?" · "+Number(e.rate).toFixed(2)+"% of "+money(e.qualifying_amount):""}</small></span></div><span>{money(e.amount)}</span><strong>{e.status}</strong></div>)}{!(data.earnings||[]).length&&<div className="admin-empty"><WalletCards size={22}/><p>No incentive records yet.</p></div>}</div></section></div></details>
  
   <style jsx global>{`
    .zpa-desk-fold{overflow:hidden;border:1px solid #292a28;border-radius:13px;background:#101210;color:#eee9df}
