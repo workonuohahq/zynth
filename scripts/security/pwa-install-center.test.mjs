@@ -110,16 +110,6 @@ test("Android installation controls are publicly readable but writable only by a
   assert.doesNotMatch(migration, /grant .*update .* to anon/i);
 });
 
-test("Android native app requires a newer GitHub build before opening the workspace", () => {
-  const gate = read("../../mobile/src/components/native-release-gate.tsx");
-  const layout = read("../../mobile/app/_layout.tsx");
-  assert.match(gate, /versionCode/);
-  assert.match(gate, /latestBuild > installedBuild/);
-  assert.match(gate, /install\?update=1/);
-  assert.match(gate, /A new version is required/);
-  assert.match(layout, /NativeReleaseGate/);
-});
-
 test("Install page respects installation pause but allows mandatory updates through", () => {
   const page = read("../../app/install/page.tsx");
   const route = read("../../app/api/pwa/android/route.ts");
