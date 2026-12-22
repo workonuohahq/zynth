@@ -136,7 +136,7 @@ export default function AdminZpa({refreshKey=0}:{refreshKey?:number}){
    <summary><span className="zpa-admin-fold-icon"><WalletCards size={16}/></span><span className="zpa-admin-fold-copy"><b>Recent incentive ledger</b><small>{earnings.length} recent transactions · first-investment commissions and salary payments.</small></span><ChevronDown size={16}/></summary>
    <div className="zpa-admin-fold-body">
     <div className="zpa-admin-ledger">
-     {earnings.map((e:any)=><div className="zpa-admin-ledger-row" key={e.id}><span className="zpa-admin-avatar">{e.earning_type==="salary"?<WalletCards size={14}/>:<Target size={14}/>}</span><span><b>{e.zpa_name||"ZPA"}</b><small>{String(e.earning_type||"incentive").replaceAll("_"," ")} · {e.status||"unknown"}{e.investor_name?" · "+e.investor_name:""}</small></span><strong>{money(e.amount)}</strong></div>)}
+     {earnings.map((e:any)=><div className="zpa-admin-ledger-row" key={e.id}><span className="zpa-admin-avatar">{e.earning_type==="salary"?<WalletCards size={14}/>:<Target size={14}/>}</span><span><b>{e.zpa_name||"ZPA"}</b><small>{e.earning_type==="salary"?"30-day salary":e.earning_type==="capital_incentive"?"5% first-investment commission":"Legacy historical reward"} · {e.status||"unknown"}{e.investor_name?" · "+e.investor_name:""}</small></span><strong>{money(e.amount)}</strong></div>)}
      {!earnings.length&&<div className="zpa-admin-empty"><CheckCircle2 size={20}/><b>No recent incentives</b><span>Newly earned incentives will be listed here.</span></div>}
     </div>
    </div>
