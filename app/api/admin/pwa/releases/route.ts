@@ -29,16 +29,18 @@ export async function GET() {
     const controls = await readControls(supabase);
     let releases: AndroidReleaseRecord[] = [];
     let releaseHistoryUnavailable = false;
+    let githubSyncedAt: string | null = null;
     try {
       const result = await getAndroidGithubReleases();
       releases = result.releases;
+      githubSyncedAt = new Date().toISOString();
     } catch (error) {
       // GitHub history is informational. Keep safety controls available even
       // when GitHub is rate-limited or temporarily unreachable.
       console.error("[ADMIN_ANDROID_RELEASE_HISTORY_UNAVAILABLE]", error);
       releaseHistoryUnavailable = true;
     }
-    return NextResponse.json({ releases, ...controls, releaseHistoryUnavailable }, {
+    return NextResponse.json({ releases, ...controls, releaseHistoryUnavailable, githubSyncedAt }, {
       headers: { "Cache-Control": "private, no-store" }
     });
   } catch (error) {
