@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminContext } from "@/lib/admin/auth";
-import { getAndroidGithubReleases } from "@/lib/pwa/github-releases";
+import { getAndroidGithubReleases, type AndroidReleaseRecord } from "@/lib/pwa/github-releases";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,7 +27,7 @@ export async function GET() {
   if (!user) return jsonError("Administrator access required.", 403);
   try {
     const controls = await readControls(supabase);
-    let releases = [];
+    let releases: AndroidReleaseRecord[] = [];
     let releaseHistoryUnavailable = false;
     try {
       const result = await getAndroidGithubReleases();
