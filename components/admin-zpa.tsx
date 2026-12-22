@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
-import {Activity,CheckCircle2,ChevronDown,Gift,RefreshCw,Settings2,Target,UsersRound,WalletCards} from "lucide-react";
+import {Activity,CheckCircle2,ChevronDown,RefreshCw,Settings2,Target,UsersRound,WalletCards} from "lucide-react";
 import LeadZpaAdmin from "@/components/lead-zpa-admin";
 import ZpaInsightsPanel from "@/components/zpa-insights-panel";
 
@@ -8,14 +8,15 @@ const money=(n:any)=>`₦${Number(n||0).toLocaleString("en-NG",{minimumFractionD
 
 export default function AdminZpa({refreshKey=0}:{refreshKey?:number}){
  const[data,setData]=useState<any>(null),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[message,setMessage]=useState("");
- const[settings,setSettings]=useState<any>({enabled:true,qualification_period_days:10,settlement_period_days:0,capital_incentive_rate:5,minimum_qualifying_investment:5500}),[milestones,setMilestones]=useState<any[]>([]);
+ const[settings,setSettings]=useState<any>({enabled:true,qualification_period_days:10,settlement_period_days:0,capital_incentive_rate:5,minimum_qualifying_investment:5500});
+ const[salarySettings,setSalarySettings]=useState<any>({enabled:false,salary_amount:0,required_qualified_investors:1,minimum_retention_rate:0});
 
  async function load(){
   setLoading(true);setMessage("");
   try{
    const r=await fetch("/api/admin/zpa",{cache:"no-store"}),j=await r.json();
    if(!r.ok)throw new Error(j.error||"Unable to load ZPA management.");
-   setData(j);setSettings(j.settings||{});setMilestones(j.milestones||[]);
+   setData(j);setSettings(j.settings||{});setSalarySettings(j.salary?.settings||{enabled:false,salary_amount:0,required_qualified_investors:1,minimum_retention_rate:0});
   }catch(e){setMessage(e instanceof Error?e.message:"Unable to load ZPA management.");}
   finally{setLoading(false);}
  }
@@ -30,13 +31,15 @@ export default function AdminZpa({refreshKey=0}:{refreshKey?:number}){
   }catch(e){setMessage(e instanceof Error?e.message:"Could not save settings.");}
   finally{setSaving(false);}
  }
- async function saveMilestones(){
+ async function saveSalarySettings(){
   setSaving(true);setMessage("");
   try{
-   const r=await fetch("/api/admin/zpa",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"milestones",milestones})});
-   const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not save milestones.");
-   setMilestones(j);setMessage("Milestones saved. Existing earned milestones were not recalculated.");
-  }catch(e){setMessage(e instanceof Error?e.message:"Could not save milestones.");}
+   const r=await fetch("/api/admin/zpa",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"salary_settings",...salarySettings})});
+   const j=await r.json();if(!r.ok)throw new Error(j.error||"Could not save salary settings.");
+   setSalarySettings({enabled:j.salary_enabled,salary_amount:j.salary_amount,required_qualified_investors:j.salary_required_qualified_investors,minimum_retention_rate:j.salary_min_retention_rate});
+   await load();
+   setMessage("ZPA salary rules saved and audited. Open cycles were updated.");
+  }catch(e){setMessage(e instanceof Error?e.message:"Could not save salary settings.");}
   finally{setSaving(false);}
  }
 
@@ -52,7 +55,7 @@ export default function AdminZpa({refreshKey=0}:{refreshKey?:number}){
    <div className="zpa-admin-overview-head"><div><span className="muted">GROWTH / ZPA PROGRAMME</span><h2>Acquisition performance</h2><p>Partner activity, conversion intelligence and programme controls in one organised workspace.</p></div><span className="zpa-admin-live"><i/> Live configuration</span></div>
    <div className="zpa-admin-kpis">
     <div><small>ACTIVE ZPAs</small><strong>{activeCount}</strong></div>
-    <div><small>MONTHLY MILESTONES</small><strong>{milestones.length}</strong></div>
+    <div><small>30-DAY ZPA SALARY</small><strong>{salarySettings.enabled?money(salarySettings.salary_amount):"Disabled"}</strong></div>
     <div><small>CAPITAL INCENTIVE</small><strong>{Number(settings.capital_incentive_rate||0)}%</strong></div>
     <div><small>QUALIFICATION</small><strong>{settings.qualification_period_days||0} days</strong></div>
    </div>
@@ -79,12 +82,32 @@ export default function AdminZpa({refreshKey=0}:{refreshKey?:number}){
    </div>
   </details>
 
+
   <details className="zpa-admin-fold">
-   <summary><span className="zpa-admin-fold-icon"><Gift size={16}/></span><span className="zpa-admin-fold-copy"><b>Monthly milestone rewards</b><small>{milestones.length} thresholds · existing earned milestones remain unchanged.</small></span><ChevronDown size={16}/></summary>
+   <summary><span className="zpa-admin-fold-icon"><WalletCards size={16}/></span><span className="zpa-admin-fold-copy"><b>30-day salary programme</b><small>{salarySettings.enabled?"Enabled":"Disabled"} · {money(salarySettings.salary_amount)} per successful cycle · {salarySettings.required_qualified_investors} qualified investors · {Number(salarySettings.minimum_retention_rate||0).toFixed(2)}% retention</small></span><ChevronDown size={16}/></summary>
    <div className="zpa-admin-fold-body">
-    <p className="zpa-admin-helper">Rewards are incremental. For example, 50 / 80 / 120 / 150 qualified investors produce ₦30k / ₦50k / ₦80k / ₦120k cumulative rewards.</p>
-    <div className="zpa-admin-milestones">{milestones.map((m:any,i:number)=><div className="zpa-admin-milestone" key={m.id||i}><div><small>MILESTONE {i+1}</small><b>{m.threshold} qualified investors</b></div><label><small>REWARD AMOUNT</small><div className="zpa-input-wrap"><span>₦</span><input type="number" min="0" value={m.reward_amount} onChange={e=>setMilestones(ms=>ms.map(x=>x===m?{...x,reward_amount:Number(e.target.value)}:x))}/></div></label><strong>+{money(m.reward_amount)}</strong></div>)}</div>
-    <div className="zpa-admin-form-footer"><span>Historical earnings are not recalculated.</span><button className="primary" disabled={saving} onClick={saveMilestones}>{saving?"Saving…":"Save milestones"}</button></div>
+    <div className="zpa-admin-form-grid">
+     <label className="zpa-field zpa-toggle-field"><span>Salary programme status</span><small>When disabled, cycles are recorded as disabled and no salary is credited. Re-enabling updates open cycles.</small><div className="zpa-toggle-row"><input type="checkbox" checked={!!salarySettings.enabled} onChange={e=>setSalarySettings({...salarySettings,enabled:e.target.checked})}/><b>{salarySettings.enabled?"Salary enabled":"Salary disabled"}</b></div></label>
+     <label className="zpa-field"><span>Salary per successful cycle</span><small>Fixed amount credited to the separate ZPA Earnings ledger.</small><div className="zpa-input-wrap"><span>₦</span><input type="number" min="0" step="100" value={salarySettings.salary_amount??0} onChange={e=>setSalarySettings({...salarySettings,salary_amount:Number(e.target.value)})}/></div></label>
+     <label className="zpa-field"><span>Required qualified investors</span><small>Unique acquisitions whose 10-day qualification completes inside the 30-day cycle.</small><div className="zpa-input-wrap"><input type="number" min="1" step="1" value={salarySettings.required_qualified_investors??1} onChange={e=>setSalarySettings({...salarySettings,required_qualified_investors:Number(e.target.value)})}/><em>investors</em></div></label>
+     <label className="zpa-field"><span>Minimum retention rate</span><small>Percentage of cycle-qualified investors still holding active investment capital at the cycle boundary.</small><div className="zpa-input-wrap"><input type="number" min="0" max="100" step="0.01" value={salarySettings.minimum_retention_rate??0} onChange={e=>setSalarySettings({...salarySettings,minimum_retention_rate:Number(e.target.value)})}/><em>%</em></div></label>
+    </div>
+    <div className="zpa-admin-form-footer"><span>Changes are audited and immediately apply to every open cycle. Closed cycles remain immutable.</span><button className="primary" disabled={saving} onClick={saveSalarySettings}>{saving?"Saving…":"Save salary rules"}</button></div>
+    <div className="zpa-admin-directory">
+     {(data.salary?.cycles||[]).map((c:any)=><div className="zpa-admin-person" key={c.id}>
+      <div className="zpa-admin-person-details" style={{padding:"12px",display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:"10px"}}>
+       <div><small>ZPA</small><b>{c.zpa_name||"ZPA"}</b></div>
+       <div><small>CYCLE</small><b>#{c.cycle_number}</b></div>
+       <div><small>QUALIFIED</small><b>{c.qualified_investors}/{c.required_qualified_investors}</b></div>
+       <div><small>RETENTION</small><b>{Number(c.retention_rate||0).toFixed(2)}% / {Number(c.minimum_retention_rate||0).toFixed(2)}%</b></div>
+       <div><small>SALARY</small><b>{money(c.salary_amount)}</b></div>
+       <div><small>STATUS</small><b>{String(c.status||"scheduled").replaceAll("_"," ")}</b></div>
+       <div><small>CYCLE ENDS</small><b>{new Date(c.ends_at).toLocaleDateString("en-NG")}</b></div>
+       <div><small>CREDITED</small><b>{money(c.credited_amount)}</b></div>
+      </div>
+     </div>)}
+     {!(data.salary?.cycles||[]).length&&<div className="zpa-admin-empty"><WalletCards size={20}/><b>No salary cycles yet</b><span>Cycles appear when a ZPA role is active.</span></div>}
+    </div>
    </div>
   </details>
 
@@ -111,10 +134,10 @@ export default function AdminZpa({refreshKey=0}:{refreshKey?:number}){
   </details>
 
   <details className="zpa-admin-fold">
-   <summary><span className="zpa-admin-fold-icon"><WalletCards size={16}/></span><span className="zpa-admin-fold-copy"><b>Recent incentive ledger</b><small>{earnings.length} recent transactions · capital and milestone incentives.</small></span><ChevronDown size={16}/></summary>
+   <summary><span className="zpa-admin-fold-icon"><WalletCards size={16}/></span><span className="zpa-admin-fold-copy"><b>Recent incentive ledger</b><small>{earnings.length} recent transactions · first-investment commissions and salary payments.</small></span><ChevronDown size={16}/></summary>
    <div className="zpa-admin-fold-body">
     <div className="zpa-admin-ledger">
-     {earnings.map((e:any)=><div className="zpa-admin-ledger-row" key={e.id}><span className="zpa-admin-avatar">{e.earning_type==="milestone"?<Gift size={14}/>:<Target size={14}/>}</span><span><b>{e.zpa_name||"ZPA"}</b><small>{String(e.earning_type||"incentive").replaceAll("_"," ")} · {e.status||"unknown"}{e.investor_name?" · "+e.investor_name:""}</small></span><strong>{money(e.amount)}</strong></div>)}
+     {earnings.map((e:any)=><div className="zpa-admin-ledger-row" key={e.id}><span className="zpa-admin-avatar">{e.earning_type==="salary"?<WalletCards size={14}/>:<Target size={14}/>}</span><span><b>{e.zpa_name||"ZPA"}</b><small>{String(e.earning_type||"incentive").replaceAll("_"," ")} · {e.status||"unknown"}{e.investor_name?" · "+e.investor_name:""}</small></span><strong>{money(e.amount)}</strong></div>)}
      {!earnings.length&&<div className="zpa-admin-empty"><CheckCircle2 size={20}/><b>No recent incentives</b><span>Newly earned incentives will be listed here.</span></div>}
     </div>
    </div>
@@ -150,7 +173,7 @@ export default function AdminZpa({refreshKey=0}:{refreshKey?:number}){
    .zpa-admin-form-grid .zpa-toggle-field{grid-column:1/-1}
    .zpa-admin-form-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:13px;border-top:1px solid #292a26}
    .zpa-admin-form-footer>span,.zpa-admin-helper{color:#8e8a80;font-size:10px;line-height:1.5}
-   .zpa-admin-milestones{display:grid;gap:8px;padding-top:15px}
+   
    .zpa-admin-milestone{display:grid;grid-template-columns:1fr minmax(150px,.7fr) auto;align-items:center;gap:14px;padding:12px;border:1px solid #292a26;border-radius:10px;background:#0b0d0c}
    .zpa-admin-milestone b{display:block;margin-top:5px;font-size:11px}
    .zpa-admin-milestone label{display:grid;gap:6px}
