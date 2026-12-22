@@ -5,8 +5,6 @@ import { getAndroidGithubReleases } from "@/lib/pwa/github-releases";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const GITHUB_REPO = "workonuohahq/zynth";
-const GITHUB_API = `https://api.github.com/repos/${GITHUB_REPO}`;
 
 function jsonError(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status, headers: { "Cache-Control": "private, no-store" } });
