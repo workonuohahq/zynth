@@ -92,6 +92,10 @@ test("Admin app release manager reads release history without requiring a GitHub
   const component = read("../../components/admin-pwa.tsx");
   assert.match(route, /getAdminContext/);
   assert.match(route, /set_installation_paused/);
+  assert.match(route, /releaseHistoryUnavailable/);
+  assert.match(route, /if \(body\.enabled\)/);
+  assert.match(component, /data\.releaseHistoryUnavailable/);
+  assert.match(component, /data\.forceUpdateEnabled && !current/);
   assert.doesNotMatch(route, /delete_release|GITHUB_RELEASE_TOKEN|Authorization: `Bearer/);
   assert.match(component, /Previous app versions/);
   assert.match(component, /Pause installations/);
