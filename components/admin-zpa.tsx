@@ -95,7 +95,7 @@ export default function AdminZpa({refreshKey=0}:{refreshKey?:number}){
     <div className="zpa-admin-form-footer"><span>Changes are audited and immediately apply to every open cycle. Closed cycles remain immutable.</span><button className="primary" disabled={saving} onClick={saveSalarySettings}>{saving?"Saving…":"Save salary rules"}</button></div>
     <div className="zpa-admin-directory">
      {(data.salary?.cycles||[]).map((c:any)=><div className="zpa-admin-person" key={c.id}>
-      <div className="zpa-admin-person-details" style={{padding:"12px",display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:"10px"}}>
+      <div className="zpa-admin-person-details" style={{padding:"12px",display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"10px"}}>
        <div><small>ZPA</small><b>{c.zpa_name||"ZPA"}</b></div>
        <div><small>CYCLE</small><b>#{c.cycle_number}</b></div>
        <div><small>QUALIFIED</small><b>{c.qualified_investors}/{c.required_qualified_investors}</b></div>
@@ -153,7 +153,7 @@ export default function AdminZpa({refreshKey=0}:{refreshKey?:number}){
    .zpa-admin-live i{width:6px;height:6px;border-radius:50%;background:#71bd82;box-shadow:0 0 0 3px #71bd8222}
    .zpa-admin-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
    .zpa-admin-kpis>div{min-width:0;padding:12px 14px;border:1px solid #292a26;border-radius:11px;background:#0b0d0c}
-   .zpa-admin-kpis small,.zpa-admin-person-details small,.zpa-admin-milestone small{display:block;color:#8e897e;font-size:8px;font-weight:850;letter-spacing:.1em}
+   .zpa-admin-kpis small,.zpa-admin-person-details small{display:block;color:#8e897e;font-size:8px;font-weight:850;letter-spacing:.1em}
    .zpa-admin-kpis strong{display:block;margin-top:7px;color:#eee8db;font-size:clamp(16px,2vw,21px);font-variant-numeric:tabular-nums}
    .zpa-admin-fold{overflow:hidden;border:1px solid #292a28;border-radius:13px;background:#101210;color:#eee9df}
    .zpa-admin-fold>summary{display:flex;align-items:center;gap:12px;min-height:70px;padding:13px 16px;cursor:pointer;list-style:none}
@@ -174,11 +174,7 @@ export default function AdminZpa({refreshKey=0}:{refreshKey?:number}){
    .zpa-admin-form-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:13px;border-top:1px solid #292a26}
    .zpa-admin-form-footer>span,.zpa-admin-helper{color:#8e8a80;font-size:10px;line-height:1.5}
    
-   .zpa-admin-milestone{display:grid;grid-template-columns:1fr minmax(150px,.7fr) auto;align-items:center;gap:14px;padding:12px;border:1px solid #292a26;border-radius:10px;background:#0b0d0c}
-   .zpa-admin-milestone b{display:block;margin-top:5px;font-size:11px}
-   .zpa-admin-milestone label{display:grid;gap:6px}
-   .zpa-admin-milestone>strong{font-size:12px;color:#e4c987;white-space:nowrap}
-   .zpa-admin-directory{display:grid;gap:7px;padding-top:14px}
+               .zpa-admin-directory{display:grid;gap:7px;padding-top:14px}
    .zpa-admin-person{overflow:hidden;border:1px solid #292a26;border-radius:10px;background:#0b0d0c}
    .zpa-admin-person>summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto 18px;align-items:center;gap:14px;min-height:64px;padding:10px 13px;cursor:pointer;list-style:none}
    .zpa-admin-person-main{display:flex;align-items:center;gap:10px;min-width:0}
@@ -199,7 +195,7 @@ export default function AdminZpa({refreshKey=0}:{refreshKey?:number}){
    .zpa-admin-ledger-row>strong{font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
    .zpa-admin-empty{display:grid;justify-items:center;gap:6px;padding:28px 12px;color:#89877e;text-align:center}
    .zpa-admin-empty svg{color:#b89b63}.zpa-admin-empty b{color:#e6e0d5;font-size:11px}.zpa-admin-empty span{font-size:9px}
-   @media(max-width:760px){.zpa-admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.zpa-admin-overview{padding:16px}.zpa-admin-form-grid{grid-template-columns:1fr}.zpa-admin-milestone{grid-template-columns:1fr 1fr}.zpa-admin-milestone>strong{grid-column:1/-1}.zpa-admin-person>summary{grid-template-columns:minmax(0,1fr) auto 18px;gap:9px}.zpa-admin-person-status{display:none}.zpa-admin-person-details{grid-template-columns:repeat(2,minmax(0,1fr))}.zpa-admin-fold-body{padding:0 9px 12px}}
+   @media(max-width:760px){.zpa-admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.zpa-admin-overview{padding:16px}.zpa-admin-form-grid{grid-template-columns:1fr}zpa-admin-person>summary{grid-template-columns:minmax(0,1fr) auto 18px;gap:9px}.zpa-admin-person-status{display:none}.zpa-admin-person-details{grid-template-columns:repeat(2,minmax(0,1fr))}.zpa-admin-fold-body{padding:0 9px 12px}}
    @media(max-width:430px){.zpa-admin-overview-head{flex-direction:column}.zpa-admin-fold>summary{gap:9px;padding:11px}.zpa-admin-fold-copy b{font-size:11px}.zpa-admin-person>summary>strong{font-size:10px}.zpa-admin-form-footer{align-items:flex-start;flex-direction:column}.zpa-admin-form-footer button{width:100%}}
    @media(prefers-reduced-motion:reduce){.zpa-admin-fold>summary>svg,.zpa-admin-person>summary>svg{transition:none}}
   `}</style>
