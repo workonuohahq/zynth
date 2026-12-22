@@ -38,7 +38,7 @@ async function githubGet<T>(path: string): Promise<T> {
       "X-GitHub-Api-Version": "2022-11-28",
       ...(process.env.GITHUB_RELEASE_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_RELEASE_TOKEN}` } : {}),
     },
-    next: { revalidate: 60 },
+    cache: "no-store",
   });
   if (!response.ok) throw new Error(`GitHub Releases request failed (${response.status}).`);
   return response.json() as Promise<T>;
@@ -47,6 +47,7 @@ async function githubGet<T>(path: string): Promise<T> {
 function parseVersion(tag: string, name: string) {
   const match = tag.match(/^android-v(.+?)-build-(\d+)$/i);
   return {
+    isAndroidRelease: Boolean(match),
     version: match?.[1] || name || tag,
     buildNumber: match ? Number(match[2]) : 0,
   };
@@ -54,10 +55,14 @@ function parseVersion(tag: string, name: string) {
 
 function mapRelease(release: GithubReleaseRecord, latestTag: string): AndroidReleaseRecord | null {
   if (release.draft || release.prerelease) return null;
-  const apk = release.assets?.find((asset) => asset.name.toLowerCase().endsWith(".apk"));
-  if (!apk) return null;
-  const checksum = release.assets?.find((asset) => asset.name.toLowerCase().endsWith(".apk.sha256") || asset.name.toLowerCase().endsWith(".sha256")) || null;
   const parsed = parseVersion(release.tag_name, release.name || release.tag_name);
+  if (!parsed.isAndroidRelease || !Number.isSafeInteger(parsed.buildNumber) || parsed.buildNumber < 1) return null;
+  const expectedApkName = `zynth-android-${parsed.version}-build-${parsed.buildNumber}.apk`.toLowerCase();
+  const apk = release.assets?.find((asset) => asset.name.toLowerCase() === expectedApkName);
+  if (!apk) return null;
+  const checksum = release.assets?.find((asset) =>
+    asset.name.toLowerCase() === `${expectedApkName}.sha256`
+  ) || null;
   return {
     id: release.id,
     tagName: release.tag_name,
