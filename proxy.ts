@@ -89,6 +89,21 @@ export async function proxy(request:NextRequest){
     // installed PWAs. Bearer authentication alone never unlocks protected APIs.
     const valid=await validatePwaCredential(supabase,user.id,request.headers.get(PWA_TOKEN_HEADER));
     if(!valid)return denied("PWA_REQUIRED","Install and open ZYNTH as an app to access protected workspace features.");
+    if (request.headers.get("x-zynth-app-platform") === "android") {
+      const { data: controls, error: controlsError } = await supabase
+        .from("zynth_app_release_controls")
+        .select("force_update_enabled,minimum_supported_version_code")
+        .eq("platform", "android").maybeSingle();
+      if (controlsError) return NextResponse.json({ error: "App version could not be verified." }, { status: 503 });
+      const installedBuild = Number.parseInt(request.headers.get("x-zynth-android-build") || "0", 10) || 0;
+      if (controls?.force_update_enabled && installedBuild < Number(controls.minimum_supported_version_code || 0)) {
+        return NextResponse.json({
+          error: "A newer ZYNTH Android version is required.",
+          code: "APP_UPDATE_REQUIRED",
+          minimumSupportedVersionCode: Number(controls.minimum_supported_version_code || 0)
+        }, { status: 426, headers: { "Cache-Control": "no-store" } });
+      }
+    }
     return response;
   }
   if(isPushApi(path))return response;

@@ -1,6 +1,7 @@
 const STORAGE_KEY = "zynth-pwa-credential";
 const TOKEN_HEADER = "x-zynth-pwa-token";
 const TWA_SESSION_KEY = "zynth-twa-session";
+const TWA_BUILD_KEY = "zynth-android-build";
 const TWA_REFERRER = "android-app://surf.devs.zynth";
 
 let memoryCredential: string | null = null;
@@ -26,6 +27,13 @@ function isZynthTwaLaunch() {
   } catch {
     return false;
   }
+}
+
+export function isZynthTwaSession() { return isZynthTwaLaunch(); }
+
+export function getZynthAndroidBuild() {
+  if (typeof window === "undefined" || !isZynthTwaLaunch()) return null;
+  try { return window.sessionStorage.getItem(TWA_BUILD_KEY); } catch { return null; }
 }
 
 export function isPwaStandalone() {
@@ -79,5 +87,10 @@ export async function pwaFetch(input: RequestInfo | URL, init: RequestInit = {})
   const token = await loadPwaCredential();
   const headers = new Headers(init.headers || {});
   if (token) headers.set(TOKEN_HEADER, token);
+  const androidBuild = getZynthAndroidBuild();
+  if (androidBuild !== null) {
+    headers.set("x-zynth-app-platform", "android");
+    headers.set("x-zynth-android-build", androidBuild);
+  }
   return fetch(input, { ...init, headers, credentials: "include" });
 }

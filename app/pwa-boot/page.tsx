@@ -1,21 +1,31 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  clearPwaCredential,
-  isPwaStandalone,
-  loadPwaCredential,
-  pwaFetch,
-  setPwaCredential
-} from "@/lib/pwa/client";
+import { clearPwaCredential, isPwaStandalone, loadPwaCredential, pwaFetch, setPwaCredential } from "@/lib/pwa/client";
+
+type VersionCheck = {
+  updateRequired: boolean;
+  updateMessage: string;
+  installedBuild: number;
+  minimumSupportedVersionCode: number;
+  latestRelease: { version: string; versionCode: number; downloadUrl: string } | null;
+};
 
 function getNextPath() {
   const next = new URLSearchParams(window.location.search).get("next");
   return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
 }
 
+function isAndroidTwa() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get("source") === "twa" || document.referrer.startsWith("android-app://surf.devs.zynth");
+}
+
 export default function PwaBootPage() {
   const [message, setMessage] = useState("Preparing secure app access…");
+  const [update, setUpdate] = useState<VersionCheck | null>(null);
+  const [checking, setChecking] = useState(true);
+
   useEffect(() => {
     let cancelled = false;
     async function boot() {
@@ -23,7 +33,25 @@ export default function PwaBootPage() {
         window.location.replace("/install?next=" + encodeURIComponent(getNextPath()));
         return;
       }
+
+      const androidTwa = isAndroidTwa();
+      const params = new URLSearchParams(window.location.search);
+      const build = androidTwa ? Math.max(0, Number.parseInt(params.get("build") || "0", 10) || 0) : 0;
+
       try {
+        if (androidTwa) {
+          const response = await fetch(`/api/pwa/version?platform=android&build=${build}`, { cache: "no-store" });
+          if (!response.ok) throw new Error("Version verification is temporarily unavailable.");
+          const version = await response.json() as VersionCheck;
+          if (cancelled) return;
+          if (version.updateRequired) {
+            setUpdate(version);
+            setChecking(false);
+            return;
+          }
+          try { window.sessionStorage.setItem("zynth-android-build", String(build)); } catch {}
+        }
+
         const existingToken = await loadPwaCredential();
         if (existingToken) {
           const validation = await pwaFetch("/api/pwa/validate", { cache: "no-store" });
@@ -37,23 +65,47 @@ export default function PwaBootPage() {
           await clearPwaCredential();
         }
 
+        const headers = new Headers({ "cache-control": "no-cache" });
+        if (androidTwa) {
+          headers.set("x-zynth-native-platform", "android");
+          headers.set("x-zynth-android-build", String(build));
+        }
         const response = await fetch("/api/pwa/activate", {
-          method: "POST",
-          credentials: "include",
-          cache: "no-store",
-          headers: { "cache-control": "no-cache" }
+          method: "POST", credentials: "include", cache: "no-store", headers
         });
         if (!response.ok) throw new Error("Activation failed");
         const data = await response.json();
         if (!data.token) throw new Error("Credential missing");
         await setPwaCredential(data.token);
         if (!cancelled) window.location.replace(getNextPath());
-      } catch {
-        if (!cancelled) setMessage("Unable to activate ZYNTH. Please check your connection and reopen the app.");
+      } catch (error) {
+        if (!cancelled) setMessage(error instanceof Error ? error.message : "Unable to activate ZYNTH. Please check your connection and reopen the app.");
+      } finally {
+        if (!cancelled) setChecking(false);
       }
     }
     void boot();
     return () => { cancelled = true; };
   }, []);
-  return <main className="pwa-install-page"><section className="pwa-install-card"><div className="pwa-brand"><span className="pwa-brand-mark">Z</span><span>ZYNTH</span></div><div className="pwa-checking"><span/>{message}</div></section></main>;
+
+  if (update?.updateRequired) {
+    return (
+      <main className="pwa-install-page" style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24 }}>
+        <section className="pwa-install-card" role="alert" aria-live="assertive" style={{ width: "min(100%, 460px)", textAlign: "center" }}>
+          <div className="pwa-brand" style={{ justifyContent: "center" }}><span className="pwa-brand-mark">Z</span><span>ZYNTH</span></div>
+          <div style={{ fontSize: 42, margin: "28px 0 12px" }}>↻</div>
+          <p className="pwa-eyebrow">SECURITY UPDATE REQUIRED</p>
+          <h1 style={{ fontSize: 28, margin: "12px 0" }}>Update ZYNTH to continue</h1>
+          <p>{update.updateMessage}</p>
+          <p style={{ opacity: .75, margin: "18px 0" }}>Installed build: {update.installedBuild || "Unidentified"} · Required build: {update.minimumSupportedVersionCode}</p>
+          <a className="pwa-install-btn" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10, textDecoration: "none", width: "100%" }} href="/api/pwa/android?download=1&update=1">
+            Download official update
+          </a>
+          <p style={{ fontSize: 12, opacity: .65, marginTop: 18 }}>Install the downloaded APK, then reopen ZYNTH. Your account and data remain unchanged.</p>
+        </section>
+      </main>
+    );
+  }
+
+  return <main className="pwa-install-page"><section className="pwa-install-card"><div className="pwa-brand"><span className="pwa-brand-mark">Z</span><span>ZYNTH</span></div><div className="pwa-checking"><span/>{checking ? "Checking your app version…" : message}</div></section></main>;
 }
