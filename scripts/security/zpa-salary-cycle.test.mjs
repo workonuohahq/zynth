@@ -79,3 +79,9 @@ test("Retired milestone schema is physically removed by the cleanup migration", 
   assert.match(cleanup, /array\['capital_incentive','salary'\]/i);
   assert.match(cleanup, /LEGACY_ZPA_MILESTONE_DATA_PRESENT/);
 });
+
+test("Salary retention is correlated to each acquisition investor", () => {
+  const fix = read("../../supabase/migrations/20261222195500_fix_zpa_salary_retention_investor_correlation.sql");
+  assert.match(fix, /i\.user_id=acq\.investor_id/);
+  assert.match(fix, /EXPECTED_ONE_LEGACY_RETENTION_REFERENCE/);
+});
