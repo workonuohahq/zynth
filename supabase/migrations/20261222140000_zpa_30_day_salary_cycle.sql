@@ -94,7 +94,7 @@ set status='reversed',updated_at=now(),
       'legacy_milestone_retired_at',now(),
       'retirement_reason','Milestone payouts retired; no retroactive credit'
     )
-where earning_type='milestone' and status='month_end_withheld';
+where earning_type='milestone' and status in ('qualifying','pending','month_end_withheld');
 
 drop function if exists public.zynth_admin_zpa_milestones(uuid,jsonb);
 
