@@ -37,7 +37,43 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: platforms;android-36 build-tools;36.0.0
+          cmdline-tools-version: 15859902
+          packages: platforms;android-36 build-tools;36.1.0
+
+      - name: Prepare Android SDK for Bubblewrap
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" \
+            -mindepth 3 -maxdepth 3 \
+            -type f -name sdkmanager | sort -V | tail -n 1)"
+
+          test -n "$SDKMANAGER" || {
+            echo "::error::Android SDK manager was not found under cmdline-tools."
+            exit 1
+          }
+
+          SDK_BIN="$(dirname "$SDKMANAGER")"
+
+          if [ ! -e "$ANDROID_HOME/bin" ]; then
+            ln -s "$SDK_BIN" "$ANDROID_HOME/bin"
+          fi
+
+          test -x "$ANDROID_HOME/bin/sdkmanager" || {
+            echo "::error::Bubblewrap requires sdkmanager at $ANDROID_HOME/bin/sdkmanager."
+            exit 1
+          }
+          test -d "$ANDROID_HOME/platforms/android-36" || {
+            echo "::error::Android platform 36 was not installed."
+            exit 1
+          }
+          test -d "$ANDROID_HOME/build-tools/36.1.0" || {
+            echo "::error::Android Build Tools 36.1.0 were not installed."
+            exit 1
+          }
+
+          echo "Android SDK layout validated for Bubblewrap."
 
       - name: Install pinned Bubblewrap CLI
         run: npm install --global @bubblewrap/cli@1.28.1
@@ -98,6 +134,7 @@ jobs:
           }
           fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
           NODE
+          bubblewrap doctor
           bubblewrap update --skipVersionUpgrade --manifest=twa/twa-manifest.json --directory=twa
 
       - name: Verify production PWA and domain association
