@@ -35,6 +35,13 @@ export default function PwaFetchBridge() {
       );
       const token = getPwaCredential();
       if (token) headers.set("x-zynth-pwa-token", token);
+      try {
+        const build = window.sessionStorage.getItem("zynth-android-build");
+        if (build !== null) {
+          headers.set("x-zynth-app-platform", "android");
+          headers.set("x-zynth-android-build", build);
+        }
+      } catch {}
 
       return originalFetch(input, { ...(init || {}), headers });
     };
