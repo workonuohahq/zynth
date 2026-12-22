@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getAdminContext } from "@/lib/admin/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,16 +14,31 @@ export async function GET(request: Request) {
       .maybeSingle();
     if (error) throw error;
 
-    // Use the same server-verified role and active-account check as the
-    // admin control plane. Never treat a role lookup failure as admin access.
-    const { user: adminUser } = await getAdminContext();
-    const adminExempt = Boolean(adminUser);
+    const { data: { user } } = await supabase.auth.getUser();
+    let adminExempt = false;
+    let roleLookupUnavailable = false;
+    if (user) {
+      const { data: roles, error: rolesError } = await supabase.rpc("zynth_get_my_roles", { p_user_id: user.id });
+      if (rolesError) {
+        // A role-service outage must not strand the administrator behind an
+        // update screen. Fail open only this version gate for authenticated
+        // sessions; normal account and authorization checks remain in force.
+        roleLookupUnavailable = true;
+      } else if (Array.isArray(roles) && roles.includes("admin")) {
+        const { data: account, error: accountError } = await supabase
+          .from("users").select("account_status").eq("id", user.id).maybeSingle();
+        if (accountError) roleLookupUnavailable = true;
+        else adminExempt = Boolean(account && account.account_status === "active");
+      }
+    }
+
     const params = new URL(request.url).searchParams;
     const platform = params.get("platform") === "android" ? "android" : "web";
     const installedBuild = Math.max(0, Number.parseInt(params.get("build") || "0", 10) || 0);
     const minimumBuild = Number(data?.minimum_supported_version_code || 0);
     const forceEnabled = Boolean(data?.force_update_enabled);
-    const updateRequired = platform === "android" && forceEnabled && !adminExempt && installedBuild < minimumBuild;
+    const updateRequired = platform === "android" && forceEnabled && !adminExempt
+      && !roleLookupUnavailable && installedBuild < minimumBuild;
 
     return NextResponse.json({
       platform,
@@ -33,6 +47,7 @@ export async function GET(request: Request) {
       minimumSupportedVersionCode: minimumBuild,
       updateRequired,
       adminExempt,
+      versionGateFailOpen: roleLookupUnavailable,
       updateMessage: data?.update_message || "A new version of ZYNTH is required. Please update to continue."
     }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
