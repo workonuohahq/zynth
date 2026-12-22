@@ -89,7 +89,7 @@ export async function proxy(request:NextRequest){
     // installed PWAs. Bearer authentication alone never unlocks protected APIs.
     const valid=await validatePwaCredential(supabase,user.id,request.headers.get(PWA_TOKEN_HEADER));
     if(!valid)return denied("PWA_REQUIRED","Install and open ZYNTH as an app to access protected workspace features.");
-    if (request.headers.get("x-zynth-app-platform") === "android") {
+    if (request.headers.get("x-zynth-app-platform") === "android" && !isAdmin) {
       const { data: controls, error: controlsError } = await supabase
         .from("zynth_app_release_controls")
         .select("force_update_enabled,minimum_supported_version_code")
