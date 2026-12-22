@@ -298,7 +298,7 @@ begin
 
   return jsonb_build_object('ok', true, 'user_id', p_user_id, 'roles', new_keys, 'zpa_code', v_zpa_code);
 end;
-$function$
+$function$;
 
 
 -- Existing ZPAs begin on the current 30-day boundary aligned to their original
@@ -606,7 +606,7 @@ begin
   return jsonb_build_object('ok',true,'program_enabled',s.enabled,
     'qualified',v_qualified,'failed',v_failed,'salary_cycles_evaluated',v_salary_cycles,'salary_paid',v_salary_paid,'released',v_released);
 end;
-$function$
+$function$;
 
 
 create or replace function public.zynth_zpa_salary_dashboard(p_user_id uuid)
