@@ -212,7 +212,7 @@ export default function AdminPwa() {
               </div>
             </div>
           ) : <div className={styles.empty}><FileArchive size={24}/><b>No Android release yet</b><p>Run the signed release workflow to publish the first APK.</p></div>}
-          <a className={styles.workflowLink} href={WORKFLOW_URL} target="_blank" rel="noreferrer"><Smartphone size={16}/> Build & publish Android APK <ArrowUpRight size={15}/></a>
+          <a className={styles.workflowLink} href={WORKFLOW_URL} target="_blank" rel="noreferrer"><Smartphone size={16}/> Build & publish a new Android version <ArrowUpRight size={15}/></a>
           <p className={styles.footnote}>The release workflow builds the web-powered Android app, verifies its package identity and signing certificate, then publishes the APK and checksum.</p>
         </section>
 
