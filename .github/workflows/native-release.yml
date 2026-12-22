@@ -189,10 +189,11 @@ jobs:
         run: |
           set -euo pipefail
           bubblewrap build \
-            --manifest=twa/twa-manifest.json \
-            --directory=twa \
+            --manifest=twa-manifest.json \
+            --directory=. \
             --signingKeyPath="$ANDROID_KEYSTORE_FILE" \
             --signingKeyAlias="$ANDROID_KEY_ALIAS"
+        working-directory: twa
 
       - name: Verify APK identity, Android compatibility and signature
         id: verify
