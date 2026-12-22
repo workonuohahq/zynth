@@ -219,7 +219,7 @@ export default function AdminPwa() {
         <section className={styles.releaseCard}>
           <div className={styles.cardHeading}>
             <div className={styles.headingIcon}><Clock3 size={18}/></div>
-            <div><span className={styles.eyebrow}>VERSION HISTORY</span><h3>Release archive</h3><p>Previous signed APKs remain available for reference.</p></div>
+            <div><span className={styles.eyebrow}>VERSION HISTORY</span><h3>Previous app versions</h3><p>Previous signed APKs remain available in the release archive for reference.</p></div>
             <span className={styles.count}>{history.length} {history.length === 1 ? "version" : "versions"}</span>
           </div>
           {loading ? <div className={styles.empty}>Loading release history…</div> : history.length ? (
