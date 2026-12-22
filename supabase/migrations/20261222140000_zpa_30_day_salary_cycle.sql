@@ -773,3 +773,117 @@ revoke all on function public.zynth_admin_zpa_salary_settings(uuid,boolean,numer
   from public,anon;
 grant execute on function public.zynth_admin_zpa_salary_settings(uuid,boolean,numeric,integer,numeric)
   to authenticated;
+
+-- Remove the last dashboard-side milestone eligibility lookups. Historical
+-- earning rows remain visible only as labelled reconciliation entries.
+CREATE OR REPLACE FUNCTION public.zynth_admin_zpa_dashboard(p_admin_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare s public.zynth_zpa_settings%rowtype;
+begin
+  if auth.uid() is null or auth.uid()<>p_admin_id
+     or not public.zynth_has_role(p_admin_id,'admin') then raise exception 'ADMIN_AUTHORIZATION_REQUIRED'; end if;
+  select * into s from public.zynth_zpa_settings where id='00000000-0000-0000-0000-000000000001';
+  perform public.zynth_process_zpa();
+
+  return jsonb_build_object(
+    'settings',to_jsonb(s),
+    'active_zpa_count',(select count(*) from public.users u where u.account_status='active'
+      and exists(select 1 from public.zynth_user_roles ur join public.zynth_roles r on r.id=ur.role_id
+        where ur.user_id=u.id and r.key='zpa' and ur.is_active and r.is_active
+          and (ur.expires_at is null or ur.expires_at>now()))),
+    'zpas',(select coalesce(jsonb_agg(x order by x.qualified_count desc,x.full_name),'[]'::jsonb)
+      from (
+        select u.id,u.full_name,u.email,u.account_status,
+          (select c.code from public.zynth_zpa_codes c where c.zpa_id=u.id and c.active=true limit 1) zpa_code,
+          (select count(*) from public.zynth_zpa_acquisitions a where a.zpa_id=u.id
+            and a.status='qualified') qualified_count,
+          (select coalesce(sum(a.first_investment_amount),0) from public.zynth_zpa_acquisitions a
+            where a.zpa_id=u.id and a.status='qualified') capital_acquired,
+          (select coalesce(sum(greatest(e.amount-e.withdrawn_amount,0)),0)
+            from public.zynth_zpa_earnings e where e.zpa_id=u.id
+              and e.status='available' and e.withdrawn_amount<e.amount) available,
+          (select coalesce(sum(e.amount),0) from public.zynth_zpa_earnings e
+            where e.zpa_id=u.id and e.status='pending') pending,
+          (select coalesce(sum(e.amount),0) from public.zynth_zpa_earnings e
+            where e.zpa_id=u.id and e.status='qualifying') qualifying,
+          (select coalesce(sum(e.amount),0) from public.zynth_zpa_earnings e
+            where e.zpa_id=u.id and e.status not in ('failed','reversed')) total_earned,
+          (select coalesce(sum((x.value->>'amount')::numeric),0)
+            from public.withdrawal_requests w
+            cross join lateral jsonb_array_elements(coalesce(w.metadata->'zpa_allocations','[]'::jsonb)) as x(value)
+            where w.user_id=u.id and w.status='paid') total_paid
+        from public.users u
+        where exists(select 1 from public.zynth_user_roles ur join public.zynth_roles r on r.id=ur.role_id
+          where ur.user_id=u.id and r.key='zpa' and ur.is_active and r.is_active
+            and (ur.expires_at is null or ur.expires_at>now()))
+      ) x),
+    'recent_earnings',(select coalesce(jsonb_agg(x order by x.created_at desc),'[]'::jsonb)
+      from (select e.*,coalesce(u.full_name,'ZPA') zpa_name,coalesce(iu.full_name,'Investor') investor_name
+        from public.zynth_zpa_earnings e join public.users u on u.id=e.zpa_id
+        left join public.users iu on iu.id=e.investor_id
+        order by e.created_at desc limit 100) x)
+  );
+end;
+$function$
+;
+
+CREATE OR REPLACE FUNCTION public.zynth_zpa_dashboard(p_user_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare s public.zynth_zpa_settings%rowtype; v_code text;
+begin
+  if auth.uid() is null or auth.uid()<>p_user_id
+     or not public.zynth_has_role(p_user_id,'zpa') then raise exception 'ZPA_ACCESS_REQUIRED'; end if;
+  perform public.zynth_process_zpa();
+  select * into s from public.zynth_zpa_settings where id='00000000-0000-0000-0000-000000000001';
+  select public.zynth_get_or_create_zpa_code(p_user_id) into v_code;
+  return jsonb_build_object(
+    'enabled',s.enabled,
+    'settings',jsonb_build_object('qualification_period_days',s.qualification_period_days,
+      'settlement_period_days',s.settlement_period_days,'capital_incentive_rate',s.capital_incentive_rate,
+      'minimum_qualifying_investment',s.minimum_qualifying_investment,'timezone',s.timezone),
+    'code',v_code,'link','/login?mode=signup&zpa='||v_code,
+    'qualified_investors',(select count(*) from public.zynth_zpa_acquisitions a
+      where a.zpa_id=p_user_id and a.status='qualified'),
+    'qualified_capital',(select coalesce(sum(first_investment_amount),0)
+      from public.zynth_zpa_acquisitions a where a.zpa_id=p_user_id and a.status='qualified'),
+    'available',(select coalesce(sum(greatest(e.amount-e.withdrawn_amount,0)),0)
+      from public.zynth_zpa_earnings e where e.zpa_id=p_user_id and e.status='available'
+        and e.withdrawn_amount<e.amount),
+    'qualifying',(select coalesce(sum(amount),0) from public.zynth_zpa_earnings e
+      where e.zpa_id=p_user_id and e.status='qualifying'),
+    'pending',(select coalesce(sum(amount),0) from public.zynth_zpa_earnings e
+      where e.zpa_id=p_user_id and e.status='pending'),
+    'capital_incentives_earned',(select coalesce(sum(amount),0) from public.zynth_zpa_earnings e
+      where e.zpa_id=p_user_id and e.earning_type='capital_incentive'
+        and e.status not in ('failed','reversed')),
+    'total_credited',(select coalesce(sum(amount),0) from public.zynth_zpa_earnings e
+      where e.zpa_id=p_user_id and e.status in ('available','withdrawn')),
+    'total_withdrawn',(select coalesce(sum((x.value->>'amount')::numeric),0)
+      from public.withdrawal_requests w
+      cross join lateral jsonb_array_elements(coalesce(w.metadata->'zpa_allocations','[]'::jsonb)) as x(value)
+      where w.user_id=p_user_id and w.status='paid'),
+    'total_paid',(select coalesce(sum((x.value->>'amount')::numeric),0)
+      from public.withdrawal_requests w
+      cross join lateral jsonb_array_elements(coalesce(w.metadata->'zpa_allocations','[]'::jsonb)) as x(value)
+      where w.user_id=p_user_id and w.status='paid'),
+    'acquisitions',(select coalesce(jsonb_agg(x order by x.attributed_at desc),'[]'::jsonb)
+      from (select a.id,a.investor_id,a.status,a.first_investment_amount,a.qualifying_started_at,
+        a.qualification_due_at,a.qualified_at,a.failure_reason,a.attributed_at,
+        coalesce(u.full_name,'ZYNTH investor') investor_name
+        from public.zynth_zpa_acquisitions a join public.users u on u.id=a.investor_id
+        where a.zpa_id=p_user_id order by a.attributed_at desc limit 100) x),
+    'earnings',(select coalesce(jsonb_agg(to_jsonb(e) order by e.created_at desc),'[]'::jsonb)
+      from (select * from public.zynth_zpa_earnings where zpa_id=p_user_id
+        order by created_at desc limit 100) e)
+  );
+end;
+$function$
+;
