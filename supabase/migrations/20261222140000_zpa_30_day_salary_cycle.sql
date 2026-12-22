@@ -456,16 +456,16 @@ begin
     if not found then exit; end if;
 
     select count(*) into v_qualified_count
-    from public.zynth_zpa_acquisitions a
-    where a.zpa_id=c.zpa_id and a.status='qualified'
-      and a.qualification_due_at>=c.starts_at
-      and a.qualification_due_at<c.ends_at;
+    from public.zynth_zpa_acquisitions acq
+    where acq.zpa_id=c.zpa_id and acq.status='qualified'
+      and acq.qualification_due_at>=c.starts_at
+      and acq.qualification_due_at<c.ends_at;
 
     select count(*) into v_retained_count
-    from public.zynth_zpa_acquisitions a
-    where a.zpa_id=c.zpa_id and a.status='qualified'
-      and a.qualification_due_at>=c.starts_at
-      and a.qualification_due_at<c.ends_at
+    from public.zynth_zpa_acquisitions acq
+    where acq.zpa_id=c.zpa_id and acq.status='qualified'
+      and acq.qualification_due_at>=c.starts_at
+      and acq.qualification_due_at<c.ends_at
       and exists (
         select 1 from public.zynth_investments i
         where i.user_id=a.investor_id
