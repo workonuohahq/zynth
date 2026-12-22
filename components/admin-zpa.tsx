@@ -56,7 +56,7 @@ export default function AdminZpa({refreshKey=0}:{refreshKey?:number}){
    <div className="zpa-admin-kpis">
     <div><small>ACTIVE ZPAs</small><strong>{activeCount}</strong></div>
     <div><small>30-DAY ZPA SALARY</small><strong>{salarySettings.enabled?money(salarySettings.salary_amount):"Disabled"}</strong></div>
-    <div><small>CAPITAL INCENTIVE</small><strong>{Number(settings.capital_incentive_rate||0)}%</strong></div>
+    <div><small>5% FIRST-INVESTMENT COMMISSION</small><strong>{Number(settings.capital_incentive_rate||0)}%</strong></div>
     <div><small>QUALIFICATION</small><strong>{settings.qualification_period_days||0} days</strong></div>
    </div>
   </section>
@@ -122,7 +122,6 @@ export default function AdminZpa({refreshKey=0}:{refreshKey?:number}){
        <div><small>CAPITAL ACQUIRED</small><b>{money(z.capital_acquired)}</b></div>
        <div><small>QUALIFYING</small><b>{money(z.qualifying)}</b></div>
        <div><small>PENDING</small><b>{money(z.pending)}</b></div>
-       <div><small>MONTH-END WITHHELD</small><b>{money(z.month_end_withheld)}</b></div>
        <div><small>AVAILABLE</small><b>{money(z.available)}</b></div>
        <div><small>PAID</small><b>{money(z.total_paid)}</b></div>
        <div><small>TOTAL EARNED</small><b>{money(z.total_earned)}</b></div>
