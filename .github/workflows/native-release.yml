@@ -141,7 +141,7 @@ jobs:
           const fs = require("node:fs");
           const path = require("node:path");
           const appDir = "twa/app";
-          const launcherPath = path.join(appDir, "src/main/java/surf/devs/zynth/LauncherActivity.java");
+          const launcherPath = path.join(appDir, "src/main/java/LauncherActivity.java");
           const manifestPath = path.join(appDir, "src/main/AndroidManifest.xml");
           const gradlePath = path.join(appDir, "build.gradle");
           for (const file of [launcherPath, manifestPath, gradlePath]) {
@@ -213,7 +213,7 @@ jobs:
             "    }",
             "}"
           ];
-          const activityPath = path.join(appDir, "src/main/java/surf/devs/zynth/NotificationSettingsActivity.java");
+          const activityPath = path.join(appDir, "src/main/java/NotificationSettingsActivity.java");
           fs.writeFileSync(activityPath, activityLines.join("\n") + "\n");
 
           let manifest = fs.readFileSync(manifestPath, "utf8");
