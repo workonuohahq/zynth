@@ -11,6 +11,7 @@ const money=(n:any)=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionD
 export default function DashboardPage(){
   const [data,setData]=useState<any>({profile:null,roles:[],investments:[],transactions:[],summary:{}});
   const [loading,setLoading]=useState(true);
+  useEffect(()=>{ fetch("/api/account/dashboard",{cache:"no-store"}).then(async r=>{if(!r.ok)throw new Error("Unable to load dashboard.");return r.json();}).then(setData).catch(()=>{}).finally(()=>setLoading(false)); },[]);
   const p=data.summary||{};
   const name=data.profile?.full_name?.split(" ")[0]||"there";
   if(loading)return <section className="dashboard-content"><ZynthLoadingScreen compact /></section>;
