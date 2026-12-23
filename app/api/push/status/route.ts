@@ -1,39 +1,48 @@
-import {NextResponse} from "next/server";
-import {createSupabaseServerClient} from "@/lib/supabase/server";
+import { NextResponse } from "next/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isAllowedPushEndpoint } from "@/lib/push-endpoint";
 
-export const dynamic="force-dynamic";
+export const dynamic = "force-dynamic";
 
-export async function GET(req:Request){
-  const supabase=await createSupabaseServerClient();
-  const {data:{user}}=await supabase.auth.getUser();
-  if(!user)return NextResponse.json({error:"Authentication required."},{status:401});
+const privateHeaders = { "Cache-Control": "private, no-store, max-age=0" };
 
-  const endpoint=new URL(req.url).searchParams.get("endpoint")||"";
+export async function GET(req: Request) {
+  const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401, headers: privateHeaders });
 
-  if(endpoint){
-    if(!endpoint.startsWith("https://")||endpoint.length>2048)
-      return NextResponse.json({active:false},{status:400});
-    const {data,error}=await supabase
-      .from("zynth_push_subscriptions")
-      .select("id")
-      .eq("user_id",user.id)
-      .eq("endpoint",endpoint)
-      .is("revoked_at",null)
-      .maybeSingle();
-    if(error)return NextResponse.json({error:"Unable to check push subscription."},{status:400});
-    return NextResponse.json({active:Boolean(data),serverCheckedAt:new Date().toISOString()},{headers:{"Cache-Control":"private, no-store, max-age=0"}});
+  const endpoint = new URL(req.url).searchParams.get("endpoint") || "";
+  if (endpoint) {
+    if (!isAllowedPushEndpoint(endpoint)) {
+      return NextResponse.json({ active: false, verified: false }, { status: 400, headers: privateHeaders });
+    }
+    const [{ data: subscription, error: subscriptionError }, { data: preferences, error: preferenceError }] = await Promise.all([
+      supabase.from("zynth_push_subscriptions").select("id,last_seen_at").eq("user_id", user.id).eq("endpoint", endpoint).is("revoked_at", null).maybeSingle(),
+      supabase.from("zynth_notification_preferences").select("push_enabled").eq("user_id", user.id).maybeSingle(),
+    ]);
+    if (subscriptionError || preferenceError) {
+      return NextResponse.json({ error: "Unable to verify this device subscription." }, { status: 503, headers: privateHeaders });
+    }
+    const active = Boolean(subscription) && preferences?.push_enabled !== false;
+    return NextResponse.json({
+      active,
+      verified: active,
+      preferenceEnabled: preferences?.push_enabled !== false,
+      serverCheckedAt: new Date().toISOString(),
+    }, { headers: privateHeaders });
   }
 
-  const {data,error}=await supabase
-    .from("zynth_push_subscriptions")
-    .select("id,endpoint,last_seen_at")
-    .eq("user_id",user.id)
-    .is("revoked_at",null)
-    .limit(20);
-
-  if(error)return NextResponse.json({error:"Unable to check push subscription."},{status:400});
-  return NextResponse.json(
-    {active:Boolean(data?.length),count:data?.length||0,serverCheckedAt:new Date().toISOString()},
-    {headers:{"Cache-Control":"private, no-store, max-age=0"}}
-  );
+  const [{ data: subscriptions, error: subscriptionError }, { data: preferences, error: preferenceError }] = await Promise.all([
+    supabase.from("zynth_push_subscriptions").select("id,endpoint,last_seen_at").eq("user_id", user.id).is("revoked_at", null).limit(20),
+    supabase.from("zynth_notification_preferences").select("push_enabled").eq("user_id", user.id).maybeSingle(),
+  ]);
+  if (subscriptionError || preferenceError) {
+    return NextResponse.json({ error: "Unable to check push subscriptions." }, { status: 503, headers: privateHeaders });
+  }
+  const activeCount = preferences?.push_enabled === false ? 0 : subscriptions?.length || 0;
+  return NextResponse.json({
+    active: activeCount > 0,
+    count: activeCount,
+    serverCheckedAt: new Date().toISOString(),
+  }, { headers: privateHeaders });
 }

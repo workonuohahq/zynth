@@ -6,6 +6,7 @@ import ThemeSwitcher from "@/components/theme-switcher";
 import TraderMt5Gate from "@/components/trader-mt5-gate";
 import PwaWorkspaceGate from "@/components/pwa-workspace-gate";
 import PwaFetchBridge from "@/components/pwa-fetch-bridge";
+import PushNotificationManager from "@/components/push-notification-manager";
 
 export default async function TraderLayout({children}:{children:React.ReactNode}){
  const s=await createSupabaseServerClient();const {data:{user}}=await s.auth.getUser();if(!user)redirect("/login");
@@ -15,5 +16,5 @@ export default async function TraderLayout({children}:{children:React.ReactNode}
  if(traderProfile?.status && !["approved","active"].includes(traderProfile.status))redirect("/dashboard");
  const {data:mt5}=await s.from("zynth_trader_mt5_credentials").select("status").eq("user_id",user.id).maybeSingle();
  const verified=mt5?.status==="verified";
- return <PwaWorkspaceGate><PwaFetchBridge/><div className="dashboard-frame"><DashboardNav roles={roles}/><NotificationBell/><ThemeSwitcher/><main className="dashboard-main">{verified?children:<TraderMt5Gate/>}</main></div></PwaWorkspaceGate>;
+ return <PwaWorkspaceGate><PwaFetchBridge/><PushNotificationManager/><div className="dashboard-frame"><DashboardNav roles={roles}/><NotificationBell/><ThemeSwitcher/><main className="dashboard-main">{verified?children:<TraderMt5Gate/>}</main></div></PwaWorkspaceGate>;
 }
