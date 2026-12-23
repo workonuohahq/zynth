@@ -126,6 +126,7 @@ export default function PushNotificationManager() {
   async function activate() {
     if (busy) return;
     setBusy(true);
+    checkInFlight.current = true;
     setMessage("");
     setState("verifying");
     try {
@@ -196,6 +197,7 @@ export default function PushNotificationManager() {
       else if (Notification.permission === "denied") setState("denied");
       else setState("available");
     } finally {
+      checkInFlight.current = false;
       setBusy(false);
     }
   }
@@ -203,16 +205,10 @@ export default function PushNotificationManager() {
   if (state === "checking") return (
     <div className="zynth-push-check" role="status"><LoaderCircle size={15} className="zynth-push-spin" /> Checking device notifications…</div>
   );
-  if (state === "enabled") return (
-    <div className="zynth-push-verified" role="status">
-      <CheckCircle2 size={16} />
-      <span><strong>Notifications verified</strong><small>This device is registered with ZYNTH.</small></span>
-      <ShieldCheck size={17} className="zynth-push-verified-shield" />
-    </div>
-  );
+  if (state === "enabled") return null;
 
   const iosInstall = isIos() && !isStandalone();
-  const canRequest = state === "available" && !iosInstall;
+  const canRequest = (state === "available" && !iosInstall) || state === "verifying";
   return (
     <>
       <div className="zynth-push-reminder" role="region" aria-label="Enable ZYNTH notifications">
