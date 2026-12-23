@@ -168,6 +168,12 @@ jobs:
             ].join("\n");
             launcher = launcher.replace("        return uri;", replacement);
           }
+          if (!launcher.includes('uri.getQueryParameter("zynth_android_notifications")')) {
+            throw new Error("Native notification-state injection did not match the generated LauncherActivity template.");
+          }
+          if (!launcher.includes("package surf.devs.zynth;")) {
+            throw new Error("Generated LauncherActivity package does not match the official ZYNTH package.");
+          }
           fs.writeFileSync(launcherPath, launcher);
 
           const activityLines = [
