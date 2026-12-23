@@ -58,7 +58,16 @@ export default function PushNotificationManager() {
     checkInFlight.current = true;
     try {
       if (!hasPushSupport()) { setState("unsupported"); return; }
-      if (Notification.permission === "denied") { setState("denied"); return; }
+      if (Notification.permission === "denied") {
+        const deniedRegistration = await navigator.serviceWorker.getRegistration("/");
+        const deniedSubscription = await deniedRegistration?.pushManager.getSubscription();
+        if (deniedSubscription) {
+          await revokeServerSubscription(deniedSubscription.endpoint);
+          await deniedSubscription.unsubscribe().catch(() => false);
+        }
+        setState("denied");
+        return;
+      }
       if (Notification.permission !== "granted") { setState("available"); return; }
 
       const registration = await navigator.serviceWorker.getRegistration("/") ??
