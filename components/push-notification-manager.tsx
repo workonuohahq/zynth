@@ -16,6 +16,26 @@ function isIos() {
 function hasPushSupport() {
   return "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
 }
+function decodeVapidKey(value: string) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
+  return Uint8Array.from(atob(padded), character => character.charCodeAt(0));
+}
+function subscriptionMatchesVapid(subscription: PushSubscription, publicKey: string) {
+  const installedKey = subscription.options.applicationServerKey;
+  if (!installedKey) return false;
+  const actual = new Uint8Array(installedKey);
+  const expected = decodeVapidKey(publicKey);
+  return actual.length === expected.length && actual.every((value, index) => value === expected[index]);
+}
+async function revokeServerSubscription(endpoint: string) {
+  await fetch("/api/push/unsubscribe", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ endpoint }),
+  }).catch(() => undefined);
+}
 
 export default function PushNotificationManager() {
   const [state, setState] = useState<ActivationState>("checking");
@@ -60,7 +80,8 @@ export default function PushNotificationManager() {
 
       const fingerprint = "zynth-vapid:" + config.publicKey.slice(0, 16);
       const oldFingerprint = window.localStorage.getItem(FINGERPRINT_KEY);
-      if (oldFingerprint && oldFingerprint !== fingerprint) {
+      if (!subscriptionMatchesVapid(subscription, config.publicKey) || (oldFingerprint && oldFingerprint !== fingerprint)) {
+        await revokeServerSubscription(subscription.endpoint);
         await subscription.unsubscribe().catch(() => false);
         window.localStorage.removeItem(FINGERPRINT_KEY);
         setState("available");
@@ -71,25 +92,9 @@ export default function PushNotificationManager() {
         window.localStorage.setItem(FINGERPRINT_KEY, fingerprint);
         setState("enabled");
         setMessage("");
-        return;
-      }
-
-      // Repair a browser subscription whose server-side record is missing or revoked.
-      const payload = subscription.toJSON();
-      if (!payload.endpoint || !payload.keys?.p256dh || !payload.keys?.auth) {
-        setState("available");
-        return;
-      }
-      const save = await fetch("/api/push/subscribe", {
-        method: "POST", headers: { "content-type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ endpoint: payload.endpoint, keys: payload.keys, userAgent: navigator.userAgent }),
-      });
-      if (save.ok && await verify(payload.endpoint)) {
-        window.localStorage.setItem(FINGERPRINT_KEY, fingerprint);
-        setState("enabled");
-        setMessage("");
       } else {
+        // Do not silently override an explicit preference or a revoked server record.
+        // The user confirms activation with the Enable button.
         setState("available");
       }
     } catch {
@@ -152,7 +157,8 @@ export default function PushNotificationManager() {
       let subscription = await registration.pushManager.getSubscription();
       const fingerprint = "zynth-vapid:" + config.publicKey.slice(0, 16);
       const oldFingerprint = window.localStorage.getItem(FINGERPRINT_KEY);
-      if (subscription && oldFingerprint && oldFingerprint !== fingerprint) {
+      if (subscription && (!subscriptionMatchesVapid(subscription, config.publicKey) || (oldFingerprint && oldFingerprint !== fingerprint))) {
+        await revokeServerSubscription(subscription.endpoint);
         await subscription.unsubscribe().catch(() => false);
         subscription = null;
       }
