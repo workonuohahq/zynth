@@ -38,6 +38,17 @@ export default function PwaBootPage() {
       const params = new URLSearchParams(window.location.search);
       const build = androidTwa ? Math.max(0, Number.parseInt(params.get("build") || "0", 10) || 0) : 0;
 
+      if (androidTwa) {
+        const nativeNotificationState = params.get("zynth_android_notifications");
+        try {
+          if (nativeNotificationState === "blocked") {
+            window.sessionStorage.setItem("zynth-android-notifications", "blocked");
+          } else {
+            window.sessionStorage.removeItem("zynth-android-notifications");
+          }
+        } catch { /* Browser permission checks remain available if storage is unavailable. */ }
+      }
+
       try {
         if (androidTwa) {
           try {

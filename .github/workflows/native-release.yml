@@ -2,9 +2,27 @@ name: ZYNTH Android Web App APK Release
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/native-release.yml"
+      - "app/pwa-boot/page.tsx"
+      - "components/push-notification-manager.tsx"
+      - "twa/**"
+      - "package.json"
+      - "public/.well-known/assetlinks.json"
+  pull_request:
+    paths:
+      - ".github/workflows/native-release.yml"
+      - "app/pwa-boot/page.tsx"
+      - "components/push-notification-manager.tsx"
+      - "twa/**"
+      - "package.json"
+      - "public/.well-known/assetlinks.json"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: zynth-android-release
@@ -13,6 +31,7 @@ concurrency:
 jobs:
   build-android-apk:
     name: Build signed ZYNTH web app APK
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
@@ -137,6 +156,112 @@ jobs:
           NODE
           bubblewrap doctor
           bubblewrap update --skipVersionUpgrade --manifest=twa/twa-manifest.json --directory=twa
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const appDir = "twa/app";
+          const launcherPath = path.join(appDir, "src/main/java/surf/devs/zynth/LauncherActivity.java");
+          const manifestPath = path.join(appDir, "src/main/AndroidManifest.xml");
+          const gradlePath = path.join(appDir, "build.gradle");
+          for (const file of [launcherPath, manifestPath, gradlePath]) {
+            if (!fs.existsSync(file)) throw new Error("Bubblewrap generated project is missing " + file);
+          }
+          const gradle = fs.readFileSync(gradlePath, "utf8");
+          if (!gradle.includes("com.google.androidbrowserhelper:androidbrowserhelper:2.8.0")) {
+            throw new Error("Expected Android Browser Helper 2.8.0 API for the native notification bridge.");
+          }
+          let launcher = fs.readFileSync(launcherPath, "utf8");
+          if (!launcher.includes("import android.os.Bundle;") || !launcher.includes("return uri;")) {
+            throw new Error("Unexpected Bubblewrap LauncherActivity template; refusing an unsafe patch.");
+          }
+          if (!launcher.includes("androidx.core.app.NotificationManagerCompat")) {
+            launcher = launcher.replace("import android.os.Bundle;", "import android.os.Bundle;\nimport androidx.core.app.NotificationManagerCompat;");
+          }
+          if (!launcher.includes("zynth_android_notifications")) {
+            const replacement = [
+              '        if (uri.getQueryParameter("zynth_android_notifications") == null) {',
+              '            String notificationState = NotificationManagerCompat.from(this).areNotificationsEnabled() ? "enabled" : "blocked";',
+              '            uri = uri.buildUpon().appendQueryParameter("zynth_android_notifications", notificationState).build();',
+              '        }',
+              '        return uri;'
+            ].join("\n");
+            launcher = launcher.replace("        return uri;", replacement);
+          }
+          if (!launcher.includes('uri.getQueryParameter("zynth_android_notifications")')) {
+            throw new Error("Native notification-state injection did not match the generated LauncherActivity template.");
+          }
+          if (!launcher.includes("package surf.devs.zynth;")) {
+            throw new Error("Generated LauncherActivity package does not match the official ZYNTH package.");
+          }
+          fs.writeFileSync(launcherPath, launcher);
+
+          const activityLines = [
+            "package surf.devs.zynth;",
+            "",
+            "import android.app.Activity;",
+            "import android.content.Intent;",
+            "import android.net.Uri;",
+            "import android.os.Build;",
+            "import android.os.Bundle;",
+            "import android.provider.Settings;",
+            "",
+            "public final class NotificationSettingsActivity extends Activity {",
+            "    private static final int REQUEST_NOTIFICATIONS = 7412;",
+            "    @Override protected void onCreate(Bundle savedInstanceState) {",
+            "        super.onCreate(savedInstanceState);",
+            "        Uri data = getIntent() == null ? null : getIntent().getData();",
+            '        boolean checkOnly = data != null && "1".equals(data.getQueryParameter("check"));',
+            "        if (checkOnly) { reopenZynth(); return; }",
+            "        Intent settings;",
+            "        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {",
+            "            settings = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);",
+            "            settings.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());",
+            "        } else {",
+            "            settings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);",
+            '            settings.setData(Uri.fromParts("package", getPackageName(), null));',
+            "        }",
+            "        try { startActivityForResult(settings, REQUEST_NOTIFICATIONS); }",
+            "        catch (Exception exception) {",
+          "            Intent details = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);",
+          '            details.setData(Uri.fromParts("package", getPackageName(), null));',
+          "            try { startActivityForResult(details, REQUEST_NOTIFICATIONS); }",
+          "            catch (Exception ignored) { reopenZynth(); }",
+          "        }",
+            "    }",
+            "    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {",
+            "        super.onActivityResult(requestCode, resultCode, data);",
+            "        if (requestCode == REQUEST_NOTIFICATIONS) reopenZynth();",
+            "    }",
+            "    private void reopenZynth() {",
+            "        Intent launch = new Intent(this, LauncherActivity.class);",
+            "        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);",
+            "        startActivity(launch); finish();",
+            "    }",
+            "}"
+          ];
+          const activityPath = path.join(appDir, "src/main/java/surf/devs/zynth/NotificationSettingsActivity.java");
+          fs.writeFileSync(activityPath, activityLines.join("\n") + "\n");
+
+          let manifest = fs.readFileSync(manifestPath, "utf8");
+          if (!manifest.includes("NotificationSettingsActivity")) {
+            const activity = [
+              '        <activity android:name=".NotificationSettingsActivity" android:exported="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">',
+              "            <intent-filter>",
+              '                <action android:name="android.intent.action.VIEW" />',
+              '                <category android:name="android.intent.category.DEFAULT" />',
+              '                <category android:name="android.intent.category.BROWSABLE" />',
+              '                <data android:scheme="zynth" android:host="notification-settings" />',
+              "            </intent-filter>",
+              "        </activity>"
+            ].join("\n");
+            manifest = manifest.replace("</application>", activity + "\n    </application>");
+          }
+          if (!manifest.includes('android:scheme="zynth" android:host="notification-settings"')) {
+            throw new Error("Notification settings deep-link registration was not applied.");
+          }
+          fs.writeFileSync(manifestPath, manifest);
+          console.log("Native Android notification-state check and settings-return bridge installed.");
+          NODE
 
       - name: Verify production PWA and domain association
         run: |
@@ -257,7 +382,9 @@ jobs:
     name: Publish verified ZYNTH web app APK
     needs: build-android-apk
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     steps:
       - name: Download verified APK
         uses: actions/download-artifact@v4
