@@ -6,6 +6,15 @@ import { Bell, BellRing, CheckCircle2, ChevronRight, ExternalLink, LoaderCircle,
 type ActivationState = "checking" | "unsupported" | "available" | "denied" | "verifying" | "enabled" | "error";
 type PushConfig = { publicKey?: string; error?: string };
 const FINGERPRINT_KEY = "zynth-vapid-fingerprint";
+function readFingerprint() {
+  try { return window.localStorage.getItem(FINGERPRINT_KEY); } catch { return null; }
+}
+function writeFingerprint(value: string) {
+  try { window.localStorage.setItem(FINGERPRINT_KEY, value); } catch { /* Storage may be disabled; the subscription key is still checked directly. */ }
+}
+function clearFingerprint() {
+  try { window.localStorage.removeItem(FINGERPRINT_KEY); } catch { /* Ignore unavailable storage. */ }
+}
 
 function isStandalone() {
   return window.matchMedia?.("(display-mode: standalone)").matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
@@ -98,7 +107,7 @@ export default function PushNotificationManager() {
       }
 
       if (serverActive) {
-        window.localStorage.setItem(FINGERPRINT_KEY, fingerprint);
+        writeFingerprint(fingerprint);
         setState("enabled");
         setMessage("");
       } else {
