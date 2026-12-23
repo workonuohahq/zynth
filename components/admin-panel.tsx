@@ -12,7 +12,6 @@ import AdminTraders from "@/components/admin-traders";
 import AdminNotificationCenter from "@/components/admin-notification-center";
 import AdminBroadcastCenter from "@/components/admin-broadcast-center";
 import AdminNotificationBell from "@/components/admin-notification-bell";
-import AdminPushPrompt from "@/components/admin-push-prompt";
 import AdminReferralCenter from "@/components/admin-referral-center";
 import AdminSupportCenter from "@/components/admin-support-center";
 import AdminTraderGovernance from "@/components/admin-trader-governance";
@@ -147,7 +146,6 @@ const closePreview=()=>{setPreview(null);setMt5CopyState("");};
   <main className="admin-main">
     <header className="admin-topbar"><div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / ADMIN</span><span className="live-dot"><i/> CONTROL ONLINE</span></div><h1>{tab==="overview"?"Control center":tab==="pwa"?"PWA":tab.charAt(0).toUpperCase()+tab.slice(1)}</h1><p>Portfolio operations, strategy settlement and investor controls.</p></div><div className="admin-top-actions"><AdminNotificationBell/><ThemeSwitcher/><form action="/auth/signout" method="post"><button className="ghost admin-signout-top" type="submit"><LogOut size={14}/> Sign out</button></form><button className="ghost admin-refresh" onClick={refreshData} disabled={refreshing}><RefreshCw size={15} className={refreshing?"spin":""}/> {refreshing?"Refreshing…":"Refresh data"}</button></div></header>
    {notice&&<div className="admin-notice">{notice}</div>}
-   <AdminPushPrompt/>
 
    {tab==="member-deactivation"&&<AdminMemberDeactivation/>}
    {tab==="pwa"&&<AdminPwa/>}
