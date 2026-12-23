@@ -2,9 +2,21 @@ name: ZYNTH Android Web App APK Release
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/native-release.yml"
+      - "app/pwa-boot/page.tsx"
+      - "components/push-notification-manager.tsx"
+      - "twa/**"
+      - "package.json"
+      - "public/.well-known/assetlinks.json"
   pull_request:
     paths:
       - ".github/workflows/native-release.yml"
+      - "app/pwa-boot/page.tsx"
+      - "components/push-notification-manager.tsx"
       - "twa/**"
       - "package.json"
       - "public/.well-known/assetlinks.json"
@@ -372,7 +384,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     steps:
       - name: Download verified APK
         uses: actions/download-artifact@v4
