@@ -285,7 +285,7 @@ export default function PushNotificationManager() {
             {canRequest && <button type="button" className="zynth-push-enable zynth-push-enable-wide" onClick={activate} disabled={busy}>
               {busy ? <><LoaderCircle size={17} className="zynth-push-spin" /> Activating securely…</> : <><Bell size={17} /> Enable notifications <ChevronRight size={17} /></>}
             </button>}
-            {androidBlocked && <button type="button" className="zynth-push-guide-button zynth-push-guide-wide" onClick={() => openAndroidNotificationSettings(true)}>I have enabled them — recheck <ChevronRight size={15} /></button>}
+            {androidBlocked && <><button type="button" className="zynth-push-enable zynth-push-enable-wide" onClick={() => openAndroidNotificationSettings()}>Open Android notification settings <ChevronRight size={16} /></button><button type="button" className="zynth-push-guide-button zynth-push-guide-wide" onClick={() => openAndroidNotificationSettings(true)}>I have enabled them — recheck <ChevronRight size={15} /></button></>}
             {(state === "denied" || iosInstall) && <button type="button" className="zynth-push-guide-button zynth-push-guide-wide" onClick={() => setShowGuide(true)}>See how to enable notifications <ChevronRight size={15} /></button>}
             <button type="button" className="zynth-push-later" onClick={() => setExpanded(false)}>Continue to ZYNTH for now</button>
             <small>Your reminder stays on the dashboard until this device is verified.</small>
