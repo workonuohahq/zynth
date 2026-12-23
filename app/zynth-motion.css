@@ -9,11 +9,10 @@
 
 .dashboard-main>.dashboard-content,.dashboard-main>.trader-content,.dashboard-main>.admin-main,
 .landing,.auth-card{animation:zynth-enter .55s cubic-bezier(.2,.75,.25,1) both}
-.dashboard-content>.dashboard-header,.dashboard-content>.zynth-showcase,.dashboard-content>.push-notification-panel,
+.dashboard-content>.dashboard-header,.dashboard-content>.zynth-showcase,
 .dashboard-content>.wealth-hero,.dashboard-content>.quick-actions,.dashboard-content>.dashboard-grid,
 .dashboard-content>.activity-panel{animation:zynth-enter .55s cubic-bezier(.2,.75,.25,1) both}
 .dashboard-content>.zynth-showcase{animation-delay:.06s}
-.dashboard-content>.push-notification-panel{animation-delay:.1s}
 .dashboard-content>.wealth-hero{animation-delay:.14s}
 .dashboard-content>.quick-actions{animation-delay:.18s}
 .dashboard-content>.dashboard-grid{animation-delay:.22s}
