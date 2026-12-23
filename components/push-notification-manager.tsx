@@ -97,11 +97,11 @@ export default function PushNotificationManager() {
       }
 
       const fingerprint = "zynth-vapid:" + config.publicKey.slice(0, 16);
-      const oldFingerprint = window.localStorage.getItem(FINGERPRINT_KEY);
+      const oldFingerprint = readFingerprint();
       if (!subscriptionMatchesVapid(subscription, config.publicKey) || (oldFingerprint && oldFingerprint !== fingerprint)) {
         await revokeServerSubscription(subscription.endpoint);
         await subscription.unsubscribe().catch(() => false);
-        window.localStorage.removeItem(FINGERPRINT_KEY);
+        clearFingerprint();
         setState("available");
         return;
       }
@@ -175,7 +175,7 @@ export default function PushNotificationManager() {
       await navigator.serviceWorker.ready;
       let subscription = await registration.pushManager.getSubscription();
       const fingerprint = "zynth-vapid:" + config.publicKey.slice(0, 16);
-      const oldFingerprint = window.localStorage.getItem(FINGERPRINT_KEY);
+      const oldFingerprint = readFingerprint();
       if (subscription && (!subscriptionMatchesVapid(subscription, config.publicKey) || (oldFingerprint && oldFingerprint !== fingerprint))) {
         await revokeServerSubscription(subscription.endpoint);
         await subscription.unsubscribe().catch(() => false);
@@ -204,7 +204,7 @@ export default function PushNotificationManager() {
         throw new Error("The server hasn't confirmed this device yet. Please retry in a moment.");
       }
 
-      window.localStorage.setItem(FINGERPRINT_KEY, fingerprint);
+      writeFingerprint(fingerprint);
       setState("enabled");
       setExpanded(false);
       setShowGuide(false);
