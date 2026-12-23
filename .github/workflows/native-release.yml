@@ -10,7 +10,7 @@ on:
       - "public/.well-known/assetlinks.json"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: zynth-android-release
@@ -370,6 +370,8 @@ jobs:
     name: Publish verified ZYNTH web app APK
     needs: build-android-apk
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     if: github.event_name == 'workflow_dispatch'
     steps:
       - name: Download verified APK
