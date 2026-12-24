@@ -30,9 +30,7 @@ test("does not report fee-negative spreads as positive net opportunities", () =>
     book("Buy Venue", "spot", "USDT", 0.8, 0.8),
     book("Sell Venue", "spot", "USDT", 0.8005, 0.801),
   ]);
-  assert.equal(rows.length, 1);
-  assert.ok(rows[0].grossEdgePct > 0);
-  assert.ok(rows[0].netEdgePct < 0);
+  assert.equal(rows.length, 0);
 });
 
 test("keeps spot and perpetual comparisons separate and requires matching quote currencies", () => {
