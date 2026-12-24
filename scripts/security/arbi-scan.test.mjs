@@ -39,13 +39,16 @@ test("does not report fee-negative spreads as positive net opportunities", () =>
 
 test("keeps spot and perpetual comparisons separate and requires matching quote currencies", () => {
   const rows = calculateXrpArbitrageOpportunities([
-    book("Spot USDT", "spot", "USDT", 0.8, 0.8),
-    book("Spot USD", "spot", "USD", 0.82, 0.82),
-    book("Perp USDT", "perpetual", "USDT", 0.83, 0.83),
+    book("Spot USDT Buy", "spot", "USDT", 0.799, 0.8),
+    book("Spot USDT Sell", "spot", "USDT", 0.81, 0.811),
+    book("Spot USD Buy", "spot", "USD", 0.799, 0.8),
+    book("Spot USD Sell", "spot", "USD", 0.81, 0.811),
+    book("Perp USDT Buy", "perpetual", "USDT", 0.799, 0.8),
+    book("Perp USDT Sell", "perpetual", "USDT", 0.81, 0.811),
   ]);
-  assert.equal(rows.length, 2);
-  assert.ok(rows.every(row => row.type === "spot" || row.type === "perpetual"));
-  assert.ok(rows.every(row => row.quote === "USDT"));
+  assert.equal(rows.length, 3);
+  assert.deepEqual(new Set(rows.map(row => row.type)), new Set(["spot", "perpetual"]));
+  assert.ok(rows.every(row => row.quote === "USDT" || row.quote === "USD"));
 });
 
 test("ignores same-venue and offline order books", () => {
