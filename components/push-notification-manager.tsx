@@ -113,6 +113,7 @@ export default function PushNotificationManager() {
         await subscription.unsubscribe().catch(() => false);
         clearFingerprint();
         setState("available");
+        setMessage("ZYNTH refreshed its notification security key. Re-enable notifications on this device to receive new alerts.");
         return;
       }
 
