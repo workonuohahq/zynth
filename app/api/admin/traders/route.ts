@@ -13,14 +13,13 @@ export async function POST(req:Request){
  if(!user)return NextResponse.json({error:"Administrator access required."},{status:403});
  const body=await req.json().catch(()=>null);
  if(!body||body.action!=="promote"||typeof body.userId!=="string")return NextResponse.json({error:"Invalid Trader access request."},{status:400});
- const {data:target,error:targetError}=await supabase.from("users").select("role,account_status").eq("id",body.userId).maybeSingle();
+ const {data:target,error:targetError}=await supabase.from("users").select("account_status").eq("id",body.userId).maybeSingle();
  if(targetError||!target||target.account_status!=="active")return NextResponse.json({error:"Active ZYNTH account not found."},{status:404});
  const {data:currentRoles,error:rolesError}=await supabase.rpc("zynth_admin_get_user_roles",{p_admin_id:user.id,p_user_id:body.userId});
  if(rolesError)return NextResponse.json({error:"Unable to inspect existing account roles."},{status:400});
+ // The RBAC role list is authoritative. Do not infer Investor from the legacy users.role='user' value:
+ // Investor is qualification-controlled by the database and must never be manufactured by Trader assignment.
  const roleKeys=Array.isArray(currentRoles)?currentRoles.map((r:any)=>String(r.key||"").toLowerCase()).filter(Boolean):[];
- const primary=String(target.role||"user").toLowerCase();
- const preserved=primary==="user"?"investor":primary;
- if(preserved!=="admin"&&!roleKeys.includes(preserved))roleKeys.push(preserved);
  if(!roleKeys.includes("trader"))roleKeys.push("trader");
  const uniqueRoles=Array.from(new Set(roleKeys));
  const {data,error}=await supabase.rpc("zynth_admin_set_user_roles",{p_admin_id:user.id,p_user_id:body.userId,p_role_keys:uniqueRoles});
