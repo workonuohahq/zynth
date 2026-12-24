@@ -1,0 +1,77 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { calculateXrpArbitrageOpportunities } from "../../lib/trader/arbi-scan.ts";
+
+function book(exchange, type, quote, bid, ask, status = "online") {
+  return {
+    exchange, type, quote, instrument: "XRP/" + quote, status,
+    bids: [{ price: bid, size: 1000 }],
+    asks: [{ price: ask, size: 1000 }],
+    bestBid: bid, bestAsk: ask,
+  };
+}
+
+test("calculates cross-exchange gross and fee-adjusted net spread from best bid/ask", () => {
+  const rows = calculateXrpArbitrageOpportunities([
+    book("Buy Venue", "spot", "USDT", 0.799, 0.8),
+    book("Sell Venue", "spot", "USDT", 0.81, 0.811),
+  ]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].buyPrice, 0.8);
+  assert.equal(rows[0].sellPrice, 0.81);
+  assert.ok(Math.abs(rows[0].grossEdgePct - 1.25) < 1e-10);
+  const expectedNet = ((0.81 * 0.999) / (0.8 * 1.001) - 1) * 100;
+  assert.ok(Math.abs(rows[0].netEdgePct - expectedNet) < 1e-10);
+  assert.equal(rows[0].feeAssumption, "0.10% estimated taker fee per leg");
+});
+
+test("does not report fee-negative spreads as positive net opportunities", () => {
+  const rows = calculateXrpArbitrageOpportunities([
+    book("Buy Venue", "spot", "USDT", 0.8, 0.8),
+    book("Sell Venue", "spot", "USDT", 0.8005, 0.801),
+  ]);
+  assert.equal(rows.length, 0);
+});
+
+test("keeps spot and perpetual comparisons separate and requires matching quote currencies", () => {
+  const rows = calculateXrpArbitrageOpportunities([
+    book("Spot USDT Buy", "spot", "USDT", 0.799, 0.8),
+    book("Spot USDT Sell", "spot", "USDT", 0.81, 0.811),
+    book("Spot USD Buy", "spot", "USD", 0.799, 0.8),
+    book("Spot USD Sell", "spot", "USD", 0.81, 0.811),
+    book("Perp USDT Buy", "perpetual", "USDT", 0.799, 0.8),
+    book("Perp USDT Sell", "perpetual", "USDT", 0.81, 0.811),
+  ]);
+  assert.equal(rows.length, 3);
+  assert.deepEqual(new Set(rows.map(row => row.type)), new Set(["spot", "perpetual"]));
+  assert.ok(rows.every(row => row.quote === "USDT" || row.quote === "USD"));
+});
+
+test("ignores same-venue and offline order books", () => {
+  const rows = calculateXrpArbitrageOpportunities([
+    book("Same Venue", "spot", "USDT", 0.8, 0.8),
+    book("Same Venue", "spot", "USDT", 0.82, 0.82),
+    book("Offline Venue", "spot", "USDT", 0.9, 0.9, "offline"),
+  ]);
+  assert.equal(rows.length, 0);
+});
+
+test("ranks the highest estimated net edge first", () => {
+  const rows = calculateXrpArbitrageOpportunities([
+    book("Low Buy", "spot", "USDT", 0.8, 0.8),
+    book("Low Sell", "spot", "USDT", 0.802, 0.803),
+    book("High Sell", "spot", "USDT", 0.81, 0.811),
+  ]);
+  assert.ok(rows.length >= 2);
+  assert.ok(rows[0].netEdgePct >= rows[1].netEdgePct);
+});
+
+test("contains no trade notional or sample profit calculation", () => {
+  const rows = calculateXrpArbitrageOpportunities([
+    book("Buy Venue", "spot", "USDT", 0.8, 0.8),
+    book("Sell Venue", "spot", "USDT", 0.81, 0.811),
+  ]);
+  assert.equal("sampleNotional" in rows[0], false);
+  assert.equal("netProfit" in rows[0], false);
+  assert.equal("tradeAmount" in rows[0], false);
+});
