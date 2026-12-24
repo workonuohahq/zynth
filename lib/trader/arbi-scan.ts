@@ -2,7 +2,6 @@ export type BookLevel={price:number;size:number};
 export type MarketBook={
  exchange:string;type:"spot"|"perpetual";quote:string;instrument:string;
  bids:BookLevel[];asks:BookLevel[];bestBid:number;bestAsk:number;
- bidDepth:number;askDepth:number;bidSize:number;askSize:number;
  status:"online"|"offline";observedAt?:string;error?:string;
 };
 type Adapter={name:string;type:"spot"|"perpetual";quote:string;url:string;parse:(data:any)=>{bids:any[];asks:any[]}};
@@ -34,20 +33,18 @@ async function json(url:string,cacheSeconds?:number){
  if(!response.ok)throw new Error("HTTP "+response.status);
  return response.json();
 }
-function depth(rows:BookLevel[]){return rows.slice(0,20).reduce((sum,x)=>sum+x.price*x.size,0);}
 async function getBook(a:Adapter):Promise<MarketBook>{
  try{
   const raw=await json(a.url,3);const parsed=a.parse(raw);
   const bids=levels(parsed.bids).sort((x,y)=>y.price-x.price);
   const asks=levels(parsed.asks).sort((x,y)=>x.price-y.price);
   if(!bids.length||!asks.length)throw new Error("Empty order book");
-  return {exchange:a.name,type:a.type,quote:a.quote,instrument:"XRP/"+a.quote,bids,asks,bestBid:bids[0].price,bestAsk:asks[0].price,bidDepth:depth(bids),askDepth:depth(asks),bidSize:bids.reduce((s,x)=>s+x.size,0),askSize:asks.reduce((s,x)=>s+x.size,0),status:"online",observedAt:new Date().toISOString()};
- }catch(e:any){return {exchange:a.name,type:a.type,quote:a.quote,instrument:"XRP/"+a.quote,bids:[],asks:[],bestBid:0,bestAsk:0,bidDepth:0,askDepth:0,bidSize:0,askSize:0,status:"offline",error:e?.message||"Unavailable"};}
+  return {exchange:a.name,type:a.type,quote:a.quote,instrument:"XRP/"+a.quote,bids,asks,bestBid:bids[0].price,bestAsk:asks[0].price,status:"online",observedAt:new Date().toISOString()};
+ }catch(e:any){return {exchange:a.name,type:a.type,quote:a.quote,instrument:"XRP/"+a.quote,bids:[],asks:[],bestBid:0,bestAsk:0,status:"offline",error:e?.message||"Unavailable"};}
 }
 export type ArbitrageOpportunity={
  key:string;type:"spot"|"perpetual";buyExchange:string;sellExchange:string;quote:string;instrument:string;
  buyPrice:number;sellPrice:number;grossEdgePct:number;netEdgePct:number;feeAssumption:string;
- buyDepth:number;sellDepth:number;buyAvailableXrp:number;sellAvailableXrp:number;
 };
 export function calculateXrpArbitrageOpportunities(books:MarketBook[]):ArbitrageOpportunity[]{
  const usable=books.filter(x=>x.status==="online");const output:ArbitrageOpportunity[]=[];const fee=0.001;
@@ -58,7 +55,7 @@ export function calculateXrpArbitrageOpportunities(books:MarketBook[]):Arbitrage
    const gross=(sell.bestBid/buy.bestAsk-1)*100;
    const net=((sell.bestBid*(1-fee))/(buy.bestAsk*(1+fee))-1)*100;
    if(gross<=0)continue;
-   output.push({key:type+"|"+buy.exchange+"|"+sell.exchange+"|"+buy.quote,type,buyExchange:buy.exchange,sellExchange:sell.exchange,quote:buy.quote,instrument:"XRP/"+buy.quote,buyPrice:buy.bestAsk,sellPrice:sell.bestBid,grossEdgePct:gross,netEdgePct:net,feeAssumption:"0.10% estimated taker fee per leg",buyDepth:buy.askDepth,sellDepth:sell.bidDepth,buyAvailableXrp:buy.asks.reduce((s,x)=>s+x.size,0),sellAvailableXrp:sell.bids.reduce((s,x)=>s+x.size,0)});
+   output.push({key:type+"|"+buy.exchange+"|"+sell.exchange+"|"+buy.quote,type,buyExchange:buy.exchange,sellExchange:sell.exchange,quote:buy.quote,instrument:"XRP/"+buy.quote,buyPrice:buy.bestAsk,sellPrice:sell.bestBid,grossEdgePct:gross,netEdgePct:net,feeAssumption:"0.10% estimated taker fee per leg"});
   }
  }
  return output.sort((a,b)=>b.netEdgePct-a.netEdgePct).slice(0,100);
