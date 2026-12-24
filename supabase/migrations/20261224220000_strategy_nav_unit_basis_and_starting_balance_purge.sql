@@ -87,6 +87,21 @@ BEGIN
           ELSE e.metadata END
   WHERE e.strategy_id IN (SELECT id FROM zynth_nav_rebase_20261224)
     AND e.metadata ? 'new_nav';
+  UPDATE public.zynth_investment_events e
+  SET metadata=
+    (CASE WHEN e.metadata ? 'nav'
+      THEN jsonb_set(e.metadata,'{nav}',to_jsonb((e.metadata->>'nav')::numeric/1000),false)
+      ELSE e.metadata END)
+  WHERE e.strategy_id IN (SELECT id FROM zynth_nav_rebase_20261224)
+    AND e.metadata ? 'nav';
+
+  UPDATE public.zynth_investment_events e
+  SET metadata=
+    (CASE WHEN e.metadata ? 'units'
+      THEN jsonb_set(e.metadata,'{units}',to_jsonb((e.metadata->>'units')::numeric*1000),false)
+      ELSE e.metadata END)
+  WHERE e.strategy_id IN (SELECT id FROM zynth_nav_rebase_20261224)
+    AND e.metadata ? 'units';
 
   UPDATE public.zynth_nav_history h
   SET previous_nav=h.previous_nav/1000,
@@ -158,6 +173,49 @@ SELECT NULL,'strategy.nav_unit_basis_migrated','zynth_strategy',s.id,
   )
 FROM public.zynth_strategies s
 JOIN zynth_nav_rebase_20261224 r ON r.id=s.id;
+
+-- Admin strategy list no longer exposes the retired starting-balance field.
+CREATE OR REPLACE FUNCTION public.zynth_admin_list_strategies(p_admin_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path='public','pg_temp'
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL OR auth.uid()<>p_admin_id
+     OR NOT public.zynth_has_role(auth.uid(),'admin')
+     OR NOT EXISTS(SELECT 1 FROM public.users WHERE id=auth.uid() AND account_status='active')
+  THEN RAISE EXCEPTION 'ADMIN_AUTHORIZATION_REQUIRED'; END IF;
+
+  RETURN coalesce((
+    SELECT jsonb_agg(jsonb_build_object(
+      'id',s.id,'name',s.name,'description',s.description,'status',s.status,
+      'risk_frozen',s.risk_frozen,'risk_freeze_reason',s.risk_freeze_reason,
+      'maximum_drawdown_pct',s.maximum_drawdown_pct,'daily_loss_limit_pct',s.daily_loss_limit_pct,
+      'maximum_aum',s.maximum_aum,'maximum_investor_allocation',s.maximum_investor_allocation,
+      'maximum_strategy_allocation_pct',s.maximum_strategy_allocation_pct,
+      'minimum_liquidity_reserve',s.minimum_liquidity_reserve,
+      'emergency_freeze_threshold_pct',s.emergency_freeze_threshold_pct,
+      'nav',s.nav,'current_reported_balance',s.current_reported_balance,
+      'minimum_investment',s.minimum_investment,'maximum_investment',s.maximum_investment,
+      'maximum_capacity',s.maximum_capacity,'redemption_window_days',s.redemption_window_days,
+      'processing_time_min_business_days',s.processing_time_min_business_days,
+      'processing_time_max_business_days',s.processing_time_max_business_days,
+      'lock_period_days',s.lock_period_days,'total_units',s.total_units,
+      'current_aum',coalesce((
+        SELECT sum(i.units*s.nav) FROM public.zynth_investments i
+        WHERE i.strategy_id=s.id AND i.status='active'
+      ),0),
+      'trader_id',s.trader_id,
+      'trader_name',coalesce(tp.display_name,u.full_name,u.email,'Unassigned'),
+      'trader_email',u.email,'created_at',s.created_at,'updated_at',s.updated_at
+    ) ORDER BY s.created_at DESC)
+    FROM public.zynth_strategies s
+    LEFT JOIN public.users u ON u.id=s.trader_id
+    LEFT JOIN public.zynth_trader_profiles tp ON tp.user_id=s.trader_id
+  ),'[]'::jsonb);
+END;
+$function$;
 
 -- New admin-created strategies no longer accept or seed any naira starting balance.
 DROP FUNCTION IF EXISTS public.zynth_admin_set_strategy(uuid,uuid,text,text,uuid,numeric,numeric,numeric,text);
