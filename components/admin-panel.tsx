@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
-import {Activity,ArrowDownToLine,ArrowDownLeft,ArrowUpRight,ArrowLeftRight,BarChart3,Bell,CheckCircle2,ChevronRight,Clock3,Copy,ExternalLink,Eye,RefreshCw,Settings2,ShieldCheck,TrendingUp,Users,Target,X,XCircle,Zap,Pencil,Pause,Play,Archive,Trash2,Gift,Headphones,LogOut,Send,Smartphone} from "lucide-react";
+import {Activity,ArrowDownToLine,ArrowDownLeft,ArrowUpRight,ArrowLeftRight,BarChart3,Bell,CheckCircle2,ChevronRight,Clock3,ExternalLink,Eye,RefreshCw,Settings2,ShieldCheck,TrendingUp,Users,Target,X,XCircle,Zap,Pencil,Pause,Play,Archive,Trash2,Gift,Headphones,LogOut,Send,Smartphone} from "lucide-react";
 import AdminUsers from "@/components/admin-users";
 import AdminKyc from "@/components/admin-kyc";
 import ThemeSwitcher from "@/components/theme-switcher";
@@ -14,7 +14,6 @@ import AdminBroadcastCenter from "@/components/admin-broadcast-center";
 import AdminNotificationBell from "@/components/admin-notification-bell";
 import AdminReferralCenter from "@/components/admin-referral-center";
 import AdminSupportCenter from "@/components/admin-support-center";
-import AdminTraderGovernance from "@/components/admin-trader-governance";
 import AdminZynthTrade from "@/components/admin-zynth-trade";
 import AdminZpa from "@/components/admin-zpa";
 import AdminTransactions from "@/components/admin-transactions";
@@ -26,7 +25,7 @@ const money=(n:any)=>`₦${Number(n||0).toLocaleString("en-NG",{minimumFractionD
 const pct=(n:any)=>`${Number(n||0).toFixed(2)}%`;
 
 export default function AdminPanel({initialData,adminEmail}:{initialData:any;adminEmail:string}){
- const[data,setData]=useState(initialData||{}),[tab,setTab]=useState("overview"),[refreshing,setRefreshing]=useState(false),[refreshKey,setRefreshKey]=useState(0),[openNav,setOpenNav]=useState(""),[reports,setReports]=useState<any[]>([]),[history,setHistory]=useState<any[]>([]),[strategies,setStrategies]=useState<any[]>([]),[traders,setTraders]=useState<any[]>([]),[editingStrategy,setEditingStrategy]=useState<any>(null),[notificationTemplates,setNotificationTemplates]=useState<any[]>([]),[busy,setBusy]=useState(""),[notice,setNotice]=useState(""),[preview,setPreview]=useState<any>(null),[previewBusy,setPreviewBusy]=useState(""),[mt5Loading,setMt5Loading]=useState(false),[mt5CopyState,setMt5CopyState]=useState("");
+ const[data,setData]=useState(initialData||{}),[tab,setTab]=useState("overview"),[refreshing,setRefreshing]=useState(false),[refreshKey,setRefreshKey]=useState(0),[openNav,setOpenNav]=useState(""),[reports,setReports]=useState<any[]>([]),[history,setHistory]=useState<any[]>([]),[strategies,setStrategies]=useState<any[]>([]),[traders,setTraders]=useState<any[]>([]),[editingStrategy,setEditingStrategy]=useState<any>(null),[notificationTemplates,setNotificationTemplates]=useState<any[]>([]),[busy,setBusy]=useState(""),[notice,setNotice]=useState(""),[preview,setPreview]=useState<any>(null),[previewBusy,setPreviewBusy]=useState("");
  async function load(){
   const [q,s,t,n,support]=await Promise.all([
    fetch("/api/admin/settlements").then(r=>r.json()),
@@ -35,7 +34,7 @@ export default function AdminPanel({initialData,adminEmail}:{initialData:any;adm
    fetch("/api/admin/notification-templates").then(r=>r.json()),
    fetch("/api/admin/support").then(r=>r.ok?r.json():{tickets:[]}).catch(()=>({tickets:[]}))
   ]);
-  const supportUnread=Number(support.attention_count||0);setReports(q.reports||[]);setHistory(q.history||[]);setStrategies(s.strategies||[]);setTraders(t.traders||[]);setNotificationTemplates(n.templates||[]);setData((x:any)=>({...x,support_unread_count:supportUnread,mt5_pending_count:Number(t.mt5_pending_count||0),pending_reports:(q.pending_reports??x.pending_reports),pending_report_queue:(q.pending_report_queue??x.pending_report_queue),strategies:(s.strategies?.length??x.strategies),traders:(t.traders?.length??x.traders)}));
+  const supportUnread=Number(support.attention_count||0);setReports(q.reports||[]);setHistory(q.history||[]);setStrategies(s.strategies||[]);setTraders(t.traders||[]);setNotificationTemplates(n.templates||[]);setData((x:any)=>({...x,support_unread_count:supportUnread,pending_reports:(q.pending_reports??x.pending_reports),pending_report_queue:(q.pending_report_queue??x.pending_report_queue),strategies:(s.strategies?.length??x.strategies),traders:(t.traders?.length??x.traders)}));
  }
  async function refreshData(){setRefreshing(true);setNotice("");try{await load();setRefreshKey(x=>x+1);setNotice("Admin data refreshed.");window.setTimeout(()=>setNotice(""),3000)}catch(e){setNotice(e instanceof Error?e.message:"Could not refresh admin data.")}finally{setRefreshing(false)}}
  useEffect(()=>{load();const timer=window.setInterval(async()=>{try{const r=await fetch("/api/admin/support",{cache:"no-store"});if(!r.ok)return;const j=await r.json();const unread=Number(j.attention_count||0);setData((x:any)=>({...x,support_unread_count:unread}));}catch{}} ,15000);return()=>window.clearInterval(timer)},[]);
@@ -95,14 +94,13 @@ const closePreview=()=>{setPreview(null);setMt5CopyState("");};
         {k:"settlements",l:"Settlements",d:"Verify trader reports",i:Clock3,b:Number(data.pending_reports||0),tone:"transaction"},
         {k:"strategies",l:"Strategies",d:"Strategy book & setup",i:TrendingUp,b:Number(data.strategies||0),tone:"redemption"}
       ]},
-      {id:"people",label:"People & Trading",tag:"ACCOUNTS",Icon:Users,active:["members","investors","zpas","lead-zpas","traders","trader-governance","zynth-trade","member-deactivation"].includes(tab),badge:Number(data.mt5_pending_count||0),items:[
+      {id:"people",label:"People & Trading",tag:"ACCOUNTS",Icon:Users,active:["members","investors","zpas","lead-zpas","traders","zynth-trade","member-deactivation"].includes(tab),items:[
         {k:"members",l:"Members",d:"Standard member accounts",i:Users,tone:"deposit"},
         {k:"member-deactivation",l:"Auto Deactivation",d:"Five-day notice & account controls",i:Clock3,tone:"withdrawal"},
         {k:"investors",l:"Investors",d:"Qualified investor accounts",i:Users,b:Number(data.investors||0),tone:"deposit"},
         {k:"zpas",l:"ZPAs",d:"ZPA partner accounts",i:Target,tone:"deposit"},
         {k:"lead-zpas",l:"Lead ZPAs",d:"ZPA team leaders",i:Users,tone:"redemption"},
-        {k:"traders",l:"Traders",d:"Trader accounts",i:TrendingUp,b:Number(data.mt5_pending_count||0),tone:"withdrawal"},
-        {k:"trader-governance",l:"Trader Governance",d:"Approvals & oversight",i:ShieldCheck,tone:"redemption"},
+        {k:"traders",l:"Traders",d:"Arbitrage scanner access",i:TrendingUp,tone:"withdrawal"},
         {k:"zynth-trade",l:"ZYNTH Trade",d:"Automated reporting desk",i:Zap,tone:"transaction"}
       ]},
       {id:"trust",label:"Trust & Compliance",tag:"CONTROL",Icon:ShieldCheck,active:["kyc","risk"].includes(tab),items:[
@@ -187,14 +185,13 @@ const closePreview=()=>{setPreview(null);setMt5CopyState("");};
    {tab==="risk"&&<AdminRisk/>} 
    {tab==="traders"&&<AdminTraders onSaved={load} refreshKey={refreshKey}/>}
    {tab==="zynth-trade"&&<AdminZynthTrade strategies={strategies} refreshKey={refreshKey} onSaved={load}/>} 
-   {tab==="trader-governance"&&<AdminTraderGovernance/>}
    {tab==="zpa"&&<AdminZpa refreshKey={refreshKey}/>} 
 
    {tab==="deposits"&&<section className="admin-section"><section className="admin-card"><div className="admin-card-head"><div><span className="muted">MONEY MOVEMENT</span><h2>Deposit operations</h2><p>Review and confirm incoming payment requests. Strategy-linked deposits activate an investment directly and never become spendable cash.</p></div><Link className="text-action" href="/admin/deposits">Open deposit queue <ChevronRight size={13}/></Link></div></section></section>}
    {tab==="withdrawals"&&<section className="admin-section"><section className="admin-card"><div className="admin-card-head"><div><span className="muted">MONEY MOVEMENT</span><h2>Withdrawal operations</h2><p>Existing withdrawal controls remain available while profit eligibility is enforced by the Vault layer.</p></div><Link className="text-action" href="/admin/withdrawals">Open queue <ChevronRight size={13}/></Link></div></section></section>}
    {tab==="redemptions"&&<section className="admin-section"><section className="admin-card"><div className="admin-card-head"><div><span className="muted">INVESTMENT LIQUIDITY</span><h2>Investor exits</h2><p>Redemptions are unit-based, NAV-priced and released only after the configured approval and delay rules.</p></div><Link className="text-action" href="/admin/redemptions">Open redemption control <ChevronRight size={13}/></Link></div></section></section>}
 
-   {tab==="settings"&&<section className="admin-section"><section className="admin-card settings-card"><div className="admin-card-head"><div><span className="muted">SYSTEM RULES</span><h2>Settlement & Vault controls</h2><p>Configure the investor engine, profit lock and operating thresholds. Changes are audited.</p></div></div><AdminInvestmentSettings refreshKey={refreshKey}/><div className="admin-settings-subsection"><div className="admin-settings-subsection-head"><span className="muted">ACCOUNT ACCESS & ABUSE PREVENTION</span><h3>Registration security</h3><p>Controls for new-account access, human verification and automated abuse protection.</p></div><AdminRegistrationSecurity/></div><div className="rule-list" style={{marginTop:20}}><div><span>Settlement model</span><b>Trader report → admin confirm → NAV</b></div><div><span>MT5 automation</span><b>Removed</b></div></div></section></section>}
+   {tab==="settings"&&<section className="admin-section"><section className="admin-card settings-card"><div className="admin-card-head"><div><span className="muted">SYSTEM RULES</span><h2>Settlement & Vault controls</h2><p>Configure the investor engine, profit lock and operating thresholds. Changes are audited.</p></div></div><AdminInvestmentSettings refreshKey={refreshKey}/><div className="admin-settings-subsection"><div className="admin-settings-subsection-head"><span className="muted">ACCOUNT ACCESS & ABUSE PREVENTION</span><h3>Registration security</h3><p>Controls for new-account access, human verification and automated abuse protection.</p></div><AdminRegistrationSecurity/></div><div className="rule-list" style={{marginTop:20}}><div><span>Settlement model</span><b>Trader report → admin confirm → NAV</b></div></div></section></section>}
    {tab==="notifications"&&<AdminNotificationCenter initialTemplates={notificationTemplates} refreshKey={refreshKey}/>}
    {tab==="broadcasts"&&<AdminBroadcastCenter/>}
    {tab==="support"&&<AdminSupportCenter refreshKey={refreshKey}/>}

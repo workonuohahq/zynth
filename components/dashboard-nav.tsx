@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
-import {Activity,LogOut,LockKeyhole,Settings,ShieldCheck,TrendingUp,UserRound,WalletCards} from "lucide-react";
+import {Activity,CandlestickChart,LogOut,LockKeyhole,Settings,ShieldCheck,TrendingUp,UserRound,WalletCards} from "lucide-react";
 
 const links=[
  {href:"/dashboard",label:"Overview",icon:WalletCards},
@@ -12,12 +12,14 @@ const links=[
 
 export default function DashboardNav({roles=[]}:{roles?:string[]}){
  const pathname=usePathname();
- const mobileLinks=[...links,{href:"/dashboard/account",label:"Account",icon:Settings}];
+ const traderLinks=roles.includes("trader")?[{href:"/trader",label:"Arbitrage Scanner",icon:CandlestickChart}]:[];
+ const mobileLinks=[...links,...traderLinks,{href:"/dashboard/account",label:"Account",icon:Settings}];
  return <>
   <aside className="dashboard-sidebar">
    <Link href="/dashboard" className="brand"><span className="brand-mark">Z</span><span>ZYNTH</span></Link>
    <div className="side-label">PORTFOLIO</div>
    <nav className="dashboard-links">{links.map(({href,label,icon:Icon})=><Link key={href} href={href} className={"nav-item "+(pathname===href?"active":"")}><Icon size={17}/><span>{label}</span></Link>)}</nav>
+   {traderLinks.length>0&&<><div className="side-section-label">TRADING</div><nav className="dashboard-links">{traderLinks.map(({href,label,icon:Icon})=><Link key={href} href={href} className={"nav-item "+(pathname.startsWith(href)?"active":"")}><Icon size={17}/><span>{label}</span></Link>)}</nav></>}
    <div className="side-section-label">ACCOUNT</div>
    <nav className="dashboard-links">
     <Link href="/dashboard/account" className={"nav-item "+(pathname==="/dashboard/account"?"active":"")}><Settings size={17}/><span>Account</span></Link>
