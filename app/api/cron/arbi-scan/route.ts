@@ -14,11 +14,13 @@ const fmt=(value:number)=>Number(value).toLocaleString("en-US",{maximumFractionD
 export async function GET(request:Request){
  const authorization=request.headers.get("authorization")||"";
  const bearer=authorization.replace(/^Bearer\\s+/i,"").trim();
- const supplied=request.headers.get("x-cron-secret")||bearer;
- if(!process.env.CRON_SECRET||!constantTimeEqual(process.env.CRON_SECRET,supplied))return NextResponse.json({error:"Unauthorized"},{status:401});
+ const cronSecret=request.headers.get("x-cron-secret")||bearer;
+ const pushSecret=request.headers.get("x-zynth-push-secret")||"";
+ const cronAuthorized=Boolean(process.env.CRON_SECRET)&&constantTimeEqual(process.env.CRON_SECRET,cronSecret);
+ const pushAuthorized=Boolean(process.env.ZYNTH_PUSH_WORKER_SECRET)&&constantTimeEqual(process.env.ZYNTH_PUSH_WORKER_SECRET,pushSecret);
+ if(!cronAuthorized&&!pushAuthorized)return NextResponse.json({error:"Unauthorized"},{status:401});
  try{
   const admin=createSupabaseAdminClient();
-  const now=new Date().toISOString();
   const {data:assignments,error:assignmentError}=await admin.from("zynth_user_roles").select("user_id,role_id,expires_at").eq("is_active",true);
   if(assignmentError)throw assignmentError;
   const roleIds=[...new Set((assignments||[]).map(x=>x.role_id))];
