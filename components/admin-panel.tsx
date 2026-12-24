@@ -143,7 +143,7 @@ const closePreview=()=>setPreview(null);
    <div className="admin-table">
     {strategies.map(s=><div className="admin-row" key={s.id}>
       <div className="admin-person"><span className="avatar">S</span><span><b>{s.name}</b><small>{s.trader_name||"Unassigned"} · {Number(s.total_units||0)>0?"Has investor activity":"No investor activity"}</small></span></div>
-      <span>NAV {Number(s.nav||0).toFixed(4)}</span><span>Min {money(s.minimum_investment)}</span><strong>{String(s.status).replaceAll("_"," ")}</strong>
+      <span>NAV {Number(s.nav||0).toFixed(6)}</span><span>Min {money(s.minimum_investment)}</span><strong>{String(s.status).replaceAll("_"," ")}</strong>
       <div className="row-actions">
        {s.status==="pending_review"&&<button className="approve" disabled={busy===s.id} onClick={async()=>{setBusy(s.id);const r=await fetch("/api/admin/strategies",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"approve",strategyId:s.id,name:s.name,description:s.description,traderId:s.trader_id,minimumInvestment:s.minimum_investment,maximumInvestment:s.maximum_investment})});const j=await r.json();setNotice(r.ok?"Strategy approved and published.":j.error||"Approval failed.");await load();setBusy("")}}><CheckCircle2 size={14}/> Approve</button>}
        {s.status!=="archived"&&<button className="details" onClick={()=>setEditingStrategy(s)}><Pencil size={14}/> Edit</button>}
