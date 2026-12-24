@@ -26,12 +26,13 @@ export default function TraderPortfolioPage(){
  const strategy=data.strategies.find((x:any)=>x.id===selected);
  const reports=useMemo(()=>data.reports.filter((r:any)=>r.strategy_id===selected&&r.status==="confirmed").sort((a:any,b:any)=>new Date(b.report_cycle_date||b.report_date).getTime()-new Date(a.report_cycle_date||a.report_date).getTime()),[data.reports,selected]);
  const prior=reports[0];
+ const pendingReport=data.reports.find((r:any)=>r.strategy_id===selected&&r.status==="pending");
  const recordedOpening=prior?Number(prior.closing_balance||0):Number(strategy?.current_reported_balance||0);
- const needsOpeningBalance=Boolean(strategy)&&recordedOpening<=0;
- const opening=needsOpeningBalance?Number(openingBalance||0):recordedOpening;
+ const needsOpeningBalance=Boolean(strategy)&&recordedOpening<=0&&!pendingReport;
+ const opening=pendingReport&&!prior?Number(pendingReport.opening_balance||0):needsOpeningBalance?Number(openingBalance||0):recordedOpening;
  const priorUnrealized=Number(prior?.unrealized_pnl||0);
  const pnl=Number(realized||0)+Number(unrealized||0)-priorUnrealized;
- const closing=opening+Number(deposit||0)-Number(withdrawal||0)+pnl;
+ const closing=pendingReport&&!prior?Number(pendingReport.closing_balance||0):opening+Number(deposit||0)-Number(withdrawal||0)+pnl;
  async function submit(){
   if(!strategy||busy)return;
   if(needsOpeningBalance&&(!Number.isFinite(opening)||opening<=0)){setMessage("Enter the actual opening account equity for this strategy's first valuation report.");return;}
@@ -58,9 +59,10 @@ export default function TraderPortfolioPage(){
     <label>Current unrealised P&L<input inputMode="decimal" value={unrealized} onChange={e=>setUnrealized(e.target.value)}/></label>
     <label style={{gridColumn:"1/-1"}}>Trader note<textarea value={note} onChange={e=>setNote(e.target.value)} rows={3}/></label>
    </div>
+   {pendingReport&&<div className="arbi-warning">A valuation report is awaiting administrator review. The next report will unlock after this report is confirmed or rejected.</div>}
    {needsOpeningBalance&&<div className="arbi-warning">This is the first valuation report. Enter the real trading-account equity at the start of the reporting cycle. It does not set or change the strategy NAV.</div>}
    <div className="arbi-warning">Calculated closing equity: <strong>{money(closing)}</strong> · Previous confirmed unrealised P&L: {money(priorUnrealized)}. Reconciliation is verified by the ZYNTH settlement engine.</div>
-   <button className="arbi-button primary" onClick={submit} disabled={busy||!selected||!inputsValid||(needsOpeningBalance&&(!openingBalance.trim()||!Number.isFinite(Number(openingBalance))||Number(openingBalance)<=0))||!Number.isFinite(closing)||closing<0}><FileCheck2 size={14}/>{busy?"Submitting…":"Submit valuation report"}</button>
+   <button className="arbi-button primary" onClick={submit} disabled={busy||!selected||Boolean(pendingReport)||!inputsValid||(needsOpeningBalance&&(!openingBalance.trim()||!Number.isFinite(Number(openingBalance))||Number(openingBalance)<=0))||!Number.isFinite(closing)||closing<0}><FileCheck2 size={14}/>{busy?"Submitting…":"Submit valuation report"}</button>
   </section>}
  </div></section>;
 }
