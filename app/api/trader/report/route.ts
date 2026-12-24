@@ -10,6 +10,7 @@ export async function POST(req:Request){
    p_strategy_id:String(b.strategyId||""),
    p_report_date:b.reportDate||null,
    p_closing_balance:Number(b.closingBalance),
+   p_opening_balance:b.openingBalance==null?null:Number(b.openingBalance),
    p_external_deposit:Number(b.externalDeposit||0),
    p_external_withdrawal:Number(b.externalWithdrawal||0),
    p_note:b.note||null,

@@ -3251,3 +3251,8 @@ html[data-theme="light"] .risk-avatar{background:#f4ecdc;border-color:#e2d4b9}
 .arbi-form-grid input,.arbi-form-grid textarea,.arbi-form-grid select{width:100%;padding:11px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)}
 @media(max-width:900px){.arbi-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.arbi-layout{grid-template-columns:1fr}}
 @media(max-width:620px){.arbi-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.arbi-shell{padding:12px}.arbi-hero{grid-template-columns:1fr;padding:20px}.arbi-hero-actions{justify-content:flex-start}.arbi-stats{gap:7px}.arbi-stat{padding:12px}.arbi-opportunity{grid-template-columns:1fr 1fr}.arbi-opportunity>div:first-child{grid-column:1/-1}.arbi-form-grid{grid-template-columns:1fr}.arbi-panel{padding:13px}}
+
+.strategy-nav-start-card{grid-column:1/-1;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:92px;padding:13px 15px;border:1px solid var(--gold-line);border-radius:11px;background:var(--gold-surface)}
+.strategy-nav-start-card span{color:var(--muted);font-size:8px;font-weight:800;letter-spacing:.12em}
+.strategy-nav-start-card strong{font-size:23px;line-height:1.1;letter-spacing:-.04em}
+.strategy-nav-start-card small{max-width:420px;color:var(--muted);font-size:9px;line-height:1.5}
