@@ -41,7 +41,7 @@ export type ArbitrageOpportunity={
  buyPrice:number;sellPrice:number;grossEdgePct:number;netEdgePct:number;feeAssumption:string;
  buyDepth:number;sellDepth:number;buyAvailableXrp:number;sellAvailableXrp:number;
 };
-function opportunities(books:MarketBook[]):ArbitrageOpportunity[]{
+export function calculateXrpArbitrageOpportunities(books:MarketBook[]):ArbitrageOpportunity[]{
  const usable=books.filter(x=>x.status==="online");const output:ArbitrageOpportunity[]=[];const fee=0.001;
  for(const type of ["spot","perpetual"] as const){
   const group=usable.filter(x=>x.type===type);
@@ -72,6 +72,6 @@ export async function runXrpArbitrageScan(){
  const verifiedNames=new Set(books.filter(x=>x.status==="online").map(x=>x.exchange.toLowerCase()));
  const markets=xrpTickers.map(t=>cleanMarket(t,verifiedNames)).sort((a,b)=>(b.volumeUsd||0)-(a.volumeUsd||0));
  const derivatives=derivativeRows.filter((d:any)=>[d.index_id,d.symbol,d.market].join(" ").toLowerCase().includes("xrp")).map((d:any)=>({key:[d.market,d.symbol,d.index_id].join("|"),exchange:d.market||"Unknown",symbol:d.symbol||d.index_id||"XRP perpetual",price:Number(d.price)||null,volume:Number(d.volume_24h)||null,basis:Number.isFinite(Number(d.basis))?Number(d.basis):null,funding:Number.isFinite(Number(d.funding_rate))?Number(d.funding_rate):null})).sort((a:any,b:any)=>(b.volume||0)-(a.volume||0));
- const ranked=opportunities(books);
+ const ranked=calculateXrpArbitrageOpportunities(books);
  return {scannedAt:new Date().toISOString(),markets,derivatives,books:books.map(({bids,asks,...rest})=>rest),opportunities:ranked,warnings,discovery:{spotPages,spotMarkets:markets.length,derivativesMarkets:derivatives.length}};
 }
