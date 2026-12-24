@@ -10,7 +10,7 @@ export async function GET(){
  const [{data:hasTrader,error:roleError},{data:hasAdmin}]=await Promise.all([s.rpc("zynth_has_role",{p_user_id:user.id,p_role_key:"trader"}),s.rpc("zynth_has_role",{p_user_id:user.id,p_role_key:"admin"})]);
  if(roleError || (!hasTrader&&!hasAdmin))return NextResponse.json({error:"Trader access required."},{status:403});
  const {data:profile}=await s.from("zynth_trader_profiles").select("*").eq("user_id",user.id).maybeSingle();
- const {data:strategies,error:strategyError}=await s.from("zynth_strategies").select("id,name,description,status,starting_balance,current_reported_balance,starting_nav,nav,total_units,high_water_mark,performance_fee_pct,currency,timezone,cutoff_time,require_flat_day,minimum_investment,maximum_investment,created_at,updated_at").eq("trader_id",user.id).order("created_at",{ascending:false});
+ const {data:strategies,error:strategyError}=await s.from("zynth_strategies").select("id,name,description,status,current_reported_balance,starting_nav,nav,total_units,high_water_mark,performance_fee_pct,currency,timezone,cutoff_time,require_flat_day,minimum_investment,maximum_investment,created_at,updated_at").eq("trader_id",user.id).order("created_at",{ascending:false});
  if(strategyError)return NextResponse.json({error:strategyError.message},{status:400});
  const {data:reportSettings}=await s.from("system_settings").select("trader_report_start_time,trader_report_end_time,settlement_timezone").limit(1).maybeSingle();
  const ids=(strategies||[]).map(x=>x.id); let reports:any[]=[];
