@@ -29,7 +29,7 @@ test("calculates cross-exchange gross and fee-adjusted net spread from best bid/
 
 test("does not report fee-negative spreads as positive net opportunities", () => {
   const rows = calculateXrpArbitrageOpportunities([
-    book("Buy Venue", "spot", "USDT", 0.8, 0.8),
+    book("Buy Venue", "spot", "USDT", 0.799, 0.8),
     book("Sell Venue", "spot", "USDT", 0.8005, 0.801),
   ]);
   assert.equal(rows.length, 0);
@@ -60,8 +60,8 @@ test("ignores same-venue and offline order books", () => {
 
 test("ranks the highest estimated net edge first", () => {
   const rows = calculateXrpArbitrageOpportunities([
-    book("Low Buy", "spot", "USDT", 0.8, 0.8),
-    book("Low Sell", "spot", "USDT", 0.802, 0.803),
+    book("Low Buy", "spot", "USDT", 0.799, 0.8),
+    book("Low Sell", "spot", "USDT", 0.806, 0.807),
     book("High Sell", "spot", "USDT", 0.81, 0.811),
   ]);
   assert.ok(rows.length >= 2);
@@ -90,7 +90,7 @@ test("rejects stale books and crossed or malformed markets", () => {
 
 test("uses conservative venue-specific fees rather than a single universal fee", () => {
  const rows=calculateXrpArbitrageOpportunities([
-  book("Coinbase","spot","USD",0.8,0.8),
+  book("Coinbase","spot","USD",0.799,0.8),
   book("Binance","spot","USD",0.81,0.811)
  ]);
  assert.equal(rows.length,1);
