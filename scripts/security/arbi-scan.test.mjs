@@ -70,7 +70,7 @@ test("ranks the highest estimated net edge first", () => {
 
 test("contains no trade notional or sample profit calculation", () => {
   const rows = calculateXrpArbitrageOpportunities([
-    book("Buy Venue", "spot", "USDT", 0.8, 0.8),
+    book("Buy Venue", "spot", "USDT", 0.799, 0.8),
     book("Sell Venue", "spot", "USDT", 0.81, 0.811),
   ]);
   assert.equal("sampleNotional" in rows[0], false);
