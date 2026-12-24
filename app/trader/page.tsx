@@ -29,7 +29,8 @@ export default function TraderPage(){
  const spotBooks=books.filter((x:any)=>x.type==="spot"&&x.status==="online");
  const perpBooks=books.filter((x:any)=>x.type==="perpetual"&&x.status==="online");
  const verified=(data.opportunities||[]).filter((x:any)=>x.netEdgePct>=0.15);
- const directBookFor=(market:any)=>data.books.find((b:any)=>b.type==="spot"&&b.status==="online"&&b.exchange.toLowerCase()===String(market.exchange||"").toLowerCase()&&b.instrument===market.pair);
+ const normalizeExchange=(value:any)=>{const key=String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");if(key==="coinbaseexchange"||key==="coinbasepro")return "coinbase";if(key==="cryptocomexchange")return "cryptocom";return key;};
+ const directBookFor=(market:any)=>data.books.find((b:any)=>b.type==="spot"&&b.status==="online"&&normalizeExchange(b.exchange)===normalizeExchange(market.exchange)&&b.instrument===market.pair);
  const tabs=[["overview","Overview"],["exchanges","Global exchanges"],["opportunities","Arbitrage"],["derivatives","Perpetuals"]];
  return <section className="dashboard-content"><div className="arbi-shell">
   <header className="arbi-hero">
