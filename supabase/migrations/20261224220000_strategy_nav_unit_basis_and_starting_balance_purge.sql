@@ -199,6 +199,7 @@ BEGIN
       'minimum_liquidity_reserve',s.minimum_liquidity_reserve,
       'emergency_freeze_threshold_pct',s.emergency_freeze_threshold_pct,
       'nav',s.nav,'current_reported_balance',s.current_reported_balance,
+      'starting_balance',0,
       'minimum_investment',s.minimum_investment,'maximum_investment',s.maximum_investment,
       'maximum_capacity',s.maximum_capacity,'redemption_window_days',s.redemption_window_days,
       'processing_time_min_business_days',s.processing_time_min_business_days,
@@ -716,8 +717,10 @@ BEGIN
 END;
 $function$;
 
--- Remove the obsolete naira seed field after every runtime dependency has been replaced.
-ALTER TABLE public.zynth_strategies DROP COLUMN starting_balance;
+-- Compatibility phase: zero the retired seed field but retain its column until the
+-- application deployment has switched to the new RPC signatures.
+UPDATE public.zynth_strategies SET starting_balance=0 WHERE starting_balance IS DISTINCT FROM 0;
+ALTER TABLE public.zynth_strategies ALTER COLUMN starting_balance SET DEFAULT 0;
 ALTER TABLE public.zynth_strategies ALTER COLUMN starting_nav SET DEFAULT 1;
 ALTER TABLE public.zynth_strategies ALTER COLUMN nav SET DEFAULT 1;
 ALTER TABLE public.zynth_strategies ALTER COLUMN high_water_mark SET DEFAULT 1;
@@ -730,3 +733,51 @@ COMMENT ON COLUMN public.zynth_strategies.current_reported_balance IS
   'Latest confirmed trader-reported account equity in strategy currency; separate from NAV per unit.';
 COMMENT ON COLUMN public.zynth_strategies.total_units IS
   'Total outstanding strategy investment units; multiplied inversely to NAV when unit denomination is rebased.';
+
+
+-- Temporary compatibility overloads for the currently deployed application.
+-- They deliberately ignore the retired starting-balance input.
+CREATE FUNCTION public.zynth_admin_set_strategy(
+  p_admin_id uuid,p_strategy_id uuid,p_name text,p_description text,
+  p_trader_id uuid,p_starting_balance numeric,p_minimum_investment numeric,
+  p_maximum_investment numeric,p_status text
+) RETURNS jsonb
+LANGUAGE sql SECURITY INVOKER
+SET search_path='public','pg_temp'
+AS $function$
+  SELECT public.zynth_admin_set_strategy(
+    p_admin_id,p_strategy_id,p_name,p_description,p_trader_id,
+    p_minimum_investment,p_maximum_investment,p_status
+  );
+$function$;
+REVOKE ALL ON FUNCTION public.zynth_admin_set_strategy(uuid,uuid,text,text,uuid,numeric,numeric,numeric,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.zynth_admin_set_strategy(uuid,uuid,text,text,uuid,numeric,numeric,numeric,text) TO authenticated,service_role;
+
+CREATE FUNCTION public.zynth_trader_create_strategy(
+  p_trader_id uuid,p_name text,p_description text,p_starting_balance numeric,
+  p_minimum numeric,p_maximum numeric
+) RETURNS jsonb
+LANGUAGE sql SECURITY INVOKER
+SET search_path='public','pg_temp'
+AS $function$
+  SELECT public.zynth_trader_create_strategy(p_trader_id,p_name,p_description,p_minimum,p_maximum);
+$function$;
+REVOKE ALL ON FUNCTION public.zynth_trader_create_strategy(uuid,text,text,numeric,numeric,numeric) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.zynth_trader_create_strategy(uuid,text,text,numeric,numeric,numeric) TO authenticated,service_role;
+
+CREATE FUNCTION public.zynth_submit_daily_report(
+  p_strategy_id uuid,p_report_date date,p_closing_balance numeric,
+  p_external_deposit numeric,p_external_withdrawal numeric,p_note text,
+  p_positions_flat boolean,p_realized_pnl numeric,p_unrealized_pnl numeric
+) RETURNS jsonb
+LANGUAGE sql SECURITY INVOKER
+SET search_path='public','pg_temp'
+AS $function$
+  SELECT public.zynth_submit_daily_report(
+    p_strategy_id,p_report_date,p_closing_balance,p_external_deposit,
+    p_external_withdrawal,p_note,p_positions_flat,p_realized_pnl,
+    p_unrealized_pnl,NULL
+  );
+$function$;
+REVOKE ALL ON FUNCTION public.zynth_submit_daily_report(uuid,date,numeric,numeric,numeric,text,boolean,numeric,numeric) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.zynth_submit_daily_report(uuid,date,numeric,numeric,numeric,text,boolean,numeric,numeric) TO authenticated,service_role;
