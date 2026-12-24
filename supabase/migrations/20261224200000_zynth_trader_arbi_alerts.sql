@@ -120,8 +120,10 @@ begin
       || trim(to_char(v_buy_price, 'FM999999999990.00000000')) || ' ' || v_quote
       || '; sell on ' || v_sell_exchange || ' at '
       || trim(to_char(v_sell_price, 'FM999999999990.00000000')) || ' ' || v_quote
-      || '. Estimated net spread: ' || round(v_net_edge, 3)::text
-      || '% after assumed 0.10% fees per leg.';
+      || '. Gross spread: ' || round(v_gross_edge, 3)::text
+      || '%. Estimated net spread: ' || round(v_net_edge, 3)::text
+      || '% after assumed 0.10% fees per leg. Scanned at '
+      || to_char(coalesce(p_scanned_at, clock_timestamp()) at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS') || ' UTC.';
 
     insert into public.notifications(user_id, title, body, type, metadata)
     select u.id, v_title, v_body, 'trader',
