@@ -65,7 +65,7 @@ export function calculateXrpArbitrageOpportunities(books:MarketBook[]):Arbitrage
 }
 function cleanMarket(t:any,verifiedNames:Set<string>){
  const exchange=t.market?.name||t.market?.identifier||"Unknown exchange";
- return {key:[t.market?.identifier,t.base,t.target].join("|"),exchange,pair:String(t.base||"XRP")+"/"+String(t.target||""),last:Number(t.last)||null,volumeUsd:Number(t.converted_volume?.usd)||null,spreadPct:Number.isFinite(Number(t.bid_ask_spread_percentage))?Number(t.bid_ask_spread_percentage):null,trustScore:t.trust_score||null,tradeUrl:t.trade_url||null,verified:verifiedNames.has(String(t.market?.name||"").toLowerCase())||verifiedNames.has(String(t.market?.identifier||"").toLowerCase())};
+ return {key:[t.market?.identifier,t.base,t.target].join("|"),exchange,pair:String(t.base||"XRP")+"/"+String(t.target||""),last:Number(t.last)||null,marketFetchedAt:t.last_fetch_at||t.timestamp||null,isStale:Boolean(t.is_stale),isAnomaly:Boolean(t.is_anomaly),volumeUsd:Number(t.converted_volume?.usd)||null,spreadPct:Number.isFinite(Number(t.bid_ask_spread_percentage))?Number(t.bid_ask_spread_percentage):null,trustScore:t.trust_score||null,tradeUrl:t.trade_url||null,verified:verifiedNames.has(String(t.market?.name||"").toLowerCase())||verifiedNames.has(String(t.market?.identifier||"").toLowerCase())};
 }
 export async function runXrpArbitrageScan(){
  const warnings:string[]=[];
