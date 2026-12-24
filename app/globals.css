@@ -3204,7 +3204,7 @@ html[data-theme="light"] .risk-avatar{background:#f4ecdc;border-color:#e2d4b9}
 .arbi-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 13px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--text);font-size:11px;font-weight:800;text-decoration:none}
 .arbi-button.primary{border:0;background:var(--gold);color:#17120a}
 .arbi-button:disabled{opacity:.55;cursor:not-allowed}
-.arbi-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.arbi-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
 .arbi-stat{min-width:0;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--panel)}
 .arbi-stat span{display:block;color:var(--muted);font-size:8px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
 .arbi-stat strong{display:block;margin-top:9px;font-size:clamp(19px,2.3vw,27px);letter-spacing:-.04em}
@@ -3249,5 +3249,5 @@ html[data-theme="light"] .risk-avatar{background:#f4ecdc;border-color:#e2d4b9}
 .arbi-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .arbi-form-grid label{display:grid;gap:6px;color:var(--muted);font-size:10px}
 .arbi-form-grid input,.arbi-form-grid textarea,.arbi-form-grid select{width:100%;padding:11px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)}
-@media(max-width:900px){.arbi-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.arbi-layout{grid-template-columns:1fr}}
-@media(max-width:620px){.arbi-shell{padding:12px}.arbi-hero{grid-template-columns:1fr;padding:20px}.arbi-hero-actions{justify-content:flex-start}.arbi-stats{gap:7px}.arbi-stat{padding:12px}.arbi-opportunity{grid-template-columns:1fr 1fr}.arbi-opportunity>div:first-child{grid-column:1/-1}.arbi-form-grid{grid-template-columns:1fr}.arbi-panel{padding:13px}}
+@media(max-width:900px){.arbi-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.arbi-layout{grid-template-columns:1fr}}
+@media(max-width:620px){.arbi-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.arbi-shell{padding:12px}.arbi-hero{grid-template-columns:1fr;padding:20px}.arbi-hero-actions{justify-content:flex-start}.arbi-stats{gap:7px}.arbi-stat{padding:12px}.arbi-opportunity{grid-template-columns:1fr 1fr}.arbi-opportunity>div:first-child{grid-column:1/-1}.arbi-form-grid{grid-template-columns:1fr}.arbi-panel{padding:13px}}

@@ -13,7 +13,17 @@ export async function POST(req:Request){
  if(!user)return NextResponse.json({error:"Administrator access required."},{status:403});
  const body=await req.json().catch(()=>null);
  if(!body||body.action!=="promote"||typeof body.userId!=="string")return NextResponse.json({error:"Invalid Trader access request."},{status:400});
- const {data,error}=await supabase.rpc("zynth_admin_promote_trader",{p_user_id:body.userId,p_admin_id:user.id});
+ const {data:target,error:targetError}=await supabase.from("users").select("role,account_status").eq("id",body.userId).maybeSingle();
+ if(targetError||!target||target.account_status!=="active")return NextResponse.json({error:"Active ZYNTH account not found."},{status:404});
+ const {data:currentRoles,error:rolesError}=await supabase.rpc("zynth_admin_get_user_roles",{p_admin_id:user.id,p_user_id:body.userId});
+ if(rolesError)return NextResponse.json({error:"Unable to inspect existing account roles."},{status:400});
+ const roleKeys=Array.isArray(currentRoles)?currentRoles.map((r:any)=>String(r.key||"").toLowerCase()).filter(Boolean):[];
+ const primary=String(target.role||"user").toLowerCase();
+ const preserved=primary==="user"?"investor":primary;
+ if(preserved!=="admin"&&!roleKeys.includes(preserved))roleKeys.push(preserved);
+ if(!roleKeys.includes("trader"))roleKeys.push("trader");
+ const uniqueRoles=Array.from(new Set(roleKeys));
+ const {data,error}=await supabase.rpc("zynth_admin_set_user_roles",{p_admin_id:user.id,p_user_id:body.userId,p_role_keys:uniqueRoles});
  if(error)return NextResponse.json({error:error.message||"Unable to assign Trader role."},{status:400});
- return NextResponse.json(data);
+ return NextResponse.json({...data,roles:uniqueRoles});
 }
