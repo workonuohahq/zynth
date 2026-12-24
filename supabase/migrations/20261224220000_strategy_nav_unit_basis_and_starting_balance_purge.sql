@@ -7,7 +7,7 @@ LOCK TABLE public.zynth_strategies, public.zynth_investments,
   public.zynth_settlements, public.zynth_redemption_requests,
   public.transactions IN ACCESS EXCLUSIVE MODE;
 
-CREATE TEMP TABLE zynth_nav_rebase_20261224 ON COMMIT DROP AS
+CREATE TEMP TABLE zynth_nav_rebase_20261224 AS
 SELECT id, starting_nav AS old_starting_nav, nav AS old_nav,
        high_water_mark AS old_high_water_mark, total_units AS old_total_units
 FROM public.zynth_strategies
@@ -173,6 +173,8 @@ SELECT NULL,'strategy.nav_unit_basis_migrated','zynth_strategy',s.id,
   )
 FROM public.zynth_strategies s
 JOIN zynth_nav_rebase_20261224 r ON r.id=s.id;
+
+DROP TABLE zynth_nav_rebase_20261224;
 
 -- Admin strategy list no longer exposes the retired starting-balance field.
 CREATE OR REPLACE FUNCTION public.zynth_admin_list_strategies(p_admin_id uuid)
