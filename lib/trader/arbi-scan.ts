@@ -14,7 +14,7 @@ const adapters:Adapter[]=[
  {name:"Kraken",type:"spot",quote:"USD",url:"https://api.kraken.com/0/public/Depth?pair=XRPUSD&count=50",parse:d=>{const x=Object.values(d.result||{})[0] as any;return {bids:x?.bids,asks:x?.asks}}},
  {name:"Coinbase",type:"spot",quote:"USD",url:"https://api.exchange.coinbase.com/products/XRP-USD/book?level=2",parse:d=>({bids:d.bids,asks:d.asks})},
  {name:"Gate.io",type:"spot",quote:"USDT",url:"https://api.gateio.ws/api/v4/spot/order_book?currency_pair=XRP_USDT&limit=50",parse:d=>({bids:d.bids,asks:d.asks})},
- {name:"KuCoin",type:"spot",quote:"USDT",url:"https://api.kucoin.com/api/v3/market/orderbook/level2_20?symbol=XRP-USDT",parse:d=>({bids:d.data?.bids,asks:d.data?.asks})},
+ {name:"KuCoin",type:"spot",quote:"USDT",url:"https://api.kucoin.com/api/v1/market/orderbook/level2_100?symbol=XRP-USDT",parse:d=>({bids:d.data?.bids,asks:d.data?.asks})},
  {name:"MEXC",type:"spot",quote:"USDT",url:"https://api.mexc.com/api/v3/depth?symbol=XRPUSDT&limit=50",parse:d=>({bids:d.bids,asks:d.asks})},
  {name:"Binance USD-M",type:"perpetual",quote:"USDT",url:"https://fapi.binance.com/fapi/v1/depth?symbol=XRPUSDT&limit=50",parse:d=>({bids:d.bids,asks:d.asks})},
  {name:"Bybit Linear",type:"perpetual",quote:"USDT",url:"https://api.bybit.com/v5/market/orderbook?category=linear&symbol=XRPUSDT&limit=50",parse:d=>({bids:d.result?.b,asks:d.result?.a})}
