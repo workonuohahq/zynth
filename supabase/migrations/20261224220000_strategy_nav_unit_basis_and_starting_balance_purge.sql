@@ -414,6 +414,17 @@ BEGIN
       AND status IN ('pending','confirmed')
   ) THEN RAISE EXCEPTION 'REPORT_ALREADY_EXISTS'; END IF;
 
+  IF nullif(s.current_reported_balance,0) IS NULL
+     AND NOT EXISTS(
+       SELECT 1 FROM public.zynth_daily_reports
+       WHERE strategy_id=s.id AND status='confirmed'
+     )
+     AND EXISTS(
+       SELECT 1 FROM public.zynth_daily_reports
+       WHERE strategy_id=s.id AND status='pending'
+     )
+  THEN RAISE EXCEPTION 'FIRST_REPORT_PENDING'; END IF;
+
   opening:=coalesce(
     (SELECT closing_balance FROM public.zynth_daily_reports
       WHERE strategy_id=s.id AND status='confirmed' AND report_cycle_date<cycle_date
