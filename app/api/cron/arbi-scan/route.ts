@@ -7,7 +7,7 @@ import {runXrpArbitrageScan} from "@/lib/trader/arbi-scan";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 
-export async function GET(request:Request){
+async function handle(request:Request){
  const authorization=request.headers.get("authorization")||"";
  const bearer=authorization.replace(/^Bearer\\s+/i,"").trim();
  const cronSecret=request.headers.get("x-cron-secret")||bearer;
@@ -49,3 +49,6 @@ export async function GET(request:Request){
   return NextResponse.json({error:"Scheduled XRP market scan failed."},{status:500});
  }
 }
+
+export const GET=handle;
+export const POST=handle;
