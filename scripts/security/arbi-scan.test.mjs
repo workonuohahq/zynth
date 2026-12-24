@@ -8,8 +8,6 @@ function book(exchange, type, quote, bid, ask, status = "online") {
     bids: [{ price: bid, size: 1000 }],
     asks: [{ price: ask, size: 1000 }],
     bestBid: bid, bestAsk: ask,
-    bidDepth: bid * 1000, askDepth: ask * 1000,
-    bidSize: 1000, askSize: 1000,
   };
 }
 
