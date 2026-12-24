@@ -28,11 +28,16 @@ begin
   ),'[]'::jsonb),
   'applications','[]'::jsonb,
   'users',coalesce((
-   select jsonb_agg(jsonb_build_object('id',u.id,'email',u.email,'full_name',u.full_name,'account_status',u.account_status,'created_at',u.created_at) order by u.created_at desc)
-   from public.users u
-   where u.account_status='active'
-    and not public.zynth_has_role(u.id,'trader')
-    and not public.zynth_has_role(u.id,'admin')
+   select jsonb_agg(jsonb_build_object('id',eligible.id,'email',eligible.email,'full_name',eligible.full_name,'account_status',eligible.account_status,'created_at',eligible.created_at) order by eligible.created_at desc)
+   from (
+    select u.id,u.email,u.full_name,u.account_status,u.created_at
+    from public.users u
+    where u.account_status='active'
+     and not public.zynth_has_role(u.id,'trader')
+     and not public.zynth_has_role(u.id,'admin')
+    order by u.created_at desc
+    limit 50
+   ) eligible
   ),'[]'::jsonb)
  ) into result;
  return result;

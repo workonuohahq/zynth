@@ -40,7 +40,7 @@ function sellBase(bids:Level[],base:number){
 function sumDepth(rows:Level[]){return rows.slice(0,20).reduce((s,x)=>s+x.price*x.size,0);}
 async function getBook(a:Adapter){
  try{
-  const raw=await json(a.url);
+  const raw=await json(a.url,3);
   const parsed=a.parse(raw);
   const bids=levels(parsed.bids).sort((x,y)=>y.price-x.price);
   const asks=levels(parsed.asks).sort((x,y)=>x.price-y.price);
@@ -86,7 +86,7 @@ export async function GET(){
  const {data:hasAdmin}=await supabase.rpc("zynth_has_role",{p_user_id:user.id,p_role_key:"admin"});
  if(account?.account_status!=="active"||roleError||(!hasTrader&&!hasAdmin))return NextResponse.json({error:"Trader access required."},{status:403});
  const warnings:string[]=[];
- const pageResults=await Promise.allSettled([1,2,3,4,5].map(page=>json("https://api.coingecko.com/api/v3/coins/ripple/tickers?order=volume_desc&depth=true&per_page=100&page="+page+"&include_exchange_logo=false",60)));
+ const pageResults=await Promise.allSettled([1,2,3,4,5,6,7,8,9,10].map(page=>json("https://api.coingecko.com/api/v3/coins/ripple/tickers?order=volume_desc&depth=true&per_page=100&page="+page+"&include_exchange_logo=false",60)));
  const tickers:any[]=[];
  let spotPages=0;
  for(const result of pageResults){if(result.status==="fulfilled"){spotPages++;tickers.push(...(Array.isArray(result.value?.tickers)?result.value.tickers:[]));}else warnings.push("Some CoinGecko spot-market pages could not be reached; exchange discovery is partial.");}
