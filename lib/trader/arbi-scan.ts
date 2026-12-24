@@ -16,8 +16,16 @@ const adapters:Adapter[]=[
  {name:"Gate.io",type:"spot",quote:"USDT",url:"https://api.gateio.ws/api/v4/spot/order_book?currency_pair=XRP_USDT&limit=50",parse:d=>({bids:d.bids,asks:d.asks})},
  {name:"KuCoin",type:"spot",quote:"USDT",url:"https://api.kucoin.com/api/v1/market/orderbook/level2_100?symbol=XRP-USDT",parse:d=>({bids:d.data?.bids,asks:d.data?.asks})},
  {name:"MEXC",type:"spot",quote:"USDT",url:"https://api.mexc.com/api/v3/depth?symbol=XRPUSDT&limit=50",parse:d=>({bids:d.bids,asks:d.asks})},
+ {name:"Bitget",type:"spot",quote:"USDT",url:"https://api.bitget.com/api/v2/spot/market/orderbook?symbol=XRPUSDT&type=step0&limit=50",parse:d=>({bids:d.data?.bids,asks:d.data?.asks})},
+ {name:"HTX",type:"spot",quote:"USDT",url:"https://api.huobi.pro/market/depth?symbol=xrpusdt&type=step0",parse:d=>({bids:d.tick?.bids,asks:d.tick?.asks})},
+ {name:"Bitstamp",type:"spot",quote:"USD",url:"https://www.bitstamp.net/api/v2/order_book/xrpusd/",parse:d=>({bids:d.bids,asks:d.asks})},
+ {name:"Crypto.com",type:"spot",quote:"USDT",url:"https://api.crypto.com/exchange/v1/public/get-book?instrument_name=XRP_USDT&depth=50",parse:d=>({bids:d.result?.data?.[0]?.bids,asks:d.result?.data?.[0]?.asks})},
  {name:"Binance USD-M",type:"perpetual",quote:"USDT",url:"https://fapi.binance.com/fapi/v1/depth?symbol=XRPUSDT&limit=50",parse:d=>({bids:d.bids,asks:d.asks})},
- {name:"Bybit Linear",type:"perpetual",quote:"USDT",url:"https://api.bybit.com/v5/market/orderbook?category=linear&symbol=XRPUSDT&limit=50",parse:d=>({bids:d.result?.b,asks:d.result?.a})}
+ {name:"Bybit Linear",type:"perpetual",quote:"USDT",url:"https://api.bybit.com/v5/market/orderbook?category=linear&symbol=XRPUSDT&limit=50",parse:d=>({bids:d.result?.b,asks:d.result?.a})},
+ {name:"OKX Swap",type:"perpetual",quote:"USDT",url:"https://www.okx.com/api/v5/market/books?instId=XRP-USDT-SWAP&sz=50",parse:d=>({bids:d.data?.[0]?.bids,asks:d.data?.[0]?.asks})},
+ {name:"Gate.io Futures",type:"perpetual",quote:"USDT",url:"https://api.gateio.ws/api/v4/futures/usdt/order_book?contract=XRP_USDT&limit=50",parse:d=>({bids:d.bids,asks:d.asks})},
+ {name:"KuCoin Futures",type:"perpetual",quote:"USDT",url:"https://api-futures.kucoin.com/api/v1/level2/snapshot?symbol=XRPUSDTM",parse:d=>({bids:d.data?.bids,asks:d.data?.asks})},
+ {name:"HTX Linear",type:"perpetual",quote:"USDT",url:"https://api.hbdm.com/linear-swap-ex/market/depth?contract_code=XRP-USDT&type=step0",parse:d=>({bids:d.tick?.bids,asks:d.tick?.asks})}
 ];
 async function json(url:string,cacheSeconds?:number){
  const init:any={signal:AbortSignal.timeout(8000)};
