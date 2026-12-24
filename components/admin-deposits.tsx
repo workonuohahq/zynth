@@ -1,4 +1,4 @@
-"use client";
+"use client";\n\nimport "./admin-deposits.css";
 
 import { useMemo, useState } from "react";
 import { CheckCircle2, Clock3, Copy, XCircle, RefreshCw, Search, ArrowDownLeft, Wallet, TrendingUp, ShieldCheck, ChevronDown, ExternalLink } from "lucide-react";
@@ -65,22 +65,9 @@ export default function AdminDeposits({ initialData }: { initialData: any }) {
     return matchesFilter && matchesQuery;
   }), [rows, filter, query]);
 
-  async function refresh() {
+  function refresh() {
     setRefreshing(true);
-    setNotice(null);
-    try {
-      const response = await fetch("/api/admin/dashboard", { cache: "no-store" });
-      if (!response.ok) throw new Error("Refresh is unavailable. Reload the page to fetch the latest queue.");
-      const payload = await response.json();
-      const nextRows = payload?.recent_deposits ?? payload?.data?.recent_deposits;
-      if (!Array.isArray(nextRows)) throw new Error("The server did not return a deposit queue.");
-      setRows(nextRows);
-      setNotice({ type: "success", text: "Deposit queue refreshed." });
-    } catch (error) {
-      setNotice({ type: "error", text: error instanceof Error ? error.message : "Unable to refresh the queue." });
-    } finally {
-      setRefreshing(false);
-    }
+    window.location.reload();
   }
 
   async function copyReference(value?: string | null) {
