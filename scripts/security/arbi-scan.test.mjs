@@ -20,9 +20,9 @@ test("calculates cross-exchange gross and fee-adjusted net spread from best bid/
   assert.equal(rows[0].buyPrice, 0.8);
   assert.equal(rows[0].sellPrice, 0.81);
   assert.ok(Math.abs(rows[0].grossEdgePct - 1.25) < 1e-10);
-  const expectedNet = ((0.81 * 0.999) / (0.8 * 1.001) - 1) * 100;
+  const expectedNet = ((0.81 * 0.9975) / (0.8 * 1.0025) - 1) * 100;
   assert.ok(Math.abs(rows[0].netEdgePct - expectedNet) < 1e-10);
-  assert.equal(rows[0].buyFeePct, 0.1);\n  assert.equal(rows[0].sellFeePct, 0.1);\n  assert.match(rows[0].feeAssumption, /actual account fees may differ/);
+  assert.equal(rows[0].buyFeePct, 0.25);\n  assert.equal(rows[0].sellFeePct, 0.25);\n  assert.match(rows[0].feeAssumption, /actual account fees may differ/);
 });
 
 test("does not report fee-negative spreads as positive net opportunities", () => {
