@@ -54,7 +54,7 @@ export function calculateXrpArbitrageOpportunities(books:MarketBook[]):Arbitrage
    if(buy.exchange===sell.exchange||buy.quote!==sell.quote||buy.bestAsk<=0||sell.bestBid<=0)continue;
    const gross=(sell.bestBid/buy.bestAsk-1)*100;
    const net=((sell.bestBid*(1-fee))/(buy.bestAsk*(1+fee))-1)*100;
-   if(gross<=0)continue;
+   if(net<=0)continue;
    output.push({key:type+"|"+buy.exchange+"|"+sell.exchange+"|"+buy.quote,type,buyExchange:buy.exchange,sellExchange:sell.exchange,quote:buy.quote,instrument:"XRP/"+buy.quote,buyPrice:buy.bestAsk,sellPrice:sell.bestBid,grossEdgePct:gross,netEdgePct:net,feeAssumption:"0.10% estimated taker fee per leg"});
   }
  }
