@@ -18,5 +18,5 @@ export default async function TraderLayout({children}:{children:React.ReactNode}
  if(profile?.account_status==="suspended"||profile?.account_status==="deactivated")redirect("/account-disabled");
  const roles=Array.isArray(rolesData)?rolesData:[];
  if(profile?.account_status!=="active"||(!roles.includes("trader")&&!roles.includes("admin")))redirect("/dashboard");
- return <PwaWorkspaceGate><PwaFetchBridge/><PushNotificationManager/><div className="dashboard-frame"><DashboardNav roles={roles}/><NotificationBell/><ThemeSwitcher/><main className="dashboard-main">{children}</main></div></PwaWorkspaceGate>;
+ return <PwaWorkspaceGate><PwaFetchBridge/><PushNotificationManager/><div className="dashboard-frame"><DashboardNav/><NotificationBell/><ThemeSwitcher/><main className="dashboard-main">{children}</main></div></PwaWorkspaceGate>;
 }
