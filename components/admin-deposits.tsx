@@ -40,7 +40,7 @@ const formatDate = (value: string | null | undefined, hydrated: boolean) => {
 };
 
 const statusLabel = (status?: string | null) => {
-  const value = String(status || "unknown").toLowerCase().replaceAll("_", " ");
+  const value = String(status || "unknown").toLowerCase().replace(/_/g, " ");
   if (value === "confirmed") return "Confirmed";
   if (value === "pending") return "Pending";
   if (value === "cancelled" || value === "canceled") return "Cancelled";
@@ -87,8 +87,9 @@ export default function AdminDeposits({ initialData }: { initialData: any }) {
   }
 
   async function process(id: string, approved: boolean) {
-    const note = approved ? null : window.prompt("Reason for rejecting this payment:") || "Payment could not be verified";
-    if (!approved && !(note || "").trim()) return;
+    const enteredNote = approved ? null : window.prompt("Reason for rejecting this payment:");
+    if (!approved && enteredNote === null) return;
+    const note = approved ? null : enteredNote?.trim() || "Payment could not be verified";
     setBusy(id);
     setNotice(null);
     try {
