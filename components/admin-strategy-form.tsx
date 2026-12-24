@@ -252,7 +252,7 @@ export default function AdminStrategyForm({
             <div className="strategy-field-grid strategy-money-grid">
               <div className="strategy-nav-start-card">
                 <span>INITIAL NAV</span>
-                <strong>1.0000</strong>
+                <strong>1.000000</strong>
                 <small>Unit price starts here. Actual trading-account equity is recorded in the first trader valuation report.</small>
               </div>
               <label className="strategy-field">
@@ -288,7 +288,7 @@ export default function AdminStrategyForm({
               <ShieldCheck size={15} />
               <div>
                 <strong>NAV is separate from naira capital</strong>
-                <span>Every new strategy starts at 1.0000. Actual account equity is entered by the trader on the first valuation report; existing risk, capacity, redemption and investor accounting remain intact.</span>
+                <span>Every new strategy starts at 1.000000. Actual account equity is entered by the trader on the first valuation report; existing risk, capacity, redemption and investor accounting remain intact.</span>
               </div>
             </div>
           </div>
@@ -300,7 +300,7 @@ export default function AdminStrategyForm({
               <small>
                 {editing
                   ? "Only the core profile and entry limits above will be updated."
-                  : "The strategy starts at NAV 1.0000. The trader records actual opening equity in the first valuation report."}
+                  : "The strategy starts at NAV 1.000000. The trader records actual opening equity in the first valuation report."}
               </small>
             </div>
             <button
@@ -344,7 +344,7 @@ export default function AdminStrategyForm({
               </div>
             </div>
             <div className="strategy-preview-metrics">
-              <div><span>Starting NAV</span><strong>1.0000</strong></div>
+              <div><span>Starting NAV</span><strong>1.000000</strong></div>
               <div><span>Minimum entry</span><strong>{money(minimum)}</strong></div>
               <div><span>Maximum entry</span><strong>{maximum.trim() ? money(maximum) : "No limit"}</strong></div>
             </div>
@@ -356,7 +356,7 @@ export default function AdminStrategyForm({
               <span className="strategy-live-dot" />
               <div>
                 <strong>Unit-based strategy</strong>
-                <small>Starts at NAV 1.0000</small>
+                <small>Starts at NAV 1.000000</small>
               </div>
             </div>
           </div>
