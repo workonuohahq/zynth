@@ -60,9 +60,15 @@ export function calculateXrpArbitrageOpportunities(books:MarketBook[]):Arbitrage
  }
  return output.sort((a,b)=>b.netEdgePct-a.netEdgePct).slice(0,100);
 }
+function normalizeExchangeName(value:any){
+ const key=String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ if(key==="coinbaseexchange"||key==="coinbasepro")return "coinbase";
+ if(key==="cryptocomexchange")return "cryptocom";
+ return key;
+}
 function cleanMarket(t:any,verifiedNames:Set<string>){
  const exchange=t.market?.name||t.market?.identifier||"Unknown exchange";
- return {key:[t.market?.identifier,t.base,t.target].join("|"),exchange,pair:String(t.base||"XRP")+"/"+String(t.target||""),last:Number(t.last)||null,marketFetchedAt:t.last_fetch_at||t.timestamp||null,isStale:Boolean(t.is_stale),isAnomaly:Boolean(t.is_anomaly),volumeUsd:Number(t.converted_volume?.usd)||null,spreadPct:Number.isFinite(Number(t.bid_ask_spread_percentage))?Number(t.bid_ask_spread_percentage):null,trustScore:t.trust_score||null,tradeUrl:t.trade_url||null,verified:verifiedNames.has(String(t.market?.name||"").toLowerCase())||verifiedNames.has(String(t.market?.identifier||"").toLowerCase())};
+ return {key:[t.market?.identifier,t.base,t.target].join("|"),exchange,pair:String(t.base||"XRP")+"/"+String(t.target||""),last:Number(t.last)||null,marketFetchedAt:t.last_fetch_at||t.timestamp||null,isStale:Boolean(t.is_stale),isAnomaly:Boolean(t.is_anomaly),volumeUsd:Number(t.converted_volume?.usd)||null,spreadPct:Number.isFinite(Number(t.bid_ask_spread_percentage))?Number(t.bid_ask_spread_percentage):null,trustScore:t.trust_score||null,tradeUrl:t.trade_url||null,verified:verifiedNames.has(normalizeExchangeName(t.market?.name))||verifiedNames.has(normalizeExchangeName(t.market?.identifier))};
 }
 export async function runXrpArbitrageScan(){
  const warnings:string[]=[];
@@ -74,7 +80,7 @@ export async function runXrpArbitrageScan(){
  if(derivativeResult[0].status==="fulfilled"&&Array.isArray(derivativeResult[0].value))derivativeRows=derivativeResult[0].value;else warnings.push("The derivatives directory is temporarily unavailable.");
  const xrpTickers=tickers.filter(t=>String(t.base||"").toUpperCase()==="XRP"&&Number(t.last)>0);
  const books=await Promise.all(adapters.map(getBook));
- const verifiedNames=new Set(books.filter(x=>x.status==="online").map(x=>x.exchange.toLowerCase()));
+ const verifiedNames=new Set(books.filter(x=>x.status==="online").map(x=>normalizeExchangeName(x.exchange)));
  const markets=xrpTickers.map(t=>cleanMarket(t,verifiedNames)).sort((a,b)=>(b.volumeUsd||0)-(a.volumeUsd||0));
  const derivatives=derivativeRows.filter((d:any)=>[d.index_id,d.symbol,d.market].join(" ").toLowerCase().includes("xrp")).map((d:any)=>({key:[d.market,d.symbol,d.index_id].join("|"),exchange:d.market||"Unknown",symbol:d.symbol||d.index_id||"XRP perpetual",price:Number(d.price)||null,volume:Number(d.volume_24h)||null,basis:Number.isFinite(Number(d.basis))?Number(d.basis):null,funding:Number.isFinite(Number(d.funding_rate))?Number(d.funding_rate):null})).sort((a:any,b:any)=>(b.volume||0)-(a.volume||0));
  const ranked=calculateXrpArbitrageOpportunities(books);
