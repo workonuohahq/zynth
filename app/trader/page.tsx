@@ -55,8 +55,8 @@ export default function TraderPage(){
     <div className="arbi-panel-head"><div><span className="arbi-eyebrow">SYSTEM HEALTH</span><h2>Market coverage</h2></div><Activity size={17}/></div>
     <div className="arbi-side-list">
      <div className="arbi-side-row"><span>Spot directory</span><strong>{data.discovery?.spotPages||0} pages scanned</strong></div>
-     <div className="arbi-side-row"><span>Direct spot venues</span><strong>{spotBooks.length} / 8 online</strong></div>
-     <div className="arbi-side-row"><span>Direct perpetual venues</span><strong>{perpBooks.length} / 2 online</strong></div>
+     <div className="arbi-side-row"><span>Direct spot venues</span><strong>{spotBooks.length} / 12 online</strong></div>
+     <div className="arbi-side-row"><span>Direct perpetual venues</span><strong>{perpBooks.length} / 6 online</strong></div>
      <div className="arbi-side-row"><span>Last successful scan</span><strong>{time(data.scannedAt)}</strong></div>
      <div className="arbi-side-row"><span>Scan mode</span><strong>Public endpoints only</strong></div>
     </div>
