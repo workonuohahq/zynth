@@ -88,7 +88,7 @@ async function invest(id:string){await openFunding("new",id)}
       <span className="status-badge"><i/> LIVE</span>
      </div>
      <div className="health-grid strategy-market-metrics">
-      <div><span>Current NAV</span><b>₦{Number(s.nav).toFixed(4)}</b></div>
+      <div><span>Current NAV</span><b>{Number(s.nav).toFixed(4)}</b></div>
       <div><span>Minimum</span><b>{money(s.minimum_investment)}</b></div>
      </div>
      <div className="strategy-details">
