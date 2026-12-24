@@ -646,10 +646,9 @@ BEGIN
         WHERE s.id=run.strategy_id FOR UPDATE;
 
         IF v_opening IS NULL OR v_opening<=0 THEN
-          UPDATE public.zynth_trade_runs
-          SET status='failed',attempt_count=attempt_count+1,last_error='NO_OPENING_BALANCE',updated_at=now()
-          WHERE id=run.id;
-          failed_count:=failed_count+1;
+          INSERT INTO public.audit_logs(actor_user_id,action,target_type,target_id,metadata)
+          VALUES(NULL,'zynth_trade.run_waiting_for_initial_equity','zynth_trade_run',run.id,
+            jsonb_build_object('strategy_id',run.strategy_id,'cycle_date',run.cycle_date));
           CONTINUE;
         END IF;
 
