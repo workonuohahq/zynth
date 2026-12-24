@@ -57,3 +57,13 @@ test("Installed-device activation fails closed when security-device registration
   assert.match(boot, /response\.status/);
   assert.match(boot, /data\?\.error \|\| fallback/);
 });
+
+test("Trader role preserves the standard dashboard and keeps Trader as an additional workspace", () => {
+  const proxy = read("../../proxy.ts");
+  assert.match(proxy, /function isDashboardPage\(path:string\)\{return isPath\(path,"\\/dashboard"\);\}/);
+  assert.match(proxy, /if\(isDashboardPage\(path\)\)\{/);
+  const dashboardGate = proxy.split("if(isDashboardPage(path)){")[1]?.split("if(protectedApi){")[0] || "";
+  assert.match(dashboardGate, /if\(!isInvestor&&isAdmin\).*\/admin/);
+  assert.doesNotMatch(dashboardGate, /\/trader/);
+  assert.match(proxy, /if\(isTraderPage\(path\)\)\{if\(!isTrader\)return NextResponse\.redirect\(new URL\("\/dashboard",request\.url\)\);return response;\}/);
+});
