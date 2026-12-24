@@ -1,4 +1,6 @@
-"use client";\n\nimport "./admin-deposits.css";
+"use client";
+
+import "./admin-deposits.css";
 
 import { useMemo, useState } from "react";
 import { CheckCircle2, Clock3, Copy, XCircle, RefreshCw, Search, ArrowDownLeft, Wallet, TrendingUp, ShieldCheck, ChevronDown, ExternalLink } from "lucide-react";
