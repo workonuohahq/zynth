@@ -44,7 +44,7 @@ async function getBook(a:Adapter):Promise<MarketBook>{
 }
 export type ArbitrageOpportunity={
  key:string;type:"spot"|"perpetual";buyExchange:string;sellExchange:string;quote:string;instrument:string;
- buyPrice:number;sellPrice:number;grossEdgePct:number;netEdgePct:number;buyFeePct:number;sellFeePct:number;feeAssumption:string;
+ buyPrice:number;sellPrice:number;grossEdgePct:number;netEdgePct:number;buyFeePct:number;sellFeePct:number;feeAssumption:string;depthMode:"full-visible-spot-book"|"top-of-book-perpetual";
 };
 // Conservative indicative taker-fee assumptions. Actual fees depend on account tier,
 // promotions, fee-token discounts and venue-specific contract schedules; never presented as guaranteed.
@@ -83,6 +83,28 @@ function validBook(book:MarketBook,now:number){
  if((book.bestAsk/book.bestBid-1)>0.03)return false;
  return true;
 }
+function vwapForQuantity(rows:BookLevel[],quantity:number){
+ let remaining=quantity,notional=0;
+ for(const level of rows){
+  const take=Math.min(remaining,level.size);
+  notional+=take*level.price;remaining-=take;
+  if(remaining<=1e-10)break;
+ }
+ return remaining>1e-8?null:notional/quantity;
+}
+function comparablePrices(buy:MarketBook,sell:MarketBook){
+ if(buy.type==="perpetual")return {buyPrice:buy.bestAsk,sellPrice:sell.bestBid,depthMode:"top-of-book-perpetual" as const};
+ // Spot book sizes are base-asset XRP quantities. Compare both books over the same
+ // maximum visible base quantity, using VWAP to account for displayed depth/slippage.
+ const buyDepth=buy.asks.reduce((sum,x)=>sum+x.size,0);
+ const sellDepth=sell.bids.reduce((sum,x)=>sum+x.size,0);
+ const quantity=Math.min(buyDepth,sellDepth);
+ if(!Number.isFinite(quantity)||quantity<=0)return null;
+ const buyPrice=vwapForQuantity(buy.asks,quantity);
+ const sellPrice=vwapForQuantity(sell.bids,quantity);
+ if(buyPrice===null||sellPrice===null)return null;
+ return {buyPrice,sellPrice,depthMode:"full-visible-spot-book" as const};
+}
 export function calculateXrpArbitrageOpportunities(books:MarketBook[],now=Date.now()):ArbitrageOpportunity[]{
  const usable=books.filter(x=>validBook(x,now));const output:ArbitrageOpportunity[]=[];
  for(const type of ["spot","perpetual"] as const){
@@ -93,7 +115,7 @@ export function calculateXrpArbitrageOpportunities(books:MarketBook[],now=Date.n
    const gross=(sell.bestBid/buy.bestAsk-1)*100;
    const net=((sell.bestBid*(1-sellFee))/(buy.bestAsk*(1+buyFee))-1)*100;
    if(!Number.isFinite(net)||net<=0)continue;
-   output.push({key:type+"|"+buy.exchange+"|"+sell.exchange+"|"+buy.quote,type,buyExchange:buy.exchange,sellExchange:sell.exchange,quote:buy.quote,instrument:"XRP/"+buy.quote,buyPrice:buy.bestAsk,sellPrice:sell.bestBid,grossEdgePct:gross,netEdgePct:net,buyFeePct:buyFee*100,sellFeePct:sellFee*100,feeAssumption:"Indicative conservative taker-fee estimates; actual account fees may differ"});
+   output.push({key:type+"|"+buy.exchange+"|"+sell.exchange+"|"+buy.quote,type,buyExchange:buy.exchange,sellExchange:sell.exchange,quote:buy.quote,instrument:"XRP/"+buy.quote,buyPrice:prices.buyPrice,sellPrice:prices.sellPrice,grossEdgePct:gross,netEdgePct:net,buyFeePct:buyFee*100,sellFeePct:sellFee*100,depthMode:prices.depthMode,feeAssumption:"Indicative conservative taker-fee estimates; actual account fees may differ"});
   }
  }
  return output.sort((a,b)=>b.netEdgePct-a.netEdgePct).slice(0,100);
