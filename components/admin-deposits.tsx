@@ -2,7 +2,7 @@
 
 import "./admin-deposits.css";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Clock3, Copy, XCircle, RefreshCw, Search, ArrowDownLeft, Wallet, TrendingUp, ShieldCheck, ChevronDown, ExternalLink } from "lucide-react";
 
 type Deposit = {
@@ -29,11 +29,11 @@ const formatMoney = (value: number | string | null | undefined) => {
   return `${amount < 0 ? "-" : ""}₦${grouped}.${fraction}`;
 };
 
-const formatDate = (value?: string | null) => {
+const formatDate = (value: string | null | undefined, hydrated: boolean) => {
   if (!value) return "Date unavailable";
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "Date unavailable";
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  if (hydrated) return new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short" }).format(date);\n  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${pad(date.getUTCDate())} ${months[date.getUTCMonth()]} ${date.getUTCFullYear()} · ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} UTC`;
 };
@@ -54,7 +54,7 @@ export default function AdminDeposits({ initialData }: { initialData: any }) {
   const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
-  const [refreshing, setRefreshing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);\n  const [hydrated, setHydrated] = useState(false);\n\n  useEffect(() => { setHydrated(true); }, []);
 
   const pending = rows.filter((row) => String(row.status).toLowerCase() === "pending");
   const confirmed = rows.filter((row) => String(row.status).toLowerCase() === "confirmed");
@@ -130,16 +130,16 @@ export default function AdminDeposits({ initialData }: { initialData: any }) {
 
       <section className="deposits-metrics" aria-label="Deposit summary">
         <article className="deposits-metric pending">
-          <span className="deposits-metric-icon"><Clock3 size={17} /></span><small>Pending requests</small><strong>{pending.length.toLocaleString("en-US")}</strong><span>Awaiting administrator review</span>
+          <span className="deposits-metric-icon"><Clock3 size={17} /></span><small>Pending requests</small><strong>{String(pending.length)}</strong><span>Awaiting administrator review</span>
         </article>
         <article className="deposits-metric">
           <span className="deposits-metric-icon"><Wallet size={17} /></span><small>Pending value</small><strong>{formatMoney(totalPending)}</strong><span>Unconfirmed funding amount</span>
         </article>
         <article className="deposits-metric">
-          <span className="deposits-metric-icon"><CheckCircle2 size={17} /></span><small>Confirmed records</small><strong>{confirmed.length.toLocaleString("en-US")}</strong><span>In the loaded history</span>
+          <span className="deposits-metric-icon"><CheckCircle2 size={17} /></span><small>Confirmed records</small><strong>{String(confirmed.length)}</strong><span>In the loaded history</span>
         </article>
         <article className="deposits-metric">
-          <span className="deposits-metric-icon"><TrendingUp size={17} /></span><small>Loaded records</small><strong>{rows.length.toLocaleString("en-US")}</strong><span>Recent payment activity</span>
+          <span className="deposits-metric-icon"><TrendingUp size={17} /></span><small>Loaded records</small><strong>{String(rows.length)}</strong><span>Recent payment activity</span>
         </article>
       </section>
 
@@ -167,7 +167,7 @@ export default function AdminDeposits({ initialData }: { initialData: any }) {
                   <div className="deposit-item-details">
                     <div className="deposit-person-line"><strong>{person}</strong><span className={`deposit-status ${status.replace(/[^a-z-]/g, "")}`}>{statusLabel(status)}</span></div>
                     <div className="deposit-amount">{formatMoney(row.amount)}</div>
-                    <div className="deposit-meta">{formatDate(row.created_at)}</div>
+                    <div className="deposit-meta">{formatDate(row.created_at, hydrated)}</div>
                     <div className="deposit-reference"><span>Payment ref</span><code>{paymentRef || "Not provided"}</code>{paymentRef && <button type="button" onClick={() => copyReference(paymentRef)} aria-label="Copy payment reference"><Copy size={13} /></button>}</div>
                     {row.strategy_name && <div className="deposit-context"><span>Strategy</span><b>{row.strategy_name}</b></div>}
                     {row.investment_intent && <div className="deposit-context investment"><span>Investment funding</span><b>Activates on confirmation</b></div>}
