@@ -44,19 +44,53 @@ async function getBook(a:Adapter):Promise<MarketBook>{
 }
 export type ArbitrageOpportunity={
  key:string;type:"spot"|"perpetual";buyExchange:string;sellExchange:string;quote:string;instrument:string;
- buyPrice:number;sellPrice:number;grossEdgePct:number;netEdgePct:number;feeAssumption:string;
+ buyPrice:number;sellPrice:number;grossEdgePct:number;netEdgePct:number;buyFeePct:number;sellFeePct:number;feeAssumption:string;depthMode:"full-visible-spot-book"|"top-of-book-perpetual";
 };
-export function calculateXrpArbitrageOpportunities(books:MarketBook[]):ArbitrageOpportunity[]{
- const usable=books.filter(x=>x.status==="online");const output:ArbitrageOpportunity[]=[];const fee=0.001;
- for(const type of ["spot","perpetual"] as const){
-  const group=usable.filter(x=>x.type===type);
-  for(const buy of group)for(const sell of group){
-   if(buy.exchange===sell.exchange||buy.quote!==sell.quote||buy.bestAsk<=0||sell.bestBid<=0)continue;
-   const gross=(sell.bestBid/buy.bestAsk-1)*100;
-   const net=((sell.bestBid*(1-fee))/(buy.bestAsk*(1+fee))-1)*100;
-   if(net<=0)continue;
-   output.push({key:type+"|"+buy.exchange+"|"+sell.exchange+"|"+buy.quote,type,buyExchange:buy.exchange,sellExchange:sell.exchange,quote:buy.quote,instrument:"XRP/"+buy.quote,buyPrice:buy.bestAsk,sellPrice:sell.bestBid,grossEdgePct:gross,netEdgePct:net,feeAssumption:"0.10% estimated taker fee per leg"});
-  }
+// Conservative indicative taker-fee assumptions; actual fees depend on account tier and venue schedules.
+const FEE_RATES:Record<string,{spot:number;perpetual:number}>={
+ "binance":{spot:.001,perpetual:.0005},"binance usd-m":{spot:.001,perpetual:.0005},
+ "okx":{spot:.0015,perpetual:.0005},"okx swap":{spot:.0015,perpetual:.0005},
+ "bybit":{spot:.001,perpetual:.00055},"bybit linear":{spot:.001,perpetual:.00055},
+ "kraken":{spot:.0026,perpetual:.0005},"coinbase":{spot:.004,perpetual:.0006},
+ "gate.io":{spot:.002,perpetual:.0005},"gate.io futures":{spot:.002,perpetual:.0005},
+ "kucoin":{spot:.001,perpetual:.0006},"kucoin futures":{spot:.001,perpetual:.0006},
+ "mexc":{spot:.002,perpetual:.0006},"bitget":{spot:.001,perpetual:.0006},
+ "htx":{spot:.002,perpetual:.0006},"htx linear":{spot:.002,perpetual:.0006},
+ "bitstamp":{spot:.003,perpetual:.0006},"crypto.com":{spot:.0015,perpetual:.0005}
+};
+const DEFAULT_FEE={spot:.0025,perpetual:.00075};
+const MAX_BOOK_AGE_MS=15_000;
+function feeFor(exchange:string,type:"spot"|"perpetual"){return FEE_RATES[exchange.toLowerCase()]?.[type]??DEFAULT_FEE[type];}
+function validBook(book:MarketBook,now:number){
+ if(book.status!=="online"||!book.observedAt)return false;
+ const age=now-Date.parse(book.observedAt);
+ if(!Number.isFinite(age)||age< -2_000||age>MAX_BOOK_AGE_MS)return false;
+ if(!Number.isFinite(book.bestBid)||!Number.isFinite(book.bestAsk)||book.bestBid<=0||book.bestAsk<=book.bestBid)return false;
+ return (book.bestAsk/book.bestBid-1)<=.03;
+}
+function vwapForQuantity(rows:BookLevel[],quantity:number){
+ let remaining=quantity,notional=0;
+ for(const level of rows){const take=Math.min(remaining,level.size);notional+=take*level.price;remaining-=take;if(remaining<=1e-10)break;}
+ return remaining>1e-8?null:notional/quantity;
+}
+function comparablePrices(buy:MarketBook,sell:MarketBook){
+ if(buy.type==="perpetual")return {buyPrice:buy.bestAsk,sellPrice:sell.bestBid,depthMode:"top-of-book-perpetual" as const};
+ const quantity=Math.min(buy.asks.reduce((s,x)=>s+x.size,0),sell.bids.reduce((s,x)=>s+x.size,0));
+ if(!Number.isFinite(quantity)||quantity<=0)return null;
+ const buyPrice=vwapForQuantity(buy.asks,quantity),sellPrice=vwapForQuantity(sell.bids,quantity);
+ if(buyPrice===null||sellPrice===null)return null;
+ return {buyPrice,sellPrice,depthMode:"full-visible-spot-book" as const};
+}
+export function calculateXrpArbitrageOpportunities(books:MarketBook[],now=Date.now()):ArbitrageOpportunity[]{
+ const usable=books.filter(x=>validBook(x,now)),output:ArbitrageOpportunity[]=[];
+ for(const type of ["spot","perpetual"] as const)for(const buy of usable.filter(x=>x.type===type))for(const sell of usable.filter(x=>x.type===type)){
+  if(buy.exchange===sell.exchange||buy.quote!==sell.quote)continue;
+  const prices=comparablePrices(buy,sell);if(!prices)continue;
+  const buyFee=feeFor(buy.exchange,type),sellFee=feeFor(sell.exchange,type);
+  const gross=(prices.sellPrice/prices.buyPrice-1)*100;
+  const net=((prices.sellPrice*(1-sellFee))/(prices.buyPrice*(1+buyFee))-1)*100;
+  if(!Number.isFinite(net)||net<=0)continue;
+  output.push({key:type+"|"+buy.exchange+"|"+sell.exchange+"|"+buy.quote,type,buyExchange:buy.exchange,sellExchange:sell.exchange,quote:buy.quote,instrument:"XRP/"+buy.quote,buyPrice:prices.buyPrice,sellPrice:prices.sellPrice,grossEdgePct:gross,netEdgePct:net,buyFeePct:buyFee*100,sellFeePct:sellFee*100,depthMode:prices.depthMode,feeAssumption:"Indicative conservative taker-fee estimates; actual account fees may differ"});
  }
  return output.sort((a,b)=>b.netEdgePct-a.netEdgePct).slice(0,100);
 }
