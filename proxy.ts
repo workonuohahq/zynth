@@ -12,7 +12,7 @@ const ACCOUNT_STATUS_EXEMPT_PREFIXES=["/api/health","/api/cron","/api/webhooks",
 function isAuthAttributionApi(path:string,method:string){return startsWithAny(path,AUTH_ATTRIBUTION_API_PREFIXES)||(path==="/api/referral"&&method==="POST");}
 function isPath(path:string,prefix:string){return path===prefix||path.startsWith(`${prefix}/`);}
 function startsWithAny(path:string,prefixes:string[]){return prefixes.some(p=>isPath(path,p));}
-function isInvestorPage(path:string){return isPath(path,"/dashboard");}
+function isDashboardPage(path:string){return isPath(path,"/dashboard");}
 function isAdminPage(path:string){return isPath(path,"/admin");}
 function isTraderPage(path:string){return isPath(path,"/trader");}
 function isPublicApi(path:string){return startsWithAny(path,PUBLIC_API_PREFIXES);}
@@ -56,7 +56,7 @@ export async function proxy(request:NextRequest){
         setAll(values){values.forEach(({name,value,options})=>{request.cookies.set(name,value);response.cookies.set(name,value,options);});}
       }});
   const {data:{user}}=await supabase.auth.getUser();
-  const protectedPage=isInvestorPage(path)||isAdminPage(path)||isTraderPage(path);
+  const protectedPage=isDashboardPage(path)||isAdminPage(path)||isTraderPage(path);
   const protectedApi=isProtectedApi(path,request.method);
   if(!user){
     if(protectedApi||isPushApi(path))return denied("AUTH_REQUIRED","Authentication required.");
@@ -81,8 +81,10 @@ export async function proxy(request:NextRequest){
   const isAdmin=roles.has("admin"),isTrader=roles.has("trader"),isInvestor=roles.has("investor");
   if(isAdminPage(path)){if(!isAdmin)return NextResponse.redirect(new URL("/dashboard",request.url));return response;}
   if(isTraderPage(path)){if(!isTrader)return NextResponse.redirect(new URL("/dashboard",request.url));return response;}
-  if(isInvestorPage(path)){
-    if(!isInvestor){if(isAdmin)return NextResponse.redirect(new URL("/admin",request.url));if(isTrader)return NextResponse.redirect(new URL("/trader",request.url));return response;}
+  if(isDashboardPage(path)){
+    // Trader is an additional workspace role, not a replacement for the
+    // standard dashboard. Keep dashboard access for Trader-only accounts.
+    if(!isInvestor&&isAdmin)return NextResponse.redirect(new URL("/admin",request.url));
     return response;
   }
   if(protectedApi){
