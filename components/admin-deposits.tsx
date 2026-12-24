@@ -55,7 +55,10 @@ export default function AdminDeposits({ initialData }: { initialData: any }) {
   const [notice, setNotice] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
-  const [refreshing, setRefreshing] = useState(false);\n  const [hydrated, setHydrated] = useState(false);\n\n  useEffect(() => { setHydrated(true); }, []);
+  const [refreshing, setRefreshing] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => { setHydrated(true); }, []);
 
   const pending = rows.filter((row) => String(row.status).toLowerCase() === "pending");
   const confirmed = rows.filter((row) => String(row.status).toLowerCase() === "confirmed");
