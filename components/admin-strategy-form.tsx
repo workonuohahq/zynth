@@ -18,7 +18,6 @@ type Strategy = {
   name?: string | null;
   description?: string | null;
   trader_id?: string | null;
-  starting_balance?: number | string | null;
   minimum_investment?: number | string | null;
   maximum_investment?: number | string | null;
   total_units?: number | null;
@@ -39,7 +38,6 @@ export default function AdminStrategyForm({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [traderId, setTraderId] = useState("");
-  const [starting, setStarting] = useState("");
   const [minimum, setMinimum] = useState("5500");
   const [maximum, setMaximum] = useState("");
   const [msg, setMsg] = useState("");
@@ -49,11 +47,6 @@ export default function AdminStrategyForm({
     setName(editStrategy?.name || "");
     setDescription(editStrategy?.description || "");
     setTraderId(editStrategy?.trader_id || "");
-    setStarting(
-      editStrategy?.starting_balance == null
-        ? ""
-        : String(editStrategy.starting_balance),
-    );
     setMinimum(
       editStrategy?.minimum_investment == null
         ? "5500"
@@ -72,7 +65,6 @@ export default function AdminStrategyForm({
     [traders, traderId],
   );
   const editing = Boolean(editStrategy);
-  const capitalLocked = editing && Number(editStrategy?.total_units || 0) > 0;
 
   const money = (value: string) => {
     const amount = Number(value);
@@ -91,7 +83,6 @@ export default function AdminStrategyForm({
 
     const cleanName = name.trim();
     const cleanDescription = description.trim();
-    const start = Number(starting);
     const min = Number(minimum);
     const max = maximum.trim() === "" ? null : Number(maximum);
 
@@ -102,11 +93,6 @@ export default function AdminStrategyForm({
     }
     if (!traderId) {
       setMsg("Error: Select an approved active trader.");
-      setBusy(false);
-      return;
-    }
-    if (!Number.isFinite(start) || start <= 0) {
-      setMsg("Error: Enter the actual initial strategy capital.");
       setBusy(false);
       return;
     }
@@ -130,7 +116,6 @@ export default function AdminStrategyForm({
           name: cleanName,
           description: cleanDescription,
           traderId,
-          startingBalance: start,
           minimumInvestment: min,
           maximumInvestment: max,
           status:
@@ -154,7 +139,6 @@ export default function AdminStrategyForm({
         setName("");
         setDescription("");
         setTraderId("");
-        setStarting("");
         setMinimum("5500");
         setMaximum("");
       }
@@ -266,22 +250,11 @@ export default function AdminStrategyForm({
               </div>
             </div>
             <div className="strategy-field-grid strategy-money-grid">
-              <label className="strategy-field">
-                <span>Initial strategy capital <b>Required</b></span>
-                <div className="strategy-money-input">
-                  <em>₦</em>
-                  <input
-                    type="number"
-                    min="1"
-                    step="0.01"
-                    value={starting}
-                    onChange={(event) => setStarting(event.target.value)}
-                    placeholder="Enter actual capital"
-                    disabled={capitalLocked}
-                  />
-                </div>
-                {capitalLocked && <small>Locked because this strategy already has issued units.</small>}
-              </label>
+              <div className="strategy-nav-start-card">
+                <span>INITIAL NAV</span>
+                <strong>1.0000</strong>
+                <small>Unit price starts here. Actual trading-account equity is recorded in the first trader valuation report.</small>
+              </div>
               <label className="strategy-field">
                 <span>Minimum investment <b>Required</b></span>
                 <div className="strategy-money-input">
@@ -314,8 +287,8 @@ export default function AdminStrategyForm({
             <div className="strategy-capital-note">
               <ShieldCheck size={15} />
               <div>
-                <strong>Existing financial controls are preserved</strong>
-                <span>Creating or editing this profile does not reset strategy risk limits, capacity, redemption terms, NAV, investor units or settlement history.</span>
+                <strong>NAV is separate from naira capital</strong>
+                <span>Every new strategy starts at 1.0000. Actual account equity is entered by the trader on the first valuation report; existing risk, capacity, redemption and investor accounting remain intact.</span>
               </div>
             </div>
           </div>
@@ -327,7 +300,7 @@ export default function AdminStrategyForm({
               <small>
                 {editing
                   ? "Only the core profile and entry limits above will be updated."
-                  : "The strategy will use the existing platform defaults for advanced controls until configured separately."}
+                  : "The strategy starts at NAV 1.0000. The trader records actual opening equity in the first valuation report."}
               </small>
             </div>
             <button
@@ -338,9 +311,7 @@ export default function AdminStrategyForm({
                 busy ||
                 !name.trim() ||
                 !traderId ||
-                !starting.trim() ||
                 !minimum.trim() ||
-                Number(starting) <= 0 ||
                 Number(minimum) <= 0 ||
                 (maximum.trim() !== "" && Number(maximum) < Number(minimum))
               }
@@ -373,7 +344,7 @@ export default function AdminStrategyForm({
               </div>
             </div>
             <div className="strategy-preview-metrics">
-              <div><span>Initial capital</span><strong>{money(starting)}</strong></div>
+              <div><span>Starting NAV</span><strong>1.0000</strong></div>
               <div><span>Minimum entry</span><strong>{money(minimum)}</strong></div>
               <div><span>Maximum entry</span><strong>{maximum.trim() ? money(maximum) : "No limit"}</strong></div>
             </div>
@@ -384,8 +355,8 @@ export default function AdminStrategyForm({
             <div className="strategy-preview-status">
               <span className="strategy-live-dot" />
               <div>
-                <strong>Controlled strategy</strong>
-                <small>Admin confirmation · NAV settlement</small>
+                <strong>Unit-based strategy</strong>
+                <small>Starts at NAV 1.0000</small>
               </div>
             </div>
           </div>
