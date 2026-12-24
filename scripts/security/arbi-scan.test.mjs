@@ -78,7 +78,8 @@ test("contains no trade notional or sample profit calculation", () => {
   assert.equal("tradeAmount" in rows[0], false);
 });
 
-\ntest("rejects stale books and crossed or malformed markets", () => {
+
+test("rejects stale books and crossed or malformed markets", () => {
  const now=Date.now();
  const stale=book("Old Venue","spot","USDT",0.8,0.8,"online",new Date(now-60_000).toISOString());
  const fresh=book("Fresh Venue","spot","USDT",0.9,0.9);
@@ -86,7 +87,8 @@ test("contains no trade notional or sample profit calculation", () => {
  assert.equal(calculateXrpArbitrageOpportunities([stale,fresh],now).length,0);
  assert.equal(calculateXrpArbitrageOpportunities([crossed,fresh],now).length,0);
 });
-\ntest("uses conservative venue-specific fees rather than a single universal fee", () => {
+
+test("uses conservative venue-specific fees rather than a single universal fee", () => {
  const rows=calculateXrpArbitrageOpportunities([
   book("Coinbase","spot","USD",0.8,0.8),
   book("Binance","spot","USD",0.81,0.811)
@@ -96,7 +98,8 @@ test("contains no trade notional or sample profit calculation", () => {
  assert.equal(rows[0].sellFeePct,0.1);
  assert.ok(rows[0].netEdgePct<rows[0].grossEdgePct);
 });
-\ntest("rejects implausibly wide venue books", () => {
+
+test("rejects implausibly wide venue books", () => {
  const rows=calculateXrpArbitrageOpportunities([
   book("Wide","spot","USDT",0.7,0.8),
   book("Tight","spot","USDT",0.81,0.811)
@@ -104,7 +107,8 @@ test("contains no trade notional or sample profit calculation", () => {
  assert.equal(rows.length,0);
 });
 
-\ntest("spot VWAP depth rejects a top-of-book-only false positive", () => {
+
+test("spot VWAP depth rejects a top-of-book-only false positive", () => {
  const buy=book("Depth Buy","spot","USDT",0.79,0.8);
  const sell=book("Depth Sell","spot","USDT",0.81,0.82);
  buy.asks=[{price:0.8,size:1},{price:0.9,size:99}];
