@@ -12,7 +12,7 @@ const links=[
 
 export default function DashboardNav({roles=[]}:{roles?:string[]}){
  const pathname=usePathname();
- const traderLinks=roles.includes("trader")?[{href:"/trader",label:"Arbitrage Scanner",icon:CandlestickChart}]:[];
+ const traderLinks=(roles.includes("trader")||roles.includes("admin"))?[{href:"/trader",label:"Arbitrage Scanner",icon:CandlestickChart}]:[];
  const mobileLinks=[...links,...traderLinks,{href:"/dashboard/account",label:"Account",icon:Settings}];
  return <>
   <aside className="dashboard-sidebar">
