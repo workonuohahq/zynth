@@ -70,7 +70,10 @@ begin
   end if;
 
   for v_item in
-    select value from jsonb_array_elements(coalesce(p_opportunities, '[]'::jsonb))
+    select value
+    from jsonb_array_elements(coalesce(p_opportunities, '[]'::jsonb)) with ordinality as items(value, ordinal)
+    order by ordinal
+    limit 25
   loop
     v_key := left(coalesce(v_item->>'key', ''), 240);
     v_type := coalesce(v_item->>'type', '');
