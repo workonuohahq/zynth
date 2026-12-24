@@ -101,3 +101,12 @@ test("contains no trade notional or sample profit calculation", () => {
  ]);
  assert.equal(rows.length,0);
 });
+
+\ntest("spot VWAP depth rejects a top-of-book-only false positive", () => {
+ const buy=book("Depth Buy","spot","USDT",0.79,0.8);
+ const sell=book("Depth Sell","spot","USDT",0.81,0.82);
+ buy.asks=[{price:0.8,size:1},{price:0.9,size:99}];
+ sell.bids=[{price:0.81,size:1},{price:0.7,size:99}];
+ const rows=calculateXrpArbitrageOpportunities([buy,sell]);
+ assert.equal(rows.length,0);
+});
