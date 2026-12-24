@@ -14,10 +14,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: profile }, { data: roleKeys }] = await Promise.all([
-    supabase.from("users").select("account_status").eq("id", user.id).single(),
-    supabase.rpc("zynth_get_my_roles", { p_user_id: user.id })
-  ]);
+  const { data: profile } = await supabase
+    .from("users")
+    .select("account_status")
+    .eq("id", user.id)
+    .single();
 
   if (profile?.account_status === "suspended" || profile?.account_status === "deactivated") {
     redirect("/account-disabled");
@@ -28,14 +29,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect("/auth/verification-required");
   }
 
-  const roles = Array.isArray(roleKeys) ? roleKeys : [];
   return (
     <PwaWorkspaceGate>
       <AppLockGate userId={user.id}>
       <PwaFetchBridge />
       <PushNotificationManager />
       <div className="dashboard-frame">
-        <DashboardNav roles={roles} />
+        <DashboardNav />
         <NotificationBell />
         <ThemeSwitcher />
         <SupportLauncher />
