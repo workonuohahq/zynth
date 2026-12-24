@@ -45,3 +45,74 @@
 .funding-modal-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(3,4,6,.72);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:18px}.funding-modal{width:min(560px,100%);background:var(--panel,#fff);color:var(--text,#111827);border:1px solid rgba(148,163,184,.2);border-radius:24px;box-shadow:0 30px 100px rgba(0,0,0,.35);padding:24px}.funding-modal-head{display:flex;justify-content:space-between;gap:18px}.funding-modal-head h2{margin:7px 0 6px}.funding-modal-head p{margin:0;color:#64748b;font-size:13px;line-height:1.5}.funding-method-list{display:grid;gap:10px;margin-top:22px}.funding-method{display:block;text-align:left;border:1px solid #e2e8f0;background:transparent;border-radius:16px;padding:15px;cursor:pointer}.funding-method.selected{border-color:#b08a45;box-shadow:0 0 0 1px #b08a45}.funding-method b{display:block;font-size:14px}.funding-method span{display:block;margin-top:5px;color:#64748b;font-size:11px;line-height:1.45}.funding-select{display:grid;gap:7px;margin-top:15px;color:#64748b;font-size:11px;font-weight:700}.funding-select select{border:1px solid #e2e8f0;border-radius:12px;padding:12px;background:transparent;color:inherit}.funding-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:22px}@media(max-width:600px){.funding-modal{padding:19px;border-radius:20px}}
 
 .vault-statements-panel{margin-top:14px}.statement-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.statement-controls select,.statement-controls input{border:1px solid var(--border-color,#24282d);background:var(--panel-bg,#111418);color:var(--text-color,#f4f5f7);border-radius:10px;padding:10px 12px}.statement-message{font-size:12px;color:#c9a44a}.statement-list{display:grid;gap:8px}.statement-row{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--border-color,#24282d);border-radius:12px}.statement-row .activity-info{flex:1}.statement-row .text-action{display:inline-flex;align-items:center;gap:6px}.vault-statements-panel .panel-head h2{margin-bottom:0}@media(max-width:640px){.statement-controls>*{width:100%}.statement-row{align-items:flex-start}.statement-row .text-action{margin-left:auto}}
+
+/* Investment interface refresh — premium strategy discovery and compact accordions. */
+.dashboard-content:has(.wealth-hero) .premium-header{align-items:flex-end;margin-bottom:18px}
+.dashboard-content:has(.wealth-hero) .premium-header h1{font-size:clamp(27px,4vw,40px);letter-spacing:-.055em}
+.dashboard-content:has(.wealth-hero) .premium-header p{max-width:620px;line-height:1.7}
+.dashboard-content:has(.wealth-hero) .wealth-hero{position:relative;isolation:isolate;min-height:218px;border-color:rgba(201,168,106,.26);background:radial-gradient(ellipse at 78% 0%,rgba(201,168,106,.16),transparent 38%),linear-gradient(120deg,#201a11 0%,#111713 58%,#0b0e0d 100%);box-shadow:0 20px 55px rgba(0,0,0,.22)}
+.dashboard-content:has(.wealth-hero) .wealth-main{padding:clamp(22px,3.5vw,34px)}
+.dashboard-content:has(.wealth-hero) .wealth-main>strong{font-size:clamp(35px,5.4vw,62px);margin:25px 0 22px;font-variant-numeric:tabular-nums}
+.dashboard-content:has(.wealth-hero) .wealth-side{gap:18px;padding:24px;border-left-color:rgba(201,168,106,.16);background:rgba(8,11,9,.38)}
+.dashboard-content:has(.wealth-hero) .wealth-side div{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.dashboard-content:has(.wealth-hero) .wealth-side div span{font-size:9px;letter-spacing:.12em}
+.dashboard-content:has(.wealth-hero) .wealth-side div b{font-size:19px;margin:0}
+.dashboard-content:has(.wealth-hero)>.panel{padding:clamp(15px,2.2vw,22px);border-color:rgba(201,168,106,.12);background:linear-gradient(145deg,rgba(255,255,255,.025),rgba(255,255,255,.008))}
+.dashboard-content:has(.wealth-hero)>.panel>.panel-head{align-items:center;margin-bottom:17px}
+.dashboard-content:has(.wealth-hero)>.panel>.panel-head h2{font-size:clamp(17px,2vw,21px);letter-spacing:-.035em}
+.dashboard-content:has(.wealth-hero) .dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.dashboard-content:has(.wealth-hero) .dashboard-grid>.panel{min-width:0;padding:clamp(14px,2vw,19px);border:1px solid rgba(201,168,106,.15);border-radius:17px;background:linear-gradient(155deg,rgba(255,255,255,.035),rgba(255,255,255,.012));transition:border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+.dashboard-content:has(.wealth-hero) .dashboard-grid>.panel:hover{border-color:rgba(201,168,106,.34);box-shadow:0 14px 34px rgba(0,0,0,.16);transform:translateY(-2px)}
+.dashboard-content:has(.wealth-hero) .dashboard-grid>.strategy-market-card{position:relative;overflow:hidden}
+.dashboard-content:has(.wealth-hero) .strategy-market-card>.panel-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.dashboard-content:has(.wealth-hero) .strategy-market-card>.panel-head>div{min-width:0}
+.dashboard-content:has(.wealth-hero) .strategy-market-card>.panel-head h2{font-size:clamp(15px,1.8vw,19px);line-height:1.25;overflow-wrap:anywhere;margin:5px 0 0}
+.dashboard-content:has(.wealth-hero) .strategy-market-card>.panel-head .text-action{grid-column:2;grid-row:1}
+.dashboard-content:has(.wealth-hero) .strategy-market-card>.panel-head>.status-badge{grid-column:1/-1;justify-self:start;padding:6px 9px;border:1px solid rgba(115,190,139,.2);border-radius:999px;background:rgba(115,190,139,.07);color:#91c9a1}
+.dashboard-content:has(.wealth-hero) .strategy-market-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:13px}
+.dashboard-content:has(.wealth-hero) .strategy-market-metrics>div{min-width:0;padding:13px;border:1px solid rgba(201,168,106,.12);border-radius:12px;background:rgba(0,0,0,.14)}
+.dashboard-content:has(.wealth-hero) .strategy-market-metrics span{font-size:8px;letter-spacing:.1em}
+.dashboard-content:has(.wealth-hero) .strategy-market-metrics b{display:block;margin-top:7px;font-size:clamp(13px,1.5vw,17px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dashboard-content:has(.wealth-hero) .strategy-details,.dashboard-content:has(.wealth-hero) .manage-investment{margin-top:14px;border-top:1px solid rgba(201,168,106,.14)}
+.dashboard-content:has(.wealth-hero) .strategy-details-trigger,.dashboard-content:has(.wealth-hero) .manage-investment-trigger{min-height:54px;margin-top:5px;padding:11px 12px;border:1px solid rgba(201,168,106,.13);border-radius:12px;background:rgba(201,168,106,.045);transition:background .2s ease,border-color .2s ease}
+.dashboard-content:has(.wealth-hero) .strategy-details-trigger:hover,.dashboard-content:has(.wealth-hero) .manage-investment-trigger:hover,.dashboard-content:has(.wealth-hero) .strategy-details-trigger.is-open,.dashboard-content:has(.wealth-hero) .manage-investment-trigger.is-open{border-color:rgba(201,168,106,.32);background:rgba(201,168,106,.085)}
+.dashboard-content:has(.wealth-hero) .strategy-details-trigger-copy>svg,.dashboard-content:has(.wealth-hero) .manage-investment-trigger-copy>svg{width:30px;height:30px;padding:7px;border-radius:9px;background:rgba(201,168,106,.11);color:#d1b477}
+.dashboard-content:has(.wealth-hero) .strategy-details-trigger-copy b,.dashboard-content:has(.wealth-hero) .manage-investment-trigger-copy b{font-size:11px}
+.dashboard-content:has(.wealth-hero) .strategy-details-trigger-copy small,.dashboard-content:has(.wealth-hero) .manage-investment-trigger-copy small{font-size:9px;line-height:1.4}
+.dashboard-content:has(.wealth-hero) .strategy-details-chevron,.dashboard-content:has(.wealth-hero) .manage-investment-chevron{color:#c6a96f}
+.dashboard-content:has(.wealth-hero) .strategy-details-panel>div,.dashboard-content:has(.wealth-hero) .manage-investment-panel>div{padding-top:10px}
+.dashboard-content:has(.wealth-hero) .strategy-details-description{padding:14px;border:1px solid rgba(201,168,106,.12);border-radius:12px;background:rgba(0,0,0,.13)}
+.dashboard-content:has(.wealth-hero) .strategy-details-description>span{font-size:8px;font-weight:850;letter-spacing:.13em;color:#c9ad72}
+.dashboard-content:has(.wealth-hero) .strategy-details-description p{margin:8px 0 0;color:#a8ada8;font-size:11px;line-height:1.7;overflow-wrap:anywhere}
+.dashboard-content:has(.wealth-hero) .strategy-detail-term{border-color:rgba(201,168,106,.13);background:rgba(0,0,0,.13)}
+.dashboard-content:has(.wealth-hero) .investment-action-row{border-color:rgba(201,168,106,.12);border-radius:13px;background:rgba(0,0,0,.12)}
+.dashboard-content:has(.wealth-hero) .premium-empty{min-height:180px;border:1px dashed rgba(201,168,106,.2);border-radius:15px;background:rgba(201,168,106,.025)}
+.dashboard-content:has(.wealth-hero) .activity-list{display:grid;gap:7px}
+.dashboard-content:has(.wealth-hero) .activity-row{padding:12px;border:1px solid rgba(201,168,106,.1);border-radius:12px;background:rgba(0,0,0,.1)}
+.dashboard-content:has(.wealth-hero) .vault-card-amount{font-variant-numeric:tabular-nums}
+.dashboard-content:has(.wealth-hero) .health-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dashboard-content:has(.wealth-hero) .health-grid>div{min-width:0;padding:11px;border:1px solid rgba(201,168,106,.1);border-radius:11px;background:rgba(0,0,0,.12)}
+.dashboard-content:has(.wealth-hero) .health-grid b{display:block;margin-top:5px;font-size:12px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.dashboard-content:has(.wealth-hero) .health-grid span{font-size:9px;color:var(--muted)}
+@media(max-width:760px){
+ .dashboard-content:has(.wealth-hero) .wealth-hero{grid-template-columns:1fr;min-height:0}
+ .dashboard-content:has(.wealth-hero) .wealth-side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:14px 18px;border-left:0;border-top:1px solid rgba(201,168,106,.16)}
+ .dashboard-content:has(.wealth-hero) .wealth-side div{display:grid;gap:5px;align-content:start}
+ .dashboard-content:has(.wealth-hero) .wealth-side div span{font-size:8px;line-height:1.4}
+ .dashboard-content:has(.wealth-hero) .wealth-side div b{font-size:16px}
+ .dashboard-content:has(.wealth-hero) .dashboard-grid{grid-template-columns:minmax(0,1fr)}
+ .dashboard-content:has(.wealth-hero) .dashboard-grid>.panel:hover{transform:none}
+}
+@media(max-width:420px){
+ .dashboard-content:has(.wealth-hero) .wealth-main{padding:20px}
+ .dashboard-content:has(.wealth-hero) .wealth-main>strong{font-size:clamp(32px,9vw,43px)}
+ .dashboard-content:has(.wealth-hero) .wealth-side{padding:12px}
+ .dashboard-content:has(.wealth-hero) .wealth-side div span{font-size:7px}
+ .dashboard-content:has(.wealth-hero) .wealth-side div b{font-size:14px}
+ .dashboard-content:has(.wealth-hero) .strategy-market-card>.panel-head{grid-template-columns:minmax(0,1fr)}
+ .dashboard-content:has(.wealth-hero) .strategy-market-card>.panel-head .text-action{grid-column:1;grid-row:auto;justify-self:start}
+ .dashboard-content:has(.wealth-hero) .strategy-market-metrics>div{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .dashboard-content:has(.wealth-hero) .dashboard-grid>.panel,.dashboard-content:has(.wealth-hero) .strategy-details-trigger,.dashboard-content:has(.wealth-hero) .manage-investment-trigger{transition:none}
+}
