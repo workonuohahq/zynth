@@ -9,10 +9,6 @@
     {
       "path": "/api/cron/member-deactivation",
       "schedule": "30 0 * * *"
-    },
-    {
-      "path": "/api/cron/arbi-scan",
-      "schedule": "* * * * *"
     }
   ]
 }
