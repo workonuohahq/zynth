@@ -45,9 +45,8 @@ export default function TraderPage(){
    <div className="arbi-stat"><span>Live spot order books</span><strong>{spotBooks.length}</strong><small>Direct exchange verification</small></div>
    <div className="arbi-stat"><span>Perpetual order books</span><strong>{perpBooks.length}</strong><small>Direct contract feeds</small></div>
    <div className="arbi-stat"><span>Positive spot net spreads</span><strong className={verified.length?"arbi-positive":""}>{verified.length}</strong><small>After estimated fees</small></div>
-  </div>
-  </div>
-  <div className="arbi-tabs">{tabs.map(([id,label])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}>{label}</button>)}</div>
+   </div>
+   <div className="arbi-tabs">{tabs.map(([id,label])=><button key={id} className={tab===id?"active":""} onClick={()=>setTab(id)}>{label}</button>)}</div>
   {tab==="overview"&&<div className="arbi-layout">
    <section className="arbi-panel">
     <div className="arbi-panel-head"><div><span className="arbi-eyebrow">LIVE OPPORTUNITY RANKING</span><h2>Best order-book-confirmed XRP spreads</h2><p>Cross-exchange comparisons use order-book depth for a sample 5-unit quote notional. Fee estimates are not your personal exchange fee tier.</p></div><span className="arbi-pill">{data.opportunities.length} candidates</span></div>
