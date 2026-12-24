@@ -7,8 +7,8 @@ export async function GET(){
  if(!user)return NextResponse.json({error:"Authentication required."},{status:401});
  const {data:p}=await s.from("users").select("full_name,email,account_status").eq("id",user.id).single();
  if(!p || p.account_status!=="active")return NextResponse.json({error:"Trader access required."},{status:403});
- const {data:hasTrader,error:roleError}=await s.rpc("zynth_has_role",{p_user_id:user.id,p_role_key:"trader"});
- if(roleError || !hasTrader)return NextResponse.json({error:"Trader access required."},{status:403});
+ const [{data:hasTrader,error:roleError},{data:hasAdmin}]=await Promise.all([s.rpc("zynth_has_role",{p_user_id:user.id,p_role_key:"trader"}),s.rpc("zynth_has_role",{p_user_id:user.id,p_role_key:"admin"})]);
+ if(roleError || (!hasTrader&&!hasAdmin))return NextResponse.json({error:"Trader access required."},{status:403});
  const {data:profile}=await s.from("zynth_trader_profiles").select("*").eq("user_id",user.id).maybeSingle();
  const {data:strategies,error:strategyError}=await s.from("zynth_strategies").select("id,name,description,status,starting_balance,current_reported_balance,starting_nav,nav,total_units,high_water_mark,performance_fee_pct,currency,timezone,cutoff_time,require_flat_day,minimum_investment,maximum_investment,created_at,updated_at").eq("trader_id",user.id).order("created_at",{ascending:false});
  if(strategyError)return NextResponse.json({error:strategyError.message},{status:400});
