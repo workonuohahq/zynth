@@ -1,41 +1,403 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, CircleDollarSign, FileText, Plus, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
 
-export default function AdminStrategyForm({ traders, onSaved, editStrategy, onCancel }: { traders:any[]; onSaved:()=>void; editStrategy?:any; onCancel?:()=>void }) {
- const [name,setName]=useState(""); const [description,setDescription]=useState(""); const [traderId,setTraderId]=useState(""); const [starting,setStarting]=useState("200000"); const [minimum,setMinimum]=useState("5500"); const [maximum,setMaximum]=useState(""); const [capacity,setCapacity]=useState(""); const [redemptionWindow,setRedemptionWindow]=useState("1"); const [processingMin,setProcessingMin]=useState(""); const [processingMax,setProcessingMax]=useState(""); const [lockDays,setLockDays]=useState(""); const [maxDd,setMaxDd]=useState(""); const [dailyLoss,setDailyLoss]=useState(""); const [maxAum,setMaxAum]=useState(""); const [maxInvestor,setMaxInvestor]=useState(""); const [maxAllocPct,setMaxAllocPct]=useState(""); const [reserve,setReserve]=useState(""); const [emergency,setEmergency]=useState(""); const [msg,setMsg]=useState(""); const [busy,setBusy]=useState(false);
- useEffect(()=>{if(editStrategy){setName(editStrategy.name||"");setDescription(editStrategy.description||"");setTraderId(editStrategy.trader_id||"");setStarting(String(editStrategy.starting_balance||""));setMinimum(String(editStrategy.minimum_investment||""));setMaximum(editStrategy.maximum_investment==null?"":String(editStrategy.maximum_investment));setCapacity(editStrategy.maximum_capacity==null?"":String(editStrategy.maximum_capacity));setRedemptionWindow(editStrategy.redemption_window_days==null?"":String(editStrategy.redemption_window_days));setProcessingMin(editStrategy.processing_time_min_business_days==null?"":String(editStrategy.processing_time_min_business_days));setProcessingMax(editStrategy.processing_time_max_business_days==null?"":String(editStrategy.processing_time_max_business_days));setLockDays(editStrategy.lock_period_days==null?"":String(editStrategy.lock_period_days));setMaxDd(editStrategy.maximum_drawdown_pct==null?"":String(editStrategy.maximum_drawdown_pct));setDailyLoss(editStrategy.daily_loss_limit_pct==null?"":String(editStrategy.daily_loss_limit_pct));setMaxAum(editStrategy.maximum_aum==null?"":String(editStrategy.maximum_aum));setMaxInvestor(editStrategy.maximum_investor_allocation==null?"":String(editStrategy.maximum_investor_allocation));setMaxAllocPct(editStrategy.maximum_strategy_allocation_pct==null?"":String(editStrategy.maximum_strategy_allocation_pct));setReserve(editStrategy.minimum_liquidity_reserve==null?"":String(editStrategy.minimum_liquidity_reserve));setEmergency(editStrategy.emergency_freeze_threshold_pct==null?"":String(editStrategy.emergency_freeze_threshold_pct));setMsg("")}},[editStrategy]);
- const selectedTrader=useMemo(()=>traders.find(t=>t.id===traderId),[traders,traderId]);
- const money=(v:string)=>{const n=Number(v);if(!Number.isFinite(n)||n<=0)return "—";return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(n)};
- async function save(){
-  setBusy(true);setMsg("");
-  const cleanName=name.trim();
-  const start=Number(starting), min=Number(minimum), max=maximum===""?null:Number(maximum);
-  if(cleanName.length<2||cleanName.length>120){setMsg("Error: Strategy name must be between 2 and 120 characters.");setBusy(false);return}
-  if(!traderId){setMsg("Error: Select an approved active trader.");setBusy(false);return}
-  if(!Number.isFinite(start)||start<=0){setMsg("Error: Starting balance must be greater than zero.");setBusy(false);return}
-  if(!Number.isFinite(min)||min<=0){setMsg("Error: Minimum investment must be greater than zero.");setBusy(false);return}
-  if(max!==null&&(!Number.isFinite(max)||max<min)){setMsg("Error: Maximum investment cannot be below the minimum.");setBusy(false);return}
-  const r=await fetch("/api/admin/strategies",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({strategyId:editStrategy?.id||null,name:cleanName,description:description.trim(),traderId,startingBalance:start,minimumInvestment:min,maximumInvestment:max,status:editStrategy?.status==="pending_review"?"active":(editStrategy?.status||"active")})});const d=await r.json();if(r.ok&&d?.strategy?.id){const cr=await fetch("/api/admin/strategies",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"intelligence_config",strategyId:d.strategy.id,maximumCapacity:capacity,redemptionWindowDays:redemptionWindow,processingMin,processingMax,lockPeriodDays:lockDays,maximumDrawdownPct:maxDd,dailyLossLimitPct:dailyLoss,maximumAum:maxAum,maximumInvestorAllocation:maxInvestor,maximumStrategyAllocationPct:maxAllocPct,minimumLiquidityReserve:reserve,emergencyFreezeThresholdPct:emergency})});const cd=await cr.json();if(!cr.ok){setMsg("Error: "+(cd.error||"Unable to save strategy intelligence settings."));setBusy(false);return}const rr=await fetch("/api/admin/strategies",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"risk_controls",strategyId:d.strategy.id,maximumDrawdownPct:maxDd,dailyLossLimitPct:dailyLoss,maximumAum:maxAum,maximumInvestorAllocation:maxInvestor,maximumStrategyAllocationPct:maxAllocPct,minimumLiquidityReserve:reserve,emergencyFreezeThresholdPct:emergency})});const rd=await rr.json();if(!rr.ok){setMsg("Error: "+(rd.error||"Unable to save risk controls."));setBusy(false);return}}setMsg(r.ok?(editStrategy?"Strategy updated successfully.":"Strategy published successfully."):("Error: "+(d.error||"Unable to save.")));if(r.ok){if(!editStrategy){setName("");setDescription("");setTraderId("");setMaximum("");setCapacity("");setRedemptionWindow("1");setProcessingMin("");setProcessingMax("");setLockDays("")}onSaved()}setBusy(false)}
- const editing=!!editStrategy;
- return <section className="admin-card strategy-publisher">
-  <div className="strategy-publisher-head"><div><div className="strategy-publisher-kicker"><span className="strategy-publisher-mark"><Sparkles size={12}/></span><span>{editing?"STRATEGY EDITOR":"STRATEGY OPERATIONS"}</span><i>ADMIN CONTROL</i></div><h2>{editing?"Edit strategy":"Publish a strategy"}</h2><p>{editing?"Update the strategy profile within the accounting safeguards. Historical performance cannot be rewritten.":"Define the investment shell, assign its trader, and make the strategy available for controlled investor access."}</p></div>{editing&&<button className="ghost" onClick={onCancel}><X size={14}/> Close editor</button>}</div>
-  <div className="strategy-publisher-layout"><div className="strategy-publisher-form">
-   <div className="strategy-form-section"><div className="strategy-section-title"><div className="strategy-section-icon"><FileText size={15}/></div><div><span>01 · STRATEGY IDENTITY</span><h3>Define the strategy</h3><p>Name and investor-facing mandate.</p></div></div>
-    <div className="strategy-field-grid"><label className="strategy-field strategy-field-wide"><span>Strategy name <b>Required</b></span><input value={name} onChange={e=>setName(e.target.value)} placeholder="e.g. ZYNTH Alpha"/><small>2–120 characters.</small></label><label className="strategy-field strategy-field-wide"><span>Description</span><textarea value={description} onChange={e=>setDescription(e.target.value)} placeholder="Describe the strategy's mandate, trading approach, and operating scope."/></label></div>
-   </div>
-   <div className="strategy-form-section"><div className="strategy-section-title"><div className="strategy-section-icon"><UserRound size={15}/></div><div><span>02 · STRATEGY OWNER</span><h3>Assign a trader</h3><p>Only approved active traders can own a strategy.</p></div></div>
-    <label className="strategy-field"><span>Responsible trader <b>Required</b></span><select value={traderId} onChange={e=>setTraderId(e.target.value)}><option value="">Select an approved trader</option>{traders.map(t=><option key={t.id} value={t.id}>{t.full_name||t.email}</option>)}</select></label>
-    {selectedTrader&&<div className="strategy-selected-trader"><div className="strategy-avatar"><UserRound size={15}/></div><div><strong>{selectedTrader.full_name||"Approved trader"}</strong><span>{selectedTrader.email||"Trader profile selected"}</span></div><CheckCircle2 size={16}/></div>}
-   </div>
-   <div className="strategy-form-section"><div className="strategy-section-title"><div className="strategy-section-icon"><CircleDollarSign size={15}/></div><div><span>03 · CAPITAL PARAMETERS</span><h3>Investment boundaries</h3><p>Limits may become locked after financial activity begins.</p></div></div>
-    <div className="strategy-field-grid strategy-money-grid"><label className="strategy-field"><span>Starting balance <b>Required</b></span><div className="strategy-money-input"><em>₦</em><input type="number" min="0" value={starting} onChange={e=>setStarting(e.target.value)} disabled={editing&&!!(editStrategy?.total_units>0)}/></div></label><label className="strategy-field"><span>Minimum investment <b>Required</b></span><div className="strategy-money-input"><em>₦</em><input type="number" min="0" value={minimum} onChange={e=>setMinimum(e.target.value)} disabled={editing&&!!(editStrategy?.total_units>0)}/></div></label><label className="strategy-field"><span>Maximum investment</span><div className="strategy-money-input"><em>₦</em><input type="number" min="0" value={maximum} onChange={e=>setMaximum(e.target.value)} placeholder="No cap"/></div></label></div>
-    <div className="strategy-capital-note"><ShieldCheck size={15}/><div><strong>Accounting protected</strong><span>Admin edits never rewrite NAV, settlements, investor units or historical reports.</span></div></div>
-   </div>
-   <div className="strategy-form-section"><div className="strategy-section-title"><div className="strategy-section-icon"><CircleDollarSign size={15}/></div><div><span>04 · STRATEGY INTELLIGENCE</span><h3>Capacity & liquidity</h3><p>These values are the investor-facing source of truth for capacity and redemption terms.</p></div></div><div className="strategy-field-grid strategy-money-grid"><label className="strategy-field"><span>Maximum capacity</span><div className="strategy-money-input"><em>₦</em><input type="number" min="0" value={capacity} onChange={e=>setCapacity(e.target.value)} placeholder="No cap"/></div></label><label className="strategy-field"><span>Redemption window (days)</span><input type="number" min="1" value={redemptionWindow} onChange={e=>setRedemptionWindow(e.target.value)} placeholder="e.g. 1"/><small>1 day displays as Daily.</small></label><label className="strategy-field"><span>Processing min (business days)</span><input type="number" min="0" value={processingMin} onChange={e=>setProcessingMin(e.target.value)} placeholder="e.g. 1"/></label><label className="strategy-field"><span>Processing max (business days)</span><input type="number" min="0" value={processingMax} onChange={e=>setProcessingMax(e.target.value)} placeholder="e.g. 3"/></label><label className="strategy-field"><span>Lock period (days)</span><input type="number" min="0" value={lockDays} onChange={e=>setLockDays(e.target.value)} placeholder="e.g. 10"/></label></div></div>
-   <div className="strategy-form-section"><div className="strategy-section-title"><div className="strategy-section-icon"><ShieldCheck size={15}/></div><div><span>05 · RISK CONTROLS</span><h3>Hard strategy limits</h3><p>These are backend-enforced. A trader cannot override them from the client.</p></div></div><div className="strategy-field-grid strategy-money-grid"><label className="strategy-field"><span>Maximum drawdown (%)</span><input type="number" min="0" step="0.01" value={maxDd} onChange={e=>setMaxDd(e.target.value)} placeholder="e.g. 10"/></label><label className="strategy-field"><span>Daily loss limit (%)</span><input type="number" min="0" step="0.01" value={dailyLoss} onChange={e=>setDailyLoss(e.target.value)} placeholder="e.g. 3"/></label><label className="strategy-field"><span>Maximum AUM</span><div className="strategy-money-input"><em>₦</em><input type="number" min="0" value={maxAum} onChange={e=>setMaxAum(e.target.value)} placeholder="No cap"/></div></label><label className="strategy-field"><span>Maximum investor allocation</span><div className="strategy-money-input"><em>₦</em><input type="number" min="0" value={maxInvestor} onChange={e=>setMaxInvestor(e.target.value)} placeholder="No cap"/></div></label><label className="strategy-field"><span>Maximum strategy allocation (% of strategy cap)</span><input type="number" min="0" max="100" step="0.01" value={maxAllocPct} onChange={e=>setMaxAllocPct(e.target.value)} placeholder="e.g. 25"/><small>Maximum share of the configured strategy cap one investor may represent.</small></label><label className="strategy-field"><span>Minimum liquidity reserve</span><div className="strategy-money-input"><em>₦</em><input type="number" min="0" value={reserve} onChange={e=>setReserve(e.target.value)} placeholder="No reserve"/></div></label><label className="strategy-field"><span>Emergency freeze threshold (%)</span><input type="number" min="0" step="0.01" value={emergency} onChange={e=>setEmergency(e.target.value)} placeholder="e.g. 15"/></label></div></div><div className="strategy-publish-bar"><div><span className="strategy-publish-label">FINAL CHECK</span><strong>{editing?"Save controlled changes?":"Ready to publish this strategy?"}</strong><small>{editing?"Changes are audited and accounting fields remain protected.":"Publishing creates the strategy shell and makes it available according to current investment settings."}</small></div><button className="strategy-publish-button" onClick={save} disabled={busy||!name.trim()||!traderId||Number(starting)<=0||Number(minimum)<=0||(maximum!==""&&Number(maximum)<Number(minimum))}>{busy?"Saving…":<>{editing?<CheckCircle2 size={15}/>:<Plus size={15}/>} {editing?"Save changes":"Publish strategy"}</>}</button></div>
-   {msg&&<div className={"strategy-feedback "+(msg.startsWith("Error:")?"is-error":"is-success")}>{msg.startsWith("Error:")?"!":<CheckCircle2 size={15}/>}<span>{msg}</span></div>}
-  </div>
-  <aside className="strategy-publisher-preview"><div className="strategy-preview-card"><span className="strategy-preview-kicker">CONTROLLED PREVIEW</span><div className="strategy-preview-title"><div className="strategy-preview-symbol">{name.trim()?name.trim().slice(0,1).toUpperCase():"Z"}</div><div><strong>{name.trim()||"Your strategy"}</strong><span>{selectedTrader?.full_name||"Trader not assigned"}</span></div></div><div className="strategy-preview-metrics"><div><span>Starting balance</span><strong>{money(starting)}</strong></div><div><span>Minimum entry</span><strong>{money(minimum)}</strong></div><div><span>Maximum entry</span><strong>{maximum?money(maximum):"No cap"}</strong></div></div><div className="strategy-preview-description"><span>INVESTOR DESCRIPTION</span><p>{description.trim()||"Strategy description will appear here."}</p></div><div className="strategy-preview-status"><span className="strategy-live-dot"/><div><strong>Operational model</strong><small>Daily report · Admin confirmation · NAV settlement</small></div></div></div><div className="strategy-publisher-note"><ShieldCheck size={15}/><div><strong>Financial safety</strong><p>Used strategies cannot be hard-deleted. Archive is the safe terminal action.</p></div></div></aside></div>
- </section>
+import { useEffect, useMemo, useState } from "react";
+import {
+  CheckCircle2,
+  CircleDollarSign,
+  FileText,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
+  X,
+} from "lucide-react";
+
+type Trader = { id: string; full_name?: string | null; email?: string | null };
+type Strategy = {
+  id: string;
+  name?: string | null;
+  description?: string | null;
+  trader_id?: string | null;
+  starting_balance?: number | string | null;
+  minimum_investment?: number | string | null;
+  maximum_investment?: number | string | null;
+  total_units?: number | null;
+  status?: string | null;
+};
+
+export default function AdminStrategyForm({
+  traders,
+  onSaved,
+  editStrategy,
+  onCancel,
+}: {
+  traders: Trader[];
+  onSaved: () => void;
+  editStrategy?: Strategy | null;
+  onCancel?: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [traderId, setTraderId] = useState("");
+  const [starting, setStarting] = useState("");
+  const [minimum, setMinimum] = useState("5500");
+  const [maximum, setMaximum] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setName(editStrategy?.name || "");
+    setDescription(editStrategy?.description || "");
+    setTraderId(editStrategy?.trader_id || "");
+    setStarting(
+      editStrategy?.starting_balance == null
+        ? ""
+        : String(editStrategy.starting_balance),
+    );
+    setMinimum(
+      editStrategy?.minimum_investment == null
+        ? "5500"
+        : String(editStrategy.minimum_investment),
+    );
+    setMaximum(
+      editStrategy?.maximum_investment == null
+        ? ""
+        : String(editStrategy.maximum_investment),
+    );
+    setMsg("");
+  }, [editStrategy]);
+
+  const selectedTrader = useMemo(
+    () => traders.find((trader) => trader.id === traderId),
+    [traders, traderId],
+  );
+  const editing = Boolean(editStrategy);
+  const capitalLocked = editing && Number(editStrategy?.total_units || 0) > 0;
+
+  const money = (value: string) => {
+    const amount = Number(value);
+    if (!Number.isFinite(amount) || amount <= 0) return "—";
+    return new Intl.NumberFormat("en-NG", {
+      style: "currency",
+      currency: "NGN",
+      maximumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  async function save() {
+    if (busy) return;
+    setBusy(true);
+    setMsg("");
+
+    const cleanName = name.trim();
+    const cleanDescription = description.trim();
+    const start = Number(starting);
+    const min = Number(minimum);
+    const max = maximum.trim() === "" ? null : Number(maximum);
+
+    if (cleanName.length < 2 || cleanName.length > 120) {
+      setMsg("Error: Strategy name must be between 2 and 120 characters.");
+      setBusy(false);
+      return;
+    }
+    if (!traderId) {
+      setMsg("Error: Select an approved active trader.");
+      setBusy(false);
+      return;
+    }
+    if (!Number.isFinite(start) || start <= 0) {
+      setMsg("Error: Enter the actual initial strategy capital.");
+      setBusy(false);
+      return;
+    }
+    if (!Number.isFinite(min) || min <= 0) {
+      setMsg("Error: Minimum investment must be greater than zero.");
+      setBusy(false);
+      return;
+    }
+    if (max !== null && (!Number.isFinite(max) || max < min)) {
+      setMsg("Error: Maximum investment cannot be below the minimum.");
+      setBusy(false);
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/admin/strategies", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          strategyId: editStrategy?.id || null,
+          name: cleanName,
+          description: cleanDescription,
+          traderId,
+          startingBalance: start,
+          minimumInvestment: min,
+          maximumInvestment: max,
+          status:
+            editStrategy?.status === "pending_review"
+              ? "active"
+              : editStrategy?.status || "active",
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok || !result?.strategy?.id) {
+        setMsg(
+          "Error: " +
+            (result?.error || "Unable to save the strategy. No success was confirmed."),
+        );
+        return;
+      }
+
+      setMsg(editing ? "Strategy updated successfully." : "Strategy published successfully.");
+      if (!editing) {
+        setName("");
+        setDescription("");
+        setTraderId("");
+        setStarting("");
+        setMinimum("5500");
+        setMaximum("");
+      }
+      onSaved();
+    } catch {
+      setMsg("Error: Network error while saving. Please refresh and verify the strategy before retrying.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="admin-card strategy-publisher">
+      <div className="strategy-publisher-head">
+        <div>
+          <div className="strategy-publisher-kicker">
+            <span className="strategy-publisher-mark"><Sparkles size={12} /></span>
+            <span>{editing ? "STRATEGY EDITOR" : "STRATEGY OPERATIONS"}</span>
+            <i>ADMIN CONTROL</i>
+          </div>
+          <h2>{editing ? "Edit strategy" : "Create a strategy"}</h2>
+          <p>
+            {editing
+              ? "Update the core strategy profile. Existing risk, capacity and redemption policies are preserved."
+              : "Set up the strategy, assign its trader and define its investment entry limits."}
+          </p>
+        </div>
+        {editing && (
+          <button className="ghost" onClick={onCancel} type="button">
+            <X size={14} /> Close editor
+          </button>
+        )}
+      </div>
+
+      <div className="strategy-publisher-layout">
+        <div className="strategy-publisher-form">
+          <div className="strategy-form-section">
+            <div className="strategy-section-title">
+              <div className="strategy-section-icon"><FileText size={15} /></div>
+              <div>
+                <span>01 · STRATEGY PROFILE</span>
+                <h3>Basic information</h3>
+                <p>Keep the investor-facing strategy identity clear.</p>
+              </div>
+            </div>
+            <div className="strategy-field-grid">
+              <label className="strategy-field strategy-field-wide">
+                <span>Strategy name <b>Required</b></span>
+                <input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  maxLength={120}
+                  placeholder="e.g. ZYNTH Alpha"
+                />
+                <small>2–120 characters.</small>
+              </label>
+              <label className="strategy-field strategy-field-wide">
+                <span>Description</span>
+                <textarea
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  maxLength={1000}
+                  placeholder="A short explanation of the strategy's objective and approach."
+                />
+                <small>Keep this concise and suitable for investors.</small>
+              </label>
+            </div>
+          </div>
+
+          <div className="strategy-form-section">
+            <div className="strategy-section-title">
+              <div className="strategy-section-icon"><UserRound size={15} /></div>
+              <div>
+                <span>02 · OWNERSHIP</span>
+                <h3>Responsible trader</h3>
+                <p>Assign one approved active trader to this strategy.</p>
+              </div>
+            </div>
+            <label className="strategy-field">
+              <span>Trader <b>Required</b></span>
+              <select value={traderId} onChange={(event) => setTraderId(event.target.value)}>
+                <option value="">Select an approved trader</option>
+                {traders.map((trader) => (
+                  <option key={trader.id} value={trader.id}>
+                    {trader.full_name || trader.email || "Approved trader"}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {selectedTrader && (
+              <div className="strategy-selected-trader">
+                <div className="strategy-avatar"><UserRound size={15} /></div>
+                <div>
+                  <strong>{selectedTrader.full_name || "Approved trader"}</strong>
+                  <span>{selectedTrader.email || "Trader profile selected"}</span>
+                </div>
+                <CheckCircle2 size={16} />
+              </div>
+            )}
+          </div>
+
+          <div className="strategy-form-section">
+            <div className="strategy-section-title">
+              <div className="strategy-section-icon"><CircleDollarSign size={15} /></div>
+              <div>
+                <span>03 · INVESTMENT TERMS</span>
+                <h3>Capital and entry limits</h3>
+                <p>Only the essential financial setup is required here.</p>
+              </div>
+            </div>
+            <div className="strategy-field-grid strategy-money-grid">
+              <label className="strategy-field">
+                <span>Initial strategy capital <b>Required</b></span>
+                <div className="strategy-money-input">
+                  <em>₦</em>
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    value={starting}
+                    onChange={(event) => setStarting(event.target.value)}
+                    placeholder="Enter actual capital"
+                    disabled={capitalLocked}
+                  />
+                </div>
+                {capitalLocked && <small>Locked because this strategy already has issued units.</small>}
+              </label>
+              <label className="strategy-field">
+                <span>Minimum investment <b>Required</b></span>
+                <div className="strategy-money-input">
+                  <em>₦</em>
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    value={minimum}
+                    onChange={(event) => setMinimum(event.target.value)}
+                  />
+                </div>
+              </label>
+              <label className="strategy-field">
+                <span>Maximum investment</span>
+                <div className="strategy-money-input">
+                  <em>₦</em>
+                  <input
+                    type="number"
+                    min={minimum || "1"}
+                    step="0.01"
+                    value={maximum}
+                    onChange={(event) => setMaximum(event.target.value)}
+                    placeholder="No limit"
+                  />
+                </div>
+                <small>Optional. Leave blank if no per-investment maximum applies.</small>
+              </label>
+            </div>
+            <div className="strategy-capital-note">
+              <ShieldCheck size={15} />
+              <div>
+                <strong>Existing financial controls are preserved</strong>
+                <span>Creating or editing this profile does not reset strategy risk limits, capacity, redemption terms, NAV, investor units or settlement history.</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="strategy-publish-bar">
+            <div>
+              <span className="strategy-publish-label">FINAL CHECK</span>
+              <strong>{editing ? "Save strategy changes?" : "Ready to create this strategy?"}</strong>
+              <small>
+                {editing
+                  ? "Only the core profile and entry limits above will be updated."
+                  : "The strategy will use the existing platform defaults for advanced controls until configured separately."}
+              </small>
+            </div>
+            <button
+              className="strategy-publish-button"
+              onClick={save}
+              type="button"
+              disabled={
+                busy ||
+                !name.trim() ||
+                !traderId ||
+                !starting.trim() ||
+                !minimum.trim() ||
+                Number(starting) <= 0 ||
+                Number(minimum) <= 0 ||
+                (maximum.trim() !== "" && Number(maximum) < Number(minimum))
+              }
+            >
+              {busy ? "Saving…" : (
+                <>
+                  {editing ? <CheckCircle2 size={15} /> : <Plus size={15} />}
+                  {editing ? "Save changes" : "Create strategy"}
+                </>
+              )}
+            </button>
+          </div>
+
+          {msg && (
+            <div className={"strategy-feedback " + (msg.startsWith("Error:") ? "is-error" : "is-success")}>
+              {msg.startsWith("Error:") ? "!" : <CheckCircle2 size={15} />}
+              <span>{msg}</span>
+            </div>
+          )}
+        </div>
+
+        <aside className="strategy-publisher-preview">
+          <div className="strategy-preview-card">
+            <span className="strategy-preview-kicker">STRATEGY PREVIEW</span>
+            <div className="strategy-preview-title">
+              <div className="strategy-preview-symbol">{name.trim() ? name.trim().slice(0, 1).toUpperCase() : "Z"}</div>
+              <div>
+                <strong>{name.trim() || "New strategy"}</strong>
+                <span>{selectedTrader?.full_name || selectedTrader?.email || "Trader not assigned"}</span>
+              </div>
+            </div>
+            <div className="strategy-preview-metrics">
+              <div><span>Initial capital</span><strong>{money(starting)}</strong></div>
+              <div><span>Minimum entry</span><strong>{money(minimum)}</strong></div>
+              <div><span>Maximum entry</span><strong>{maximum.trim() ? money(maximum) : "No limit"}</strong></div>
+            </div>
+            <div className="strategy-preview-description">
+              <span>INVESTOR DESCRIPTION</span>
+              <p>{description.trim() || "The strategy description will appear here."}</p>
+            </div>
+            <div className="strategy-preview-status">
+              <span className="strategy-live-dot" />
+              <div>
+                <strong>Controlled strategy</strong>
+                <small>Admin confirmation · NAV settlement</small>
+              </div>
+            </div>
+          </div>
+          <div className="strategy-publisher-note">
+            <ShieldCheck size={15} />
+            <div>
+              <strong>Accounting safeguards</strong>
+              <p>Existing strategies cannot be hard-deleted once financial activity exists. Historical accounting remains protected.</p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  );
 }
