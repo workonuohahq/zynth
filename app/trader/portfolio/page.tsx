@@ -29,10 +29,10 @@ export default function TraderPortfolioPage(){
  const pendingReport=data.reports.find((r:any)=>r.strategy_id===selected&&r.status==="pending");
  const recordedOpening=prior?Number(prior.closing_balance||0):Number(strategy?.current_reported_balance||0);
  const needsOpeningBalance=Boolean(strategy)&&recordedOpening<=0&&!pendingReport;
- const opening=pendingReport&&!prior?Number(pendingReport.opening_balance||0):needsOpeningBalance?Number(openingBalance||0):recordedOpening;
+ const opening=pendingReport?Number(pendingReport.opening_balance||0):needsOpeningBalance?Number(openingBalance||0):recordedOpening;
  const priorUnrealized=Number(prior?.unrealized_pnl||0);
  const pnl=Number(realized||0)+Number(unrealized||0)-priorUnrealized;
- const closing=pendingReport&&!prior?Number(pendingReport.closing_balance||0):opening+Number(deposit||0)-Number(withdrawal||0)+pnl;
+ const closing=pendingReport?Number(pendingReport.closing_balance||0):opening+Number(deposit||0)-Number(withdrawal||0)+pnl;
  async function submit(){
   if(!strategy||busy)return;
   if(needsOpeningBalance&&(!Number.isFinite(opening)||opening<=0)){setMessage("Enter the actual opening account equity for this strategy's first valuation report.");return;}
