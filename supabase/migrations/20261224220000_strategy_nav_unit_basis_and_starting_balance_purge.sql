@@ -75,33 +75,33 @@ BEGIN
   SET units=e.units*1000,
       nav=e.nav/1000,
       metadata=
-        CASE WHEN e.metadata ? 'previous_nav'
+        CASE WHEN e.metadata ? 'previous_nav' AND e.metadata->>'previous_nav' IS NOT NULL
           THEN jsonb_set(e.metadata,'{previous_nav}',to_jsonb((e.metadata->>'previous_nav')::numeric/1000),false)
           ELSE e.metadata END
   WHERE e.strategy_id IN (SELECT id FROM zynth_nav_rebase_20261224);
 
   UPDATE public.zynth_investment_events e
   SET metadata=
-        CASE WHEN e.metadata ? 'new_nav'
+        CASE WHEN e.metadata ? 'new_nav' AND e.metadata->>'new_nav' IS NOT NULL
           THEN jsonb_set(e.metadata,'{new_nav}',to_jsonb((e.metadata->>'new_nav')::numeric/1000),false)
           ELSE e.metadata END
   WHERE e.strategy_id IN (SELECT id FROM zynth_nav_rebase_20261224)
-    AND e.metadata ? 'new_nav';
+    AND e.metadata ? 'new_nav' AND e.metadata->>'new_nav' IS NOT NULL;
   UPDATE public.zynth_investment_events e
   SET metadata=
-    (CASE WHEN e.metadata ? 'nav'
+    (CASE WHEN e.metadata ? 'nav' AND e.metadata->>'nav' IS NOT NULL
       THEN jsonb_set(e.metadata,'{nav}',to_jsonb((e.metadata->>'nav')::numeric/1000),false)
       ELSE e.metadata END)
   WHERE e.strategy_id IN (SELECT id FROM zynth_nav_rebase_20261224)
-    AND e.metadata ? 'nav';
+    AND e.metadata ? 'nav' AND e.metadata->>'nav' IS NOT NULL;
 
   UPDATE public.zynth_investment_events e
   SET metadata=
-    (CASE WHEN e.metadata ? 'units'
+    (CASE WHEN e.metadata ? 'units' AND e.metadata->>'units' IS NOT NULL
       THEN jsonb_set(e.metadata,'{units}',to_jsonb((e.metadata->>'units')::numeric*1000),false)
       ELSE e.metadata END)
   WHERE e.strategy_id IN (SELECT id FROM zynth_nav_rebase_20261224)
-    AND e.metadata ? 'units';
+    AND e.metadata ? 'units' AND e.metadata->>'units' IS NOT NULL;
 
   UPDATE public.zynth_nav_history h
   SET previous_nav=h.previous_nav/1000,
@@ -117,36 +117,36 @@ BEGIN
   SET requested_units=rr.requested_units*1000,
       nav=rr.nav/1000,
       metadata=
-        CASE WHEN rr.metadata ? 'nav'
+        CASE WHEN rr.metadata ? 'nav' AND rr.metadata->>'nav' IS NOT NULL
           THEN jsonb_set(rr.metadata,'{nav}',to_jsonb((rr.metadata->>'nav')::numeric/1000),false)
           ELSE rr.metadata END
   WHERE rr.strategy_id IN (SELECT id FROM zynth_nav_rebase_20261224);
 
   UPDATE public.zynth_redemption_requests rr
   SET metadata=
-        CASE WHEN rr.metadata ? 'units'
+        CASE WHEN rr.metadata ? 'units' AND rr.metadata->>'units' IS NOT NULL
           THEN jsonb_set(rr.metadata,'{units}',to_jsonb((rr.metadata->>'units')::numeric*1000),false)
           ELSE rr.metadata END
   WHERE rr.strategy_id IN (SELECT id FROM zynth_nav_rebase_20261224)
-    AND rr.metadata ? 'units';
+    AND rr.metadata ? 'units' AND rr.metadata->>'units' IS NOT NULL;
 
   UPDATE public.transactions t
   SET metadata=
-    (CASE WHEN t.metadata ? 'nav'
+    (CASE WHEN t.metadata ? 'nav' AND t.metadata->>'nav' IS NOT NULL
       THEN jsonb_set(t.metadata,'{nav}',to_jsonb((t.metadata->>'nav')::numeric/1000),false)
       ELSE t.metadata END)
   WHERE t.metadata->>'strategy_id' IN (
     SELECT id::text FROM zynth_nav_rebase_20261224
-  ) AND t.metadata ? 'nav';
+  ) AND t.metadata ? 'nav' AND t.metadata->>'nav' IS NOT NULL;
 
   UPDATE public.transactions t
   SET metadata=
-    (CASE WHEN t.metadata ? 'units'
+    (CASE WHEN t.metadata ? 'units' AND t.metadata->>'units' IS NOT NULL
       THEN jsonb_set(t.metadata,'{units}',to_jsonb((t.metadata->>'units')::numeric*1000),false)
       ELSE t.metadata END)
   WHERE t.metadata->>'strategy_id' IN (
     SELECT id::text FROM zynth_nav_rebase_20261224
-  ) AND t.metadata ? 'units';
+  ) AND t.metadata ? 'units' AND t.metadata->>'units' IS NOT NULL;
 
   SELECT coalesce(sum(i.units*s.nav),0)
   INTO v_after
