@@ -82,7 +82,7 @@ export default function AdminDeposits({ initialData }: { initialData: any }) {
 
   async function process(id: string, approved: boolean) {
     const note = approved ? null : window.prompt("Reason for rejecting this payment:") || "Payment could not be verified";
-    if (!approved && !note.trim()) return;
+    if (!approved && !(note || "").trim()) return;
     setBusy(id);
     setNotice(null);
     try {
