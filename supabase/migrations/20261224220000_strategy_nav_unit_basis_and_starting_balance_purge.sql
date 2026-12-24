@@ -707,6 +707,9 @@ $function$;
 
 -- Remove the obsolete naira seed field after every runtime dependency has been replaced.
 ALTER TABLE public.zynth_strategies DROP COLUMN starting_balance;
+ALTER TABLE public.zynth_strategies ALTER COLUMN starting_nav SET DEFAULT 1;
+ALTER TABLE public.zynth_strategies ALTER COLUMN nav SET DEFAULT 1;
+ALTER TABLE public.zynth_strategies ALTER COLUMN high_water_mark SET DEFAULT 1;
 
 COMMENT ON COLUMN public.zynth_strategies.nav IS
   'Current strategy net asset value per unit; starts at 1.0000 and is not a currency amount.';
