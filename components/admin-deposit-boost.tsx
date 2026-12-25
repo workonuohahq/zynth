@@ -3,7 +3,7 @@ import {useEffect,useState} from "react";
 import {Gift,RefreshCw,Save} from "lucide-react";
 type Campaign={id:string;name:string;code:string;bonus_pct:number;min_deposit:number;max_bonus:number|null;max_redemptions:number|null;per_user_limit:number;eligibility:string;starts_at:string|null;ends_at:string|null;enabled:boolean};
 const empty={name:"",code:"",bonusPct:"10",minDeposit:"0",maxBonus:"",maxRedemptions:"",perUserLimit:"1",eligibility:"all",startsAt:"",endsAt:"",enabled:false};
-const local=(v:string|null)=>v?new Date(v).toISOString().slice(0,16):"";
+const local=(v:string|null)=>{if(!v)return "";const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
 export default function AdminDepositBoost(){
  const [items,setItems]=useState<Campaign[]>([]),[form,setForm]=useState<any>(empty),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
  async function load(){try{const r=await fetch("/api/admin/deposit-boost",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error);setItems(d.campaigns||[]);}catch(e:any){setNotice(e.message||"Unable to load campaigns.");}}
