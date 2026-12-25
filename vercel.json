@@ -3,10 +3,6 @@
   "buildCommand": "npm run build",
   "crons": [
     {
-      "path": "/api/cron/statements",
-      "schedule": "15 0 * * *"
-    },
-    {
       "path": "/api/cron/member-deactivation",
       "schedule": "30 0 * * *"
     }
