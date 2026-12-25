@@ -59,10 +59,10 @@ async function topup(id:string){await openFunding("topup",id)}
 async function invest(id:string){await openFunding("new",id)}
 
  async function exit(id:string){const amount=Number(exits[id]||0);if(!Number.isFinite(amount)||amount<=0){setMsg("Enter the amount you want to redeem.");return}setBusy("exit:"+id);setMsg("");const r=await fetch("/api/investments/redemptions",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({investmentId:id,amount})});const d=await r.json();if(r.ok){setMsg("Redemption submitted. Your units are reserved at the confirmed NAV while the request awaits administrator approval.");await load();setBusy("");return}setMsg(d.error||"Unable to request redemption.");setBusy("")}
- return <section className="dashboard-content dashboard-spacing-page"><header className="dashboard-header premium-header"><div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / INVESTMENTS</span><span className="live-dot"><i/> NAV ACCOUNTING</span></div><h1>Investments, with control.</h1><p>Top up existing positions and request exits. Net proceeds become available after administrator approval.</p></div><Link className="fund-btn secondary-dark" href="/dashboard"><ArrowUpRight size={15}/> Overview</Link></header>
+ return <section className="dashboard-content dashboard-spacing-page"><header className="dashboard-header premium-header"><div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / INVESTMENTS</span><span className="live-dot"><i/> NAV ACCOUNTING</span></div><h1>Investments, with control.</h1><p>One active position per strategy. Top up that position any time; a fresh position opens only after full liquidation.</p></div><Link className="fund-btn secondary-dark" href="/dashboard"><ArrowUpRight size={15}/> Overview</Link></header>
  <div className="wealth-hero"><div className="wealth-main"><div className="wealth-label"><span>Available cash</span><span className="secure-chip"><ShieldCheck size={13}/> Ready</span></div><strong>{money(cash)}</strong><div className="wealth-breakdown"><span><i className="dot available"/> Available</span><span><i className="dot locked"/> Active positions {positions.length}</span></div></div><div className="wealth-side"><div><span>Active positions</span><b>{positions.filter(x=>x.status==="active").length}</b></div><div><span>Pending exits</span><b>{redemptions.filter(x=>["pending","approved","processing"].includes(x.status)).length}</b></div><div><span>Model</span><b>NAV + units</b></div></div></div>
  {msg&&<div className="notice">{msg}</div>}
- <section className="panel"><div className="panel-head"><div><span className="muted">YOUR PORTFOLIO</span><h2>Active strategy positions</h2></div></div><div className="dashboard-grid">{positions.filter(x=>x.status==="active").map(i=><article className="panel" key={i.id}><div className="panel-head"><div><span className="status-badge"><i/> ACTIVE</span><h2>{i.zynth_strategies?.name||"Strategy"}</h2></div><span className="secure-chip"><LockKeyhole size={12}/> Unit position</span></div><div className="vault-card-amount">{money(i.current_value)}</div><div className="health-grid"><div><span>Principal</span><b>{money(i.principal_remaining)}</b></div><div><span>Units</span><b>{Number(i.units).toFixed(6)}</b></div><div><span>Entry NAV</span><b>{Number(i.entry_nav).toFixed(6)}</b></div><div><span>Current NAV</span><b>{Number(i.zynth_strategies?.nav||0).toFixed(6)}</b></div></div><div className="manage-investment">
+ <section className="panel"><div className="panel-head"><div><span className="muted">YOUR PORTFOLIO</span><h2>Active strategy positions</h2></div></div><div className="dashboard-grid">{positions.filter(x=>x.status==="active").map(i=><article className="panel" id={"position-"+i.strategy_id} key={i.id}><div className="panel-head"><div><span className="status-badge"><i/> ACTIVE</span><h2>{i.zynth_strategies?.name||"Strategy"}</h2></div><span className="secure-chip"><LockKeyhole size={12}/> Unit position</span></div><div className="vault-card-amount">{money(i.current_value)}</div><div className="health-grid"><div><span>Principal</span><b>{money(i.principal_remaining)}</b></div><div><span>Units</span><b>{Number(i.units).toFixed(6)}</b></div><div><span>Entry NAV</span><b>{Number(i.entry_nav).toFixed(6)}</b></div><div><span>Current NAV</span><b>{Number(i.zynth_strategies?.nav||0).toFixed(6)}</b></div></div><div className="manage-investment">
  <button type="button" className={"manage-investment-trigger"+(manageOpen[i.id]?" is-open":"")} aria-expanded={!!manageOpen[i.id]} aria-controls={"manage-investment-"+i.id} onClick={()=>setManageOpen({...manageOpen,[i.id]:!manageOpen[i.id]})}>
    <span className="manage-investment-trigger-copy"><SlidersHorizontal size={15}/><span><b>Manage investment</b><small>Actions for this position</small></span></span>
    <ChevronDown size={17} className="manage-investment-chevron"/>
@@ -107,15 +107,27 @@ async function invest(id:string){await openFunding("new",id)}
           <span>MAXIMUM INVESTMENT</span>
           <b>{s.maximum_investment?money(s.maximum_investment):"No cap"}</b>
          </div>
-         <div className="investment-action-stack strategy-invest-action">
-          <div className="investment-action-row">
-           <div className="investment-action-label"><span>START POSITION</span><small>Choose an amount within the strategy limits</small></div>
-           <div className="investment-command">
-            <div className="money-input investment-money-input"><span>₦</span><input inputMode="decimal" placeholder="0.00" value={amounts[s.id]||""} onChange={e=>setAmounts({...amounts,[s.id]:e.target.value})}/></div>
-            <button className="investment-action-button primary" disabled={busy==="invest:"+s.id||s.accepting_new_capital===false} onClick={()=>invest(s.id)}>{s.accepting_new_capital===false?"Capacity reached":<><TrendingUp size={16}/> Invest in <span className="investment-action-name">{s.name}</span></>}</button>
+         {positions.some((p:any)=>p.strategy_id===s.id&&p.status==="active") ? (
+          <div className="strategy-position-locked">
+           <div className="strategy-position-lock-icon"><LockKeyhole size={17}/></div>
+           <div className="strategy-position-locked-copy">
+            <span>ACTIVE POSITION DETECTED</span>
+            <b>One position per strategy</b>
+            <p>You already have an active allocation in this strategy. Add capital through your existing position. A new position becomes available only after full liquidation.</p>
+            <Link href={"#position-"+s.id} className="strategy-position-manage-link">Manage existing position <ArrowUpRight size={14}/></Link>
            </div>
           </div>
-         </div>
+         ) : (
+          <div className="investment-action-stack strategy-invest-action">
+           <div className="investment-action-row">
+            <div className="investment-action-label"><span>START POSITION</span><small>Choose an amount within the strategy limits</small></div>
+            <div className="investment-command">
+             <div className="money-input investment-money-input"><span>₦</span><input inputMode="decimal" placeholder="0.00" value={amounts[s.id]||""} onChange={e=>setAmounts({...amounts,[s.id]:e.target.value})}/></div>
+             <button className="investment-action-button primary" disabled={busy==="invest:"+s.id||s.accepting_new_capital===false} onClick={()=>invest(s.id)}>{s.accepting_new_capital===false?"Capacity reached":<><TrendingUp size={16}/> Invest in <span className="investment-action-name">{s.name}</span></>}</button>
+            </div>
+           </div>
+          </div>
+         )}
         </div>
        </div>
       </div>
