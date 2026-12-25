@@ -106,3 +106,12 @@ begin
  return v_result;
 end;
 $function$;
+
+-- Beneficiary details are read-only through the Data API. All mutations must pass through the PIN-verifying RPC.
+drop policy if exists users_manage_own_withdrawal_beneficiaries on public.withdrawal_beneficiaries;
+create policy users_read_own_withdrawal_beneficiaries
+on public.withdrawal_beneficiaries
+for select to authenticated
+using ((select auth.uid()) = user_id);
+revoke insert, update, delete on public.withdrawal_beneficiaries from anon, authenticated;
+grant select on public.withdrawal_beneficiaries to authenticated;
