@@ -33,5 +33,5 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en"><body>{children}<PwaServiceWorker /><ZynthNotifications /></body></html>;
+  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{__html:'try{var savedTheme=localStorage.getItem("zynth-theme");document.documentElement.dataset.theme=savedTheme==="light"?"light":"dark"}catch(_){document.documentElement.dataset.theme="dark"}'}} /></head><body>{children}<PwaServiceWorker /><ZynthNotifications /></body></html>;
 }
