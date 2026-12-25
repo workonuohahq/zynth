@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState } from "react";\nimport Link from "next/link";
 import { Check, Clock3, Edit2, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 
 type Beneficiary = {
@@ -15,7 +15,7 @@ type Props = {
 };
 type Mode = "add" | "edit" | "delete";
 
-export default function PayoutAccountManager({ accounts, selectedId, onSelect, onAccountsChange }: Props) {
+export default function PayoutAccountManager({ accounts, selectedId, onSelect, onAccountsChange, pinConfigured }: Props) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [target, setTarget] = useState<Beneficiary | null>(null);
   const [bank, setBank] = useState("");
@@ -80,7 +80,7 @@ export default function PayoutAccountManager({ accounts, selectedId, onSelect, o
     <section className="payout-manager">
       <div className="payout-manager-heading">
         <div><span className="muted">PAYOUT ACCOUNT</span><b>Manage your bank accounts</b><small>PIN verification is required for every account change.</small></div>
-        <button type="button" className="payout-add-button" onClick={() => open("add")}><Plus size={15}/> Add account</button>
+        <button type="button" className="payout-add-button" onClick={() => open("add")} disabled={pinConfigured !== true}><Plus size={15}/> Add account</button>
       </div>
       {accounts.length === 0 ? <p className="empty-account">No payout accounts saved yet. Add an account to receive withdrawals.</p> :
         <div className="payout-account-list">
@@ -94,13 +94,13 @@ export default function PayoutAccountManager({ accounts, selectedId, onSelect, o
                 </span>
               </button>
               <div className="payout-account-actions">
-                <button type="button" aria-label="Edit payout account" onClick={() => open("edit", account)}><Edit2 size={14}/> Edit</button>
-                <button type="button" className="danger" aria-label="Delete payout account" onClick={() => open("delete", account)}><Trash2 size={14}/> Remove</button>
+                <button type="button" aria-label="Edit payout account" onClick={() => open("edit", account)} disabled={pinConfigured !== true}><Edit2 size={14}/> Edit</button>
+                <button type="button" className="danger" aria-label="Delete payout account" onClick={() => open("delete", account)} disabled={pinConfigured !== true}><Trash2 size={14}/> Remove</button>
               </div>
             </div>;
           })}
         </div>}
-      <div className="payout-security-hint"><ShieldCheck size={15}/><span>New or changed bank details are protected by a 24-hour cooling period. Existing withdrawal requests keep their original payout details.</span></div>
+      <div className="payout-security-hint"><ShieldCheck size={15}/><span>New or changed bank details are protected by a 24-hour cooling period. Existing withdrawal requests keep their original payout details.</span></div>\n      {pinConfigured === false && <div className="payout-pin-required">Set your withdrawal PIN before adding, changing or removing payout accounts. <Link href="/dashboard/security/withdrawal-pin">Set withdrawal PIN</Link></div>}\n      {pinConfigured === null && <p className="payout-pin-checking">Checking withdrawal PIN status…</p>}
       {message && <p className="payout-inline-success">{message}</p>}
       {mode && <div className="payout-modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !busy) close(); }}>
         <div className="payout-modal" role="dialog" aria-modal="true" aria-labelledby="payout-modal-title">
