@@ -7,8 +7,6 @@ import {
   ArrowUpRight,
   ShieldCheck,
   WalletCards,
-  FileText,
-  Download,
   TrendingUp,
   Clock3,
   Wallet,
@@ -24,13 +22,6 @@ const money = (n: any) =>
 
 export default function VaultPage() {
   const [s, setS] = useState<any>({});
-  const [statements, setStatements] = useState<any[]>([]);
-  const [statementType, setStatementType] = useState("monthly");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [statementBusy, setStatementBusy] = useState(false);
-  const [statementMsg, setStatementMsg] = useState("");
-  const [downloadBusy, setDownloadBusy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -38,27 +29,14 @@ export default function VaultPage() {
     let cancelled = false;
 
     async function loadVault() {
-      const [summaryResult, statementsResult] = await Promise.allSettled([
-        pwaFetch("/api/account/summary").then(async (response) => {
-          const data = await response.json().catch(() => ({}));
-          if (!response.ok) {
-            throw new Error(data.error || "Unable to load your Vault.");
-          }
-          return data;
-        }),
-        pwaFetch("/api/account/statements").then(async (response) => {
-          const data = await response.json().catch(() => ({}));
-          if (!response.ok) {
-            throw new Error(data.error || "Unable to load statements.");
-          }
-          return data;
-        }),
-      ]);
+      try {
+        const response = await pwaFetch("/api/account/summary");
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || "Unable to load your Vault.");
+        }
+        if (cancelled) return;
 
-      if (cancelled) return;
-
-      if (summaryResult.status === "fulfilled") {
-        const data = summaryResult.value;
         const summary = data.summary || {};
         setS({
           ...summary,
@@ -72,19 +50,16 @@ export default function VaultPage() {
             data.hasZpa === true ? Number(data.zpaEarnings || 0) : 0,
         });
         setLoadError("");
-      } else {
+      } catch (error) {
+        if (cancelled) return;
         setLoadError(
-          summaryResult.reason instanceof Error
-            ? summaryResult.reason.message
+          error instanceof Error
+            ? error.message
             : "Unable to load your Vault. Please refresh and try again.",
         );
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-
-      if (statementsResult.status === "fulfilled") {
-        setStatements(statementsResult.value.statements || []);
-      }
-
-      setLoading(false);
     }
 
     void loadVault();
@@ -158,81 +133,6 @@ export default function VaultPage() {
           : "conic-gradient(#343434 0% 100%)",
     };
   }, [s]);
-
-  async function generateStatement() {
-    setStatementBusy(true);
-    setStatementMsg("");
-
-    try {
-      const r = await pwaFetch("/api/account/statements", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ periodType: statementType, from, to }),
-      });
-
-      const d = await r.json();
-
-      if (!r.ok) {
-        setStatementMsg(d.error || "Unable to generate statement.");
-        return;
-      }
-
-      setStatementMsg("Statement generated.");
-      const x = await pwaFetch("/api/account/statements").then((res) =>
-        res.json(),
-      );
-      setStatements(x.statements || []);
-    } catch {
-      setStatementMsg("Unable to generate statement. Please try again.");
-    } finally {
-      setStatementBusy(false);
-    }
-  }
-
-  async function downloadStatement(
-    id: string,
-    periodStart: string,
-    version: number,
-  ) {
-    setDownloadBusy(id);
-    setStatementMsg("");
-
-    try {
-      const r = await pwaFetch(`/api/account/statements/${id}/pdf`, {
-        method: "GET",
-        cache: "no-store",
-      });
-
-      if (!r.ok) {
-        const contentType = r.headers.get("content-type") || "";
-        let message = "Statement PDF unavailable.";
-        if (contentType.includes("application/json")) {
-          const d = await r.json().catch(() => ({}));
-          message = d.error || message;
-        }
-        throw new Error(message);
-      }
-
-      const blob = await r.blob();
-      if (!blob.size) throw new Error("Statement PDF is empty.");
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "ZYNTH-Vault-Statement-" + periodStart + "-v" + version + ".pdf";
-      a.style.display = "none";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-
-      setStatementMsg("Statement PDF downloaded.");
-    } catch (error: any) {
-      setStatementMsg(error?.message || "Unable to download statement PDF.");
-    } finally {
-      setDownloadBusy(null);
-    }
-  }
 
   return (
     <section className="dashboard-content dashboard-spacing-page vault-page">
@@ -419,99 +319,6 @@ export default function VaultPage() {
         </>
       )}
 
-      <section className="panel vault-statements-panel">
-        <div className="panel-head">
-          <div>
-            <span className="muted">VAULT → STATEMENTS</span>
-            <h2>Investor statements</h2>
-          </div>
-          <FileText size={18} />
-        </div>
-
-        <div className="statement-controls">
-          <select
-            value={statementType}
-            onChange={(e) => setStatementType(e.target.value)}
-          >
-            <option value="monthly">Monthly</option>
-            <option value="since_inception">Since inception</option>
-            <option value="custom">Custom date range</option>
-          </select>
-
-          {statementType === "custom" && (
-            <>
-              <input
-                type="date"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-              <input
-                type="date"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-              />
-            </>
-          )}
-
-          <button
-            className="fund-btn"
-            onClick={generateStatement}
-            disabled={statementBusy}
-          >
-            {statementBusy ? "Generating…" : "Generate statement"}
-          </button>
-        </div>
-
-        {statementMsg && (
-          <p className="statement-message" role="status">
-            {statementMsg}
-          </p>
-        )}
-
-        <div className="statement-list">
-          {statements.map((x) => (
-            <div className="statement-row" key={x.id}>
-              <span className="activity-icon neutral">
-                <FileText size={16} />
-              </span>
-
-              <span className="activity-info">
-                <b>
-                  {x.period_start} — {x.period_end}
-                </b>
-                <small>
-                  {String(x.period_type).replace("_", " ")} · Version{" "}
-                  {x.version} · {x.status}
-                </small>
-              </span>
-
-              <button
-                className="text-action"
-                onClick={() =>
-                  downloadStatement(x.id, x.period_start, x.version)
-                }
-                disabled={downloadBusy === x.id}
-                type="button"
-                aria-label={"Download statement PDF for " + x.period_start}
-              >
-                <Download size={14} />
-                {downloadBusy === x.id ? "PDF…" : "PDF"}
-              </button>
-            </div>
-          ))}
-
-          {!statements.length && (
-            <div className="premium-empty">
-              <FileText size={20} />
-              <h3>No statements yet</h3>
-              <p>
-                Monthly statements are generated automatically at month close
-                and custom statements can be generated here.
-              </p>
-            </div>
-          )}
-        </div>
-      </section>
 
       <style jsx>{`
         .vault-header-actions {
