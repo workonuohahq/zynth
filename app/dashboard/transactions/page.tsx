@@ -61,7 +61,7 @@ export default function TransactionsPage(){
      const positive=["deposit","cycle_payout","zpa_commission"].includes(r.type), pending=r.status==="pending";
      const isDeposit=r.type==="deposit",isWithdrawal=r.type==="withdrawal";
      const autoVaultDeposit=isDeposit && (r.metadata?.auto_vault===true || r.metadata?.source==="deposit_confirmation");
-     const activityLabel=autoVaultDeposit?"vault funded":r.type.replaceAll("_"," ");
+     const activityLabel=autoVaultDeposit?"vault funded":r.type.replaceAll("_"," ").replace(/\binvestments?\b/gi, word => word.toLowerCase().endsWith("s") ? "allocations" : "allocation");
      const depositId=String(r.metadata?.deposit_request_id||"");
      const withdrawalRequestId=String(r.metadata?.withdrawal_request_id||"");
      return <div className="ledger-row" key={r.id}>
