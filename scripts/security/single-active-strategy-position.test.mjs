@@ -36,7 +36,7 @@ test("Top-ups continue to update an existing investment rather than create anoth
   assert.doesNotMatch(topup, /zynth_create_investment/);
   const ui = read("../../app/dashboard/investments/page.tsx");
   assert.match(ui, /One active position per strategy/);
-  assert.match(ui, /ACTIVE (?:POSITION|ALLOCATION) DETECTED/);
+  assert.match(ui, /ACTIVE POSITION DETECTED/);
   assert.match(ui, /FULL EXIT IN PROGRESS/);
   assert.match(ui, /Exit pending/);
   assert.match(ui, /strategy_id===s\.id/);
