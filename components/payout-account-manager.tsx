@@ -13,6 +13,7 @@ type Props = {
   selectedId: string;
   onSelect: (id: string) => void;
   onAccountsChange: (accounts: Beneficiary[]) => void;
+  pinConfigured: boolean | null;
 };
 type Mode = "add" | "edit" | "delete";
 
