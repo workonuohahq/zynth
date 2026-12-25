@@ -127,7 +127,7 @@ async function invest(id:string){await openFunding("new",id)}
             <Link href="#redemption-activity-panel" className="strategy-position-manage-link">View redemption activity <ArrowUpRight size={14}/></Link>
            </div>
           </div>
-         ) : ( : (
+         ) : (
           <div className="investment-action-stack strategy-invest-action">
            <div className="investment-action-row">
             <div className="investment-action-label"><span>START POSITION</span><small>Choose an amount within the strategy limits</small></div>
