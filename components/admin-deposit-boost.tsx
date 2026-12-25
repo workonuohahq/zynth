@@ -1,7 +1,7 @@
 "use client";
 
 import {useEffect,useMemo,useState} from "react";
-import {BadgePercent,CalendarClock,CheckCircle2,Gift,PauseCircle,PencilLine,Plus,RefreshCw,Save,Tag,Users} from "lucide-react";
+import {BadgePercent,CalendarClock,CheckCircle2,Gift,PencilLine,Plus,RefreshCw,Save,Tag,Users} from "lucide-react";
 
 type Campaign={id:string;name:string;code:string;bonus_pct:number;min_deposit:number;max_bonus:number|null;max_redemptions:number|null;per_user_limit:number;eligibility:string;starts_at:string|null;ends_at:string|null;enabled:boolean};
 const empty={name:"",code:"",bonusPct:"10",minDeposit:"0",maxBonus:"",maxRedemptions:"",perUserLimit:"1",eligibility:"all",startsAt:"",endsAt:"",enabled:false};
