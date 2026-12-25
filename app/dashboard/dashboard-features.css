@@ -150,3 +150,7 @@
 .dashboard-content:has(.wealth-hero) .strategy-position-manage-link:hover{text-decoration:underline}
 .dashboard-content:has(.wealth-hero) [id^="position-"]{scroll-margin-top:90px}
 @media(prefers-reduced-motion:reduce){.dashboard-content:has(.wealth-hero) .strategy-position-locked{transition:none}}
+
+.dashboard-content:has(.wealth-hero) .strategy-exit-pending{border-color:rgba(226,165,87,.25);background:linear-gradient(135deg,rgba(226,165,87,.09),rgba(226,165,87,.025))}
+.dashboard-content:has(.wealth-hero) .strategy-exit-pending .strategy-position-lock-icon{border-color:rgba(226,165,87,.22);background:rgba(226,165,87,.1);color:#e2b16c}
+.dashboard-content:has(.wealth-hero) .strategy-exit-pending .strategy-position-locked-copy>span{color:#e2b16c}
