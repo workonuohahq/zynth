@@ -39,3 +39,8 @@ test("Admin controls save the global master switch and individual seasonal effec
   }
   assert.match(admin, /zynth-christmas-settings-updated/);
 });
+
+test("Christmas settings endpoint bypasses the generic PWA-protected API guard for public reads", () => {
+  const proxy = read("../../proxy.ts");
+  assert.match(proxy, /PUBLIC_API_PREFIXES=\[[^\]]*["']\/api\/christmas["']/);
+});

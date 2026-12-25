@@ -4,7 +4,7 @@ import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/lib/supabase/config";
 import { PWA_TOKEN_HEADER, validatePwaCredential } from "@/lib/pwa/server";
 import { createSupabaseBearerClient, getBearerToken } from "@/lib/supabase/request";
 
-const PUBLIC_API_PREFIXES=["/api/health","/api/cron","/api/pwa","/api/webhooks","/api/payments/nowpayments/ipn","/api/payments/nowpayments/reconcile","/api/human-check","/api/register"];
+const PUBLIC_API_PREFIXES=["/api/health","/api/cron","/api/pwa","/api/webhooks","/api/payments/nowpayments/ipn","/api/payments/nowpayments/reconcile","/api/human-check","/api/register","/api/christmas"];
 const PUSH_API_PREFIXES=["/api/push"];
 const AUTH_ATTRIBUTION_API_PREFIXES=["/api/zpa/claim"];
 const ACCOUNT_STATUS_EXEMPT_PREFIXES=["/api/health","/api/cron","/api/webhooks","/api/payments/nowpayments/ipn","/api/payments/nowpayments/reconcile","/api/human-check","/api/register","/api/security/session"];
