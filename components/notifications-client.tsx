@@ -7,7 +7,8 @@ import { Activity, ArrowDownLeft, ArrowLeft, Bell, CheckCheck, CircleDollarSign,
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Notice={id:string;title:string;body:string;type:string;read_at:string|null;created_at:string;metadata?:Record<string,unknown>};
-const allocationCopy=(value:string)=>value.replace(/\\binvestments?\\b/gi, word => word.toLowerCase().endsWith("s") ? "allocations" : "allocation");\nconst iconFor=(type:string)=>type==="deposit"?WalletCards:type==="vault"?LockKeyhole:type==="withdrawal"?ArrowDownLeft:type==="security"?ShieldCheck:type==="trader"?Activity:CircleDollarSign;
+const allocationCopy=(value:string)=>value.replace(/\binvestments?\b/gi, word => word.toLowerCase().endsWith("s") ? "allocations" : "allocation");
+const iconFor=(type:string)=>type==="deposit"?WalletCards:type==="vault"?LockKeyhole:type==="withdrawal"?ArrowDownLeft:type==="security"?ShieldCheck:type==="trader"?Activity:CircleDollarSign;
 
 export default function NotificationsClient(){
  const supabase=useMemo(()=>createSupabaseBrowserClient(),[]);
