@@ -110,7 +110,7 @@ end $$;
 
 create or replace function public.apply_deposit_boost_after_confirmation()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
-declare tx public.transactions; inv public.zynth_investments%rowtype; s public.zynth_strategies%rowtype; investment_id uuid; strategy_id uuid; units numeric;
+declare tx public.transactions; inv public.zynth_investments%rowtype; s public.zynth_strategies%rowtype; investment_id uuid; strategy_id uuid; bonus_units numeric;
 begin
  if new.status<>'confirmed' or old.status='confirmed' or new.deposit_boost_amount<=0 or new.deposit_boost_applied_at is not null then return new; end if;
  select * into tx from public.transactions where reference=new.reference and type='deposit' order by created_at desc limit 1;
@@ -126,12 +126,12 @@ begin
    if not found or s.status<>'active' then raise exception 'BOOST_STRATEGY_UNAVAILABLE'; end if;
    if s.maximum_investment is not null and inv.principal_remaining+new.deposit_boost_amount>s.maximum_investment then raise exception 'BOOST_EXCEEDS_STRATEGY_MAXIMUM'; end if;
    perform public.zynth_strategy_capacity_check(s.id,new.deposit_boost_amount);
-   units:=new.deposit_boost_amount/nullif(s.nav,0);
-   if units is null or units<=0 then raise exception 'INVALID_STRATEGY_NAV'; end if;
-   update public.zynth_investments set principal=principal+new.deposit_boost_amount,principal_remaining=principal_remaining+new.deposit_boost_amount,units=units+units,entry_nav=(principal+new.deposit_boost_amount)/nullif(units+units,0),current_value=current_value+new.deposit_boost_amount,updated_at=now() where id=inv.id;
-   update public.zynth_strategies set total_units=total_units+units,updated_at=now() where id=s.id;
-   insert into public.transactions(user_id,type,amount,status,reference,metadata) values(new.user_id,'investment',new.deposit_boost_amount,'completed','ZYN-BOOST-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),jsonb_build_object('source','deposit_boost','deposit_request_id',new.id,'investment_id',inv.id,'strategy_id',s.id,'nav',s.nav,'units',units,'campaign_id',new.deposit_boost_campaign_id));
-   insert into public.zynth_investment_events(investment_id,user_id,strategy_id,event_type,amount,units,nav,metadata) values(inv.id,new.user_id,s.id,'adjusted',new.deposit_boost_amount,units,s.nav,jsonb_build_object('action','deposit_boost','deposit_request_id',new.id,'campaign_id',new.deposit_boost_campaign_id));
+   bonus_units:=new.deposit_boost_amount/nullif(s.nav,0);
+   if bonus_units is null or bonus_units<=0 then raise exception 'INVALID_STRATEGY_NAV'; end if;
+   update public.zynth_investments set principal=principal+new.deposit_boost_amount,principal_remaining=principal_remaining+new.deposit_boost_amount,units=inv.units+bonus_units,entry_nav=(inv.principal+new.deposit_boost_amount)/nullif(inv.units+bonus_units,0),current_value=current_value+new.deposit_boost_amount,updated_at=now() where id=inv.id;
+   update public.zynth_strategies set total_units=total_units+bonus_units,updated_at=now() where id=s.id;
+   insert into public.transactions(user_id,type,amount,status,reference,metadata) values(new.user_id,'investment',new.deposit_boost_amount,'completed','ZYN-BOOST-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),jsonb_build_object('source','deposit_boost','deposit_request_id',new.id,'investment_id',inv.id,'strategy_id',s.id,'nav',s.nav,'units',bonus_units,'campaign_id',new.deposit_boost_campaign_id));
+   insert into public.zynth_investment_events(investment_id,user_id,strategy_id,event_type,amount,units,nav,metadata) values(inv.id,new.user_id,s.id,'adjusted',new.deposit_boost_amount,bonus_units,s.nav,jsonb_build_object('action','deposit_boost','deposit_request_id',new.id,'campaign_id',new.deposit_boost_campaign_id));
  else
    update public.users set main_wallet_balance=main_wallet_balance+new.deposit_boost_amount,updated_at=now() where id=new.user_id;
    insert into public.transactions(user_id,type,amount,status,reference,metadata) values(new.user_id,'deposit_boost',new.deposit_boost_amount,'completed','ZYN-BOOST-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),jsonb_build_object('source','deposit_boost','deposit_request_id',new.id,'campaign_id',new.deposit_boost_campaign_id,'bonus_pct',new.deposit_boost_pct));
