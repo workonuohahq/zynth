@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import AdminDepositBoost from "@/components/admin-deposit-boost";
 import { ArrowLeft, RefreshCw, Save, ShieldCheck } from "lucide-react";
 
 export default function PaymentSettings({initialData}:{initialData:any}){
@@ -106,7 +107,7 @@ export default function PaymentSettings({initialData}:{initialData:any}){
    <label className="toggle-row"><span><b>Show Paystack</b><small>Display this payment method to customers.</small></span><input type="checkbox" checked={Boolean(form.paystack_enabled)} onChange={e=>set("paystack_enabled",e.target.checked)}/></label>
    <div className="settings-grid"><Field k="paystack_title" label="Display name"/><Field k="paystack_account_name" label="Account name"/><Field k="paystack_account_number" label="Account / wallet number"/><Field k="paystack_bank_name" label="Bank / channel"/><Field k="paystack_extra" label="Extra instructions" area/></div>
   </section>
-  <section className="admin-card"><div className="admin-card-head"><div><span className="muted">GUARDRAILS</span><h2>Funding controls</h2></div></div>
+  <AdminDepositBoost/>\n  <section className="admin-card"><div className="admin-card-head"><div><span className="muted">GUARDRAILS</span><h2>Funding controls</h2></div></div>
    <div className="settings-grid"><label><span>Minimum deposit</span><input type="number" value={form.global_min_deposit} onChange={e=>set("global_min_deposit",e.target.value)}/></label><label><span>Yield %</span><input type="number" value={form.current_yield_pct} onChange={e=>set("current_yield_pct",e.target.value)}/></label></div>
    <label className="toggle-row"><span><b>Deposits enabled</b><small>Disable this to stop new payment requests.</small></span><input type="checkbox" checked={Boolean(form.deposits_enabled)} onChange={e=>set("deposits_enabled",e.target.checked)}/></label>
   </section>
