@@ -241,7 +241,7 @@ export default function VaultPage() {
           <span className="eyebrow">ZYNTH / VAULT</span>
           <h1>Your Vault.</h1>
           <p>
-            A clear view of your active investments, available cash and pending
+            A clear view of your active allocations, available cash and pending
             money movements.
           </p>
         </div>
@@ -346,7 +346,7 @@ export default function VaultPage() {
                 <span className="muted">VAULT COMPOSITION</span>
                 <h2>Where your money stands</h2>
                 <p className="vault-panel-subtitle">
-                  Your invested NAV, available funds and pending proceeds — without
+                  Your allocated NAV, available funds and pending proceeds — without
                   counting the same money twice.
                 </p>
               </div>
@@ -406,7 +406,7 @@ export default function VaultPage() {
                 <WalletCards size={20} />
                 <h3>No Vault composition yet</h3>
                 <p>
-                  Once your account has an active investment, available balance
+                  Once your account has an active allocation, available balance
                   or pending movement, this chart will show how your position is
                   distributed.
                 </p>

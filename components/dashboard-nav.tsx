@@ -5,7 +5,7 @@ import {Activity,LogOut,LockKeyhole,Settings,ShieldCheck,TrendingUp,UserRound,Wa
 
 const links=[
  {href:"/dashboard",label:"Overview",icon:WalletCards},
- {href:"/dashboard/investments",label:"Investments",icon:TrendingUp},
+ {href:"/dashboard/investments",label:"Allocations",icon:TrendingUp},
  {href:"/dashboard/vaults",label:"Vault",icon:ShieldCheck},
  {href:"/dashboard/transactions",label:"Activity",icon:Activity}
 ];
