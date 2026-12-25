@@ -104,7 +104,7 @@ async function invest(id:string){await openFunding("new",id)}
         <div className="strategy-details-body">
          <div className="strategy-details-description"><span>STRATEGY OVERVIEW</span><p>{s.description||"A ZYNTH-managed strategy with daily performance confirmed by operations."}</p></div>
          <div className="strategy-detail-term">
-          <span>MAXIMUM INVESTMENT</span>
+          <span>MAXIMUM ALLOCATION</span>
           <b>{s.maximum_investment?money(s.maximum_investment):"No cap"}</b>
          </div>
          {positions.some((p:any)=>p.strategy_id===s.id&&p.status==="active") ? (
