@@ -117,7 +117,17 @@ async function invest(id:string){await openFunding("new",id)}
             <Link href={"#position-"+s.id} className="strategy-position-manage-link">Manage existing position <ArrowUpRight size={14}/></Link>
            </div>
           </div>
-         ) : (
+         ) : redemptions.some((r:any)=>r.strategy_id===s.id&&["pending","approved","processing"].includes(r.status)) ? (
+          <div className="strategy-position-locked strategy-exit-pending">
+           <div className="strategy-position-lock-icon"><Clock3 size={17}/></div>
+           <div className="strategy-position-locked-copy">
+            <span>FULL EXIT IN PROGRESS</span>
+            <b>Awaiting administrator release</b>
+            <p>Your previous allocation is in the redemption process. A new position in this strategy becomes available only after the exit is completed and proceeds are released.</p>
+            <Link href="#redemption-activity-panel" className="strategy-position-manage-link">View redemption activity <ArrowUpRight size={14}/></Link>
+           </div>
+          </div>
+         ) : ( : (
           <div className="investment-action-stack strategy-invest-action">
            <div className="investment-action-row">
             <div className="investment-action-label"><span>START POSITION</span><small>Choose an amount within the strategy limits</small></div>
