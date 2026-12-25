@@ -9,7 +9,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
     const [{ data: requestRow, error: requestError }, { data: settings, error: settingsError }] = await Promise.all([
-      client.from("deposit_requests").select("id,amount,method,status,reference,payment_reference,user_note,admin_note,created_at,processed_at").eq("id", id).eq("user_id", user.id).single(),
+      client.from("deposit_requests").select("id,amount,method,status,reference,payment_reference,user_note,admin_note,created_at,processed_at,deposit_boost_code,deposit_boost_pct,deposit_boost_amount,deposit_boost_applied_at").eq("id", id).eq("user_id", user.id).single(),
       client.rpc("get_deposit_payment_config").single()
     ]);
 
