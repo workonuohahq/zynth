@@ -137,3 +137,16 @@
 .dashboard-content:has(.wealth-hero) .redemption-activity-panel.is-open>div{padding-top:10px;opacity:1;transform:translateY(0)}
 
 @media(prefers-reduced-motion:reduce){.dashboard-content:has(.wealth-hero) .redemption-activity-trigger,.dashboard-content:has(.wealth-hero) .redemption-activity-chevron,.dashboard-content:has(.wealth-hero) .redemption-activity-panel,.dashboard-content:has(.wealth-hero) .redemption-activity-panel>div{transition:none}}
+
+
+/* Single-position guard — make the existing allocation the clear next action. */
+.dashboard-content:has(.wealth-hero) .strategy-position-locked{display:flex;align-items:flex-start;gap:12px;margin-top:12px;padding:15px;border:1px solid rgba(201,168,106,.24);border-radius:14px;background:linear-gradient(135deg,rgba(201,168,106,.09),rgba(201,168,106,.025))}
+.dashboard-content:has(.wealth-hero) .strategy-position-lock-icon{width:34px;height:34px;display:grid;place-items:center;flex:none;border:1px solid rgba(201,168,106,.2);border-radius:10px;background:rgba(201,168,106,.1);color:#d5b978}
+.dashboard-content:has(.wealth-hero) .strategy-position-locked-copy{min-width:0}
+.dashboard-content:has(.wealth-hero) .strategy-position-locked-copy>span{display:block;color:#d5b978;font-size:8px;font-weight:850;letter-spacing:.13em}
+.dashboard-content:has(.wealth-hero) .strategy-position-locked-copy>b{display:block;margin-top:5px;color:var(--text-primary,#e8ecea);font-size:12px}
+.dashboard-content:has(.wealth-hero) .strategy-position-locked-copy>p{margin:6px 0 10px;color:#9da59f;font-size:10px;line-height:1.65}
+.dashboard-content:has(.wealth-hero) .strategy-position-manage-link{display:inline-flex;align-items:center;gap:6px;color:#d5b978;font-size:10px;font-weight:800;text-decoration:none}
+.dashboard-content:has(.wealth-hero) .strategy-position-manage-link:hover{text-decoration:underline}
+.dashboard-content:has(.wealth-hero) [id^="position-"]{scroll-margin-top:90px}
+@media(prefers-reduced-motion:reduce){.dashboard-content:has(.wealth-hero) .strategy-position-locked{transition:none}}
