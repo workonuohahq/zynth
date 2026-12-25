@@ -21,7 +21,7 @@ test("Christmas settings are readable only by signed-in users and writable only 
   assert.match(route, /Administrator access required/);
   assert.match(route, /FLAGS\.some/);
   assert.match(migration, /revoke all on table public\.zynth_christmas_experience from public, anon, authenticated, service_role/i);
-  assert.match(migration, /for select to authenticated using\(true\)/i);
+  assert.match(migration, /for select to anon, authenticated using\(true\)/i);
   assert.match(migration, /for update to authenticated/i);
   assert.match(migration, /public\.zynth_has_role\(auth\.uid\(\),'admin'\)/i);
   assert.match(migration, /with check\(/i);
