@@ -3649,3 +3649,9 @@ html[data-theme="light"] .support-search{background:#fff}
 .payout-error{margin:10px 0 0;color:#e06b6b;font-size:11px;line-height:1.5}.payout-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.payout-cancel-button,.payout-confirm-button{min-height:39px;padding:0 13px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,.24));background:transparent;color:var(--foreground,inherit);font-size:11px;font-weight:700;cursor:pointer}.payout-confirm-button{border-color:#059669;background:#059669;color:#fff}.payout-confirm-button.danger{border-color:#c85c5c;background:#c85c5c}.payout-cancel-button:disabled,.payout-confirm-button:disabled{opacity:.55;cursor:not-allowed}
 [data-theme="light"] .payout-manager,[data-theme="light"] .payout-modal{--foreground:#182230;--background:#fff;--surface:#f7f9fb;--card:#fff;--border:rgba(15,23,42,.12);--muted-foreground:#64748b}
 @media(max-width:560px){.payout-manager{padding:12px;margin-top:14px}.payout-manager-heading{align-items:flex-start}.payout-account-card{align-items:flex-start;flex-wrap:wrap}.payout-account-actions{width:100%;padding-left:27px}.payout-account-actions button{flex:1}.payout-modal{padding:16px;border-radius:17px}.payout-modal-actions>*{flex:1}.payout-add-button{padding:7px 8px;font-size:11px}}
+
+
+.payout-add-button:disabled,.payout-account-actions button:disabled{opacity:.42;cursor:not-allowed}
+.payout-pin-required{padding:10px 12px;border:1px solid rgba(217,156,55,.25);border-radius:11px;background:rgba(217,156,55,.07);color:var(--muted-foreground,#9aa4b2);font-size:11px;line-height:1.5}
+.payout-pin-required a{display:inline-block;margin-left:4px;color:#10b981;font-weight:750;text-decoration:underline;text-underline-offset:3px}
+.payout-pin-checking{font-size:10px;color:var(--muted-foreground,#9aa4b2);margin:0}
