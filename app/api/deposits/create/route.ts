@@ -20,6 +20,7 @@ export async function POST(request: Request) {
         error.message === "PENDING_DEPOSIT_EXISTS" ? "You already have a pending deposit. Check Activity to view its status or cancel it before starting another." :
         error.message === "PENDING_WITHDRAWAL_EXISTS" ? "You have a pending withdrawal. Complete or cancel it before starting a new deposit." :
         error.message === "ACTIVE_POSITION_EXISTS" ? "You already have an active position in this strategy. Top up the existing position, or fully liquidate it before opening another." :
+        error.message === "STRATEGY_EXIT_PENDING" ? "Your full redemption is still awaiting administrator release. You can open a new position after the exit is completed." :
         error.message === "BELOW_MINIMUM_INVESTMENT" ? "That amount is below this strategy's minimum investment." :
         error.message === "ABOVE_MAXIMUM_INVESTMENT" ? "That amount is above this strategy's maximum investment." :
         error.message === "STRATEGY_UNAVAILABLE" ? "That strategy is no longer available for investment." :
