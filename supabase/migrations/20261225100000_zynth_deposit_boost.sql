@@ -108,6 +108,28 @@ begin
  return d;
 end $$;
 
+
+create or replace function public.create_crypto_deposit_request_with_boost(
+ p_user_id uuid,p_amount numeric,p_strategy_id uuid,p_investment_id uuid,p_bonus_code text
+) returns public.deposit_requests
+language plpgsql security definer set search_path=public,pg_temp as $
+declare d public.deposit_requests; c public.deposit_boost_campaigns; b numeric; is_topup boolean:=p_investment_id is not null;
+begin
+ if auth.uid() is null or auth.uid()<>p_user_id then raise exception 'AUTHORIZATION_REQUIRED'; end if;
+ d:=public.create_crypto_deposit_request(p_user_id,p_amount,p_strategy_id,p_investment_id);
+ if nullif(trim(p_bonus_code),'') is null then return d; end if;
+ select * into c from public.deposit_boost_campaigns where code=upper(trim(p_bonus_code)) and enabled=true for update;
+ if not found or (c.starts_at is not null and now()<c.starts_at) or (c.ends_at is not null and now()>c.ends_at) then raise exception 'BOOST_CODE_INVALID_OR_EXPIRED'; end if;
+ if p_amount<c.min_deposit then raise exception 'BOOST_MINIMUM_NOT_MET'; end if;
+ if (c.eligibility='new' and is_topup) or (c.eligibility='topup' and not is_topup) then raise exception 'BOOST_NOT_ELIGIBLE'; end if;
+ if c.max_redemptions is not null and (select count(*) from public.deposit_boost_redemptions r join public.deposit_requests dr on dr.id=r.deposit_request_id where r.campaign_id=c.id and dr.status in ('pending','confirmed'))>=c.max_redemptions then raise exception 'BOOST_LIMIT_REACHED'; end if;
+ if (select count(*) from public.deposit_boost_redemptions r join public.deposit_requests dr on dr.id=r.deposit_request_id where r.campaign_id=c.id and r.user_id=p_user_id and dr.status in ('pending','confirmed'))>=c.per_user_limit then raise exception 'BOOST_ALREADY_USED'; end if;
+ b:=round(p_amount*c.bonus_pct/100,2); if c.max_bonus is not null then b:=least(b,c.max_bonus); end if;
+ update public.deposit_requests set deposit_boost_campaign_id=c.id,deposit_boost_code=c.code,deposit_boost_pct=c.bonus_pct,deposit_boost_amount=b where id=d.id returning * into d;
+ insert into public.deposit_boost_redemptions(campaign_id,deposit_request_id,user_id,bonus_amount) values(c.id,d.id,p_user_id,b);
+ return d;
+end $;
+
 create or replace function public.apply_deposit_boost_after_confirmation()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 declare tx public.transactions; inv public.zynth_investments%rowtype; s public.zynth_strategies%rowtype; investment_id uuid; strategy_id uuid; bonus_units numeric;
@@ -116,7 +138,7 @@ begin
  select * into tx from public.transactions where reference=new.reference and type='deposit' order by created_at desc limit 1;
  investment_id:=nullif(tx.metadata->>'investment_id','')::uuid;
  strategy_id:=nullif(tx.metadata->>'strategy_id','')::uuid;
- if coalesce(tx.metadata->>'topup_intent','false')='true' or coalesce(tx.metadata->>'auto_invested','false')='true' then
+ if coalesce(tx.metadata->>'topup_intent','false')='true' or coalesce(tx.metadata->>'auto_invested','false')='true' or tx.metadata->>'funding_intent'='investment_topup' then
    if investment_id is null then
      select nullif(metadata->>'investment_id','')::uuid into investment_id from public.transactions where user_id=new.user_id and type='investment' and metadata->>'deposit_request_id'=new.id::text order by created_at desc limit 1;
    end if;
