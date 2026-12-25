@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";\nimport Link from "next/link";
+import { useState } from "react";
+import Link from "next/link";
 import { Check, Clock3, Edit2, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 
 type Beneficiary = {
@@ -100,7 +101,9 @@ export default function PayoutAccountManager({ accounts, selectedId, onSelect, o
             </div>;
           })}
         </div>}
-      <div className="payout-security-hint"><ShieldCheck size={15}/><span>New or changed bank details are protected by a 24-hour cooling period. Existing withdrawal requests keep their original payout details.</span></div>\n      {pinConfigured === false && <div className="payout-pin-required">Set your withdrawal PIN before adding, changing or removing payout accounts. <Link href="/dashboard/security/withdrawal-pin">Set withdrawal PIN</Link></div>}\n      {pinConfigured === null && <p className="payout-pin-checking">Checking withdrawal PIN status…</p>}
+      <div className="payout-security-hint"><ShieldCheck size={15}/><span>New or changed bank details are protected by a 24-hour cooling period. Existing withdrawal requests keep their original payout details.</span></div>
+      {pinConfigured === false && <div className="payout-pin-required">Set your withdrawal PIN before adding, changing or removing payout accounts. <Link href="/dashboard/security/withdrawal-pin">Set withdrawal PIN</Link></div>}
+      {pinConfigured === null && <p className="payout-pin-checking">Checking withdrawal PIN status…</p>}
       {message && <p className="payout-inline-success">{message}</p>}
       {mode && <div className="payout-modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget && !busy) close(); }}>
         <div className="payout-modal" role="dialog" aria-modal="true" aria-labelledby="payout-modal-title">
