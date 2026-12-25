@@ -109,6 +109,7 @@ $function$;
 
 -- Beneficiary details are read-only through the Data API. All mutations must pass through the PIN-verifying RPC.
 drop policy if exists users_manage_own_withdrawal_beneficiaries on public.withdrawal_beneficiaries;
+drop policy if exists users_read_own_withdrawal_beneficiaries on public.withdrawal_beneficiaries;
 create policy users_read_own_withdrawal_beneficiaries
 on public.withdrawal_beneficiaries
 for select to authenticated
