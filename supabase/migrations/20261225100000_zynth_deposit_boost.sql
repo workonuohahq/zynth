@@ -134,7 +134,7 @@ begin
    insert into public.zynth_investment_events(investment_id,user_id,strategy_id,event_type,amount,units,nav,metadata) values(inv.id,new.user_id,s.id,'adjusted',new.deposit_boost_amount,bonus_units,s.nav,jsonb_build_object('action','deposit_boost','deposit_request_id',new.id,'campaign_id',new.deposit_boost_campaign_id));
  else
    update public.users set main_wallet_balance=main_wallet_balance+new.deposit_boost_amount,updated_at=now() where id=new.user_id;
-   insert into public.transactions(user_id,type,amount,status,reference,metadata) values(new.user_id,'deposit_boost',new.deposit_boost_amount,'completed','ZYN-BOOST-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),jsonb_build_object('source','deposit_boost','deposit_request_id',new.id,'campaign_id',new.deposit_boost_campaign_id,'bonus_pct',new.deposit_boost_pct));
+   insert into public.transactions(user_id,type,amount,status,reference,metadata) values(new.user_id,'manual_adjustment',new.deposit_boost_amount,'completed','ZYN-BOOST-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12)),jsonb_build_object('source','deposit_boost','deposit_request_id',new.id,'campaign_id',new.deposit_boost_campaign_id,'bonus_pct',new.deposit_boost_pct));
  end if;
  update public.deposit_requests set deposit_boost_applied_at=now() where id=new.id;
  insert into public.notifications(user_id,title,body,type,metadata) values(new.user_id,'Deposit Boost awarded','Your deposit was approved and a promotional bonus of ₦'||to_char(new.deposit_boost_amount,'FM999G999G999G990D00')||' has been added.','deposit',jsonb_build_object('deposit_request_id',new.id,'bonus_amount',new.deposit_boost_amount,'bonus_pct',new.deposit_boost_pct));
