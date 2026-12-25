@@ -100,8 +100,8 @@ begin
  if not found or (c.starts_at is not null and now()<c.starts_at) or (c.ends_at is not null and now()>c.ends_at) then raise exception 'BOOST_CODE_INVALID_OR_EXPIRED'; end if;
  if p_amount<c.min_deposit then raise exception 'BOOST_MINIMUM_NOT_MET'; end if;
  if c.eligibility='new' then raise exception 'BOOST_NOT_ELIGIBLE'; end if;
- if c.max_redemptions is not null and (select count(*) from public.deposit_boost_redemptions where campaign_id=c.id)>=c.max_redemptions then raise exception 'BOOST_LIMIT_REACHED'; end if;
- if (select count(*) from public.deposit_boost_redemptions where campaign_id=c.id and user_id=p_user_id)>=c.per_user_limit then raise exception 'BOOST_ALREADY_USED'; end if;
+ if c.max_redemptions is not null and (select count(*) from public.deposit_boost_redemptions r join public.deposit_requests dr on dr.id=r.deposit_request_id where r.campaign_id=c.id and dr.status in ('pending','confirmed'))>=c.max_redemptions then raise exception 'BOOST_LIMIT_REACHED'; end if;
+ if (select count(*) from public.deposit_boost_redemptions r join public.deposit_requests dr on dr.id=r.deposit_request_id where r.campaign_id=c.id and r.user_id=p_user_id and dr.status in ('pending','confirmed'))>=c.per_user_limit then raise exception 'BOOST_ALREADY_USED'; end if;
  b:=round(p_amount*c.bonus_pct/100,2); if c.max_bonus is not null then b:=least(b,c.max_bonus); end if;
  update public.deposit_requests set deposit_boost_campaign_id=c.id,deposit_boost_code=c.code,deposit_boost_pct=c.bonus_pct,deposit_boost_amount=b where id=d.id returning * into d;
  insert into public.deposit_boost_redemptions(campaign_id,deposit_request_id,user_id,bonus_amount) values(c.id,d.id,p_user_id,b);
