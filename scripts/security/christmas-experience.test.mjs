@@ -7,10 +7,11 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 test("Christmas experience is mounted globally and remains off by default", () => {
   const layout = read("../../app/layout.tsx");
   const experience = read("../../components/zynth-christmas-experience.tsx");
+  const styles = read("../../app/zynth-christmas.css");
   assert.match(layout, /<ZynthChristmasExperience\s*\/>/);
   assert.match(experience, /enabled:false/);
   assert.match(experience, /setInterval\([^]*?30000\)/);
-  assert.match(experience, /prefers-reduced-motion/);
+  assert.match(styles, /prefers-reduced-motion/);
 });
 
 test("Christmas settings are readable only by signed-in users and writable only by active admins", () => {
