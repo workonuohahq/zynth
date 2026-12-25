@@ -28,8 +28,6 @@ test("A new position remains blocked until a full redemption is released", () =>
   assert.match(migration, /r\.status in \('pending', 'approved', 'processing'\)/i);
   assert.match(migration, /perform 1 from public\.users where id = p_user_id for update/i);
   assert.match(migration, /status=case when remaining_units<=0\.000000000001 then 'withdrawn' else 'active' end/i);
-  const admin = read("../../supabase/migrations/20261226000000_placeholder.sql");
-  assert.equal(typeof admin, "string");
 });
 
 test("Top-ups continue to update an existing investment rather than create another position", () => {
