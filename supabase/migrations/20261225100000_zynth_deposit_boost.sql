@@ -144,6 +144,7 @@ end $$;
 drop trigger if exists trg_apply_deposit_boost_after_confirmation on public.deposit_requests;
 create trigger trg_apply_deposit_boost_after_confirmation after update of status on public.deposit_requests
 for each row execute function public.apply_deposit_boost_after_confirmation();
+revoke all on function public.apply_deposit_boost_after_confirmation() from public, anon, authenticated;
 
 create or replace function public.admin_list_deposit_boost_campaigns(p_admin_user_id uuid)
 returns setof public.deposit_boost_campaigns language plpgsql security definer set search_path=public,pg_temp as $$
