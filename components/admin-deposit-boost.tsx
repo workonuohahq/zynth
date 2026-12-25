@@ -16,8 +16,8 @@ export default function AdminDepositBoost(){
  useEffect(()=>{load()},[]);
  const set=(k:string,v:any)=>setForm((x:any)=>({...x,[k]:v}));
  function edit(c:Campaign){setForm({id:c.id,name:c.name,code:c.code,bonusPct:String(c.bonus_pct),minDeposit:String(c.min_deposit),maxBonus:c.max_bonus==null?"":String(c.max_bonus),maxRedemptions:c.max_redemptions==null?"":String(c.max_redemptions),perUserLimit:String(c.per_user_limit),eligibility:c.eligibility,startsAt:local(c.starts_at),endsAt:local(c.ends_at),enabled:c.enabled});setNotice("");}
- function reset(){setForm(empty);setNotice("");}
- async function save(){setBusy(true);setNotice("");try{const r=await fetch("/api/admin/deposit-boost",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({...form,startsAt:form.startsAt?new Date(form.startsAt).toISOString():null,endsAt:form.endsAt?new Date(form.endsAt).toISOString():null})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to save campaign.");setNotice(editing?"Campaign changes saved successfully.":"New campaign created successfully.");reset();await load();}catch(e:any){setNotice(e.message||"Unable to save campaign.");}finally{setBusy(false);}}
+ function reset(){setForm(empty);}
+ async function save(){setBusy(true);setNotice("");try{const r=await fetch("/api/admin/deposit-boost",{method:"PATCH",headers:{"content-type":"application/json"},body:JSON.stringify({...form,startsAt:form.startsAt?new Date(form.startsAt).toISOString():null,endsAt:form.endsAt?new Date(form.endsAt).toISOString():null})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to save campaign.");reset();setNotice(editing?"Campaign changes saved successfully.":"New campaign created successfully.");await load();}catch(e:any){setNotice(e.message||"Unable to save campaign.");}finally{setBusy(false);}}
  const Field=({label,children,hint}:{label:string;children:any;hint?:string})=><label className="db-field"><span>{label}</span>{children}{hint&&<small>{hint}</small>}</label>;
  return <section className="admin-card db-admin">
   <div className="db-admin-head">
