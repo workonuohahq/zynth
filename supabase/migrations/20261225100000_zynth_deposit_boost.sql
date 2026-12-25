@@ -112,7 +112,7 @@ end $$;
 create or replace function public.create_crypto_deposit_request_with_boost(
  p_user_id uuid,p_amount numeric,p_strategy_id uuid,p_investment_id uuid,p_bonus_code text
 ) returns public.deposit_requests
-language plpgsql security definer set search_path=public,pg_temp as $
+language plpgsql security definer set search_path=public,pg_temp as $$
 declare d public.deposit_requests; c public.deposit_boost_campaigns; b numeric; is_topup boolean:=p_investment_id is not null;
 begin
  if auth.uid() is null or auth.uid()<>p_user_id then raise exception 'AUTHORIZATION_REQUIRED'; end if;
@@ -128,7 +128,7 @@ begin
  update public.deposit_requests set deposit_boost_campaign_id=c.id,deposit_boost_code=c.code,deposit_boost_pct=c.bonus_pct,deposit_boost_amount=b where id=d.id returning * into d;
  insert into public.deposit_boost_redemptions(campaign_id,deposit_request_id,user_id,bonus_amount) values(c.id,d.id,p_user_id,b);
  return d;
-end $;
+end $$;
 
 create or replace function public.apply_deposit_boost_after_confirmation()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
