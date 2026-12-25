@@ -15,6 +15,7 @@ export async function POST(req:Request){
     const strategyId=b?.strategyId?String(b.strategyId):"";
     const investmentId=b?.investmentId?String(b.investmentId):"";
     const payCurrency=String(b?.payCurrency||"").toLowerCase().trim();
+    const bonusCode=String(b?.bonusCode||"").trim();
 
     if(!Number.isFinite(amount)||amount<=0) return NextResponse.json({error:"Enter a valid investment amount."},{status:400});
     if((!strategyId&&!investmentId)||(strategyId&&investmentId)) return NextResponse.json({error:"Choose exactly one investment funding target."},{status:400});
@@ -78,9 +79,10 @@ export async function POST(req:Request){
       return NextResponse.json({error:"NOWPayments minimum-payment check is temporarily unavailable. Please try again shortly."},{status:503});
     }
 
-    const {data:deposit,error:depositError}=await client.rpc("create_crypto_deposit_request",{p_user_id:user.id,p_amount:amount,p_strategy_id:strategyId||null,p_investment_id:investmentId||null});
+    const {data:deposit,error:depositError}=await client.rpc("create_crypto_deposit_request_with_boost",{p_user_id:user.id,p_amount:amount,p_strategy_id:strategyId||null,p_investment_id:investmentId||null,p_bonus_code:bonusCode});
     if(depositError){
       const map:any={
+        BOOST_CODE_INVALID_OR_EXPIRED:"That Deposit Boost code is invalid, inactive or expired.",BOOST_MINIMUM_NOT_MET:"This promotion requires a higher qualifying deposit.",BOOST_NOT_ELIGIBLE:"This promotion does not apply to this funding type.",BOOST_LIMIT_REACHED:"This promotion has reached its redemption limit.",BOOST_ALREADY_USED:"You have already used this promotion the maximum number of times.",BOOST_EXCEEDS_STRATEGY_MAXIMUM:"This promotion would exceed the strategy maximum allocation. Choose a smaller amount or another promotion.",STRATEGY_CAPACITY_REACHED:"There is not enough remaining strategy capacity for this bonus.",
         DEPOSITS_DISABLED:"Deposits are temporarily paused.",ACCOUNT_RESTRICTED:"This account is restricted from creating new funding requests.",PENDING_DEPOSIT_EXISTS:"You already have a pending deposit. Check Activity before starting another.",PENDING_WITHDRAWAL_EXISTS:"You have a pending withdrawal. Complete or cancel it before starting a new deposit.",BELOW_MINIMUM:"That amount is below ZYNTH's minimum deposit.",BELOW_MINIMUM_INVESTMENT:"That amount is below this strategy's minimum investment.",ABOVE_MAXIMUM_INVESTMENT:"That amount is above this strategy's maximum investment.",STRATEGY_UNAVAILABLE:"That strategy is no longer available.",FUNDING_TARGET_REQUIRED:"Choose an investment funding target.",MULTIPLE_FUNDING_TARGETS:"Choose only one investment funding target.",INVESTMENT_UNAVAILABLE:"That investment is no longer available.",REDEMPTION_PENDING:"This investment has a pending exit and cannot be topped up.",ACTIVE_POSITION_EXISTS:"You already have an active position in this strategy. Top up the existing position, or fully liquidate it before opening another.",STRATEGY_INVESTMENT_PENDING:"You already have a pending funding request for this strategy. Complete or cancel it before starting another position.",STRATEGY_EXIT_PENDING:"Your full redemption is still awaiting administrator release. You can open a new position after the exit is completed."
       };
       return NextResponse.json({error:map[depositError.message]||depositError.message||"Unable to start crypto funding.",code:depositError.message},{status:400});
