@@ -14,7 +14,7 @@ test("Christmas experience is mounted globally and remains off by default", () =
   assert.match(styles, /prefers-reduced-motion/);
 });
 
-test("Christmas settings are readable only by signed-in users and writable only by active admins", () => {
+test("Christmas settings are publicly readable and writable only by active admins", () => {
   const route = read("../../app/api/christmas/route.ts");
   const migration = read("../../supabase/migrations/20261225110000_zynth_christmas_experience.sql");
   assert.match(route, /getAdminContext\(\)/);
@@ -25,8 +25,8 @@ test("Christmas settings are readable only by signed-in users and writable only 
   assert.match(migration, /for update to authenticated/i);
   assert.match(migration, /public\.zynth_has_role\(auth\.uid\(\),'admin'\)/i);
   assert.match(migration, /with check\(/i);
-  assert.match(migration, /grant select on table public\\.zynth_christmas_experience to anon, authenticated/i);
-  assert.match(migration, /grant update on table public\\.zynth_christmas_experience to authenticated/i);
+  assert.match(migration, /grant select on table public\.zynth_christmas_experience to anon, authenticated/i);
+  assert.match(migration, /grant update on table public\.zynth_christmas_experience to authenticated/i);
   assert.doesNotMatch(migration, /for update to anon/i);
 });
 
