@@ -19,7 +19,7 @@ function errorResponse(code:string, fallback:string) {
   return NextResponse.json({ok:false,code,error:messages[code] || fallback},{status});
 }
 
-async function manage(request:Request, action:"add"|"update"|"delete") {
+async function manage(request:Request, action:"add"|"update"|"remove") {
   const body=await request.json();
   const pin=String(body?.pin||"").trim();
   if(!/^\d{6}$/.test(pin)) return NextResponse.json({ok:false,code:"PIN_MUST_BE_6_DIGITS",error:"Enter your 6-digit withdrawal PIN."},{status:400});
@@ -31,16 +31,16 @@ async function manage(request:Request, action:"add"|"update"|"delete") {
   const accountNumber=String(body?.accountNumber||"").replace(/\D/g,"");
   const accountName=String(body?.accountName||"").trim();
   const beneficiaryId=body?.beneficiaryId ? String(body.beneficiaryId) : null;
-  if(action!=="delete" && (!bankName || !/^[0-9]{10}$/.test(accountNumber) || !accountName)) {
+  if(action!=="remove" && (!bankName || !/^[0-9]{10}$/.test(accountNumber) || !accountName)) {
     return errorResponse("INVALID_BENEFICIARY","Enter valid payout account details.");
   }
   if(action!=="add" && !beneficiaryId) return errorResponse("BENEFICIARY_REQUIRED","Select a payout account.");
 
   const {data,error}=await client.rpc("zynth_manage_withdrawal_beneficiary",{
     p_action:action,p_pin:pin,p_beneficiary_id:beneficiaryId,
-    p_bank_name:action==="delete"?null:bankName,
-    p_account_number:action==="delete"?null:accountNumber,
-    p_account_name:action==="delete"?null:accountName
+    p_bank_name:action==="remove"?null:bankName,
+    p_account_number:action==="remove"?null:accountNumber,
+    p_account_name:action==="remove"?null:accountName
   });
   if(error) {
     const code=String(error.message||"").split(":")[0].trim();
@@ -48,7 +48,7 @@ async function manage(request:Request, action:"add"|"update"|"delete") {
   }
   if(data?.ok===false) return errorResponse(String(data.code||"INVALID_PIN"),"Payout account security verification failed.");
 
-  if(action==="delete") return NextResponse.json({ok:true,beneficiary_id:data.beneficiary_id,deleted:true});
+  if(action==="remove") return NextResponse.json({ok:true,beneficiary_id:data.beneficiary_id,deleted:true});
   const {data:beneficiary,error:readError}=await client.from("withdrawal_beneficiaries")
     .select("id,bank_name,account_number,account_name,is_verified,is_default,created_at,security_locked_until")
     .eq("user_id",user.id).eq("id",data?.beneficiary_id).eq("is_active",true).single();
@@ -79,6 +79,6 @@ export async function PATCH(request:Request){
  catch{return NextResponse.json({ok:false,error:"Unable to update payout account."},{status:500});}
 }
 export async function DELETE(request:Request){
- try{return await manage(request,"delete");}
+ try{return await manage(request,"remove");}
  catch{return NextResponse.json({ok:false,error:"Unable to remove payout account."},{status:500});}
 }
