@@ -16,8 +16,8 @@ revoke all on table public.zynth_christmas_experience from public, anon, authent
 grant select on table public.zynth_christmas_experience to anon, authenticated;
 grant update on table public.zynth_christmas_experience to authenticated;
 grant all on table public.zynth_christmas_experience to service_role;
-drop policy if exists "Authenticated users can read Christmas experience" on public.zynth_christmas_experience;
-create policy "Authenticated users can read Christmas experience" on public.zynth_christmas_experience for select to anon, authenticated using(true);
+drop policy if exists "Public can read Christmas experience" on public.zynth_christmas_experience;
+create policy "Public can read Christmas experience" on public.zynth_christmas_experience for select to anon, authenticated using(true);
 drop policy if exists "Active administrators can update Christmas experience" on public.zynth_christmas_experience;
 create policy "Active administrators can update Christmas experience" on public.zynth_christmas_experience for update to authenticated
 using(public.zynth_has_role(auth.uid(),'admin') and exists(select 1 from public.users u where u.id=auth.uid() and u.account_status='active'))
