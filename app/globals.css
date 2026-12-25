@@ -3256,3 +3256,337 @@ html[data-theme="light"] .risk-avatar{background:#f4ecdc;border-color:#e2d4b9}
 .strategy-nav-start-card span{color:var(--muted);font-size:8px;font-weight:800;letter-spacing:.12em}
 .strategy-nav-start-card strong{font-size:23px;line-height:1.1;letter-spacing:-.04em}
 .strategy-nav-start-card small{max-width:420px;color:var(--muted);font-size:9px;line-height:1.5}
+
+
+/* --------------------------------------------------------------------------
+   ZYNTH theme alignment layer
+   Keep feature stylesheets theme-aware even when their base declarations use
+   fixed dark-mode colours. Presentation only: no application behaviour changes.
+   -------------------------------------------------------------------------- */
+:root{
+  --surface: #101010;
+  --surface-raised: #151515;
+  --surface-subtle: #0d0f0e;
+  --text-primary: #f4f4f2;
+  --foreground: #f3f5f7;
+  --border: rgba(255,255,255,.09);
+  --border-color: #24282d;
+  --card: rgba(255,255,255,.025);
+  --input: rgba(255,255,255,.035);
+  --panel-bg: #111418;
+  --text-color: #f4f5f7;
+  --gold-surface: rgba(214,179,106,.09);
+  --gold-line: rgba(214,179,106,.24);
+  --gold-bright: #d6b36a;
+  --danger: #e58b8b;
+}
+html[data-theme="light"]{
+  --surface: #fffdf8;
+  --surface-raised: #f8f5ee;
+  --surface-subtle: #f4f0e7;
+  --text-primary: #25221c;
+  --foreground: #25221c;
+  --border: rgba(72,61,43,.16);
+  --border-color: #ddd6c8;
+  --card: #fffdf8;
+  --input: #fffefa;
+  --panel-bg: #fffdf8;
+  --text-color: #25221c;
+  --gold-surface: rgba(157,116,45,.09);
+  --gold-line: rgba(157,116,45,.24);
+  --gold-bright: #946b29;
+  --danger: #b94f4f;
+}
+
+/* Member dashboard: goals, notifications, strategy drawers and funding dialogs. */
+html[data-theme="light"] .goal-icon,
+html[data-theme="light"] .notification-icon{
+  background:#f1e8d6;color:#8e692d;
+}
+html[data-theme="light"] .goal-form label>span,
+html[data-theme="light"] .goal-form label em,
+html[data-theme="light"] .goal-input b,
+html[data-theme="light"] .goal-top small,
+html[data-theme="light"] .goal-delete,
+html[data-theme="light"] .goal-amounts span,
+html[data-theme="light"] .goal-bottom,
+html[data-theme="light"] .goal-empty,
+html[data-theme="light"] .notification-copy small,
+html[data-theme="light"] .notification-copy em{
+  color:#777168;
+}
+html[data-theme="light"] .goal-form input,
+html[data-theme="light"] .goal-input{
+  background:#fffefa;border-color:#d9d2c5;color:#25221c;
+}
+html[data-theme="light"] .goal-item{
+  background:#fffefa;border-color:#e1dbd0;
+}
+html[data-theme="light"] .goal-track{background:#e8e2d7}
+html[data-theme="light"] .goal-empty h3{color:#25221c}
+html[data-theme="light"] .goal-note{
+  background:#edf5ee;border-color:#c8dfcc;color:#356a46;
+}
+html[data-theme="light"] .goal-note b{color:#28563a}
+html[data-theme="light"] .goal-note p{color:#587361}
+html[data-theme="light"] .notification-list,
+html[data-theme="light"] .notification-item{border-color:#e5dfd4}
+html[data-theme="light"] .notification-item{color:#25221c}
+html[data-theme="light"] .notification-item.unread{background:#f4f0e7}
+html[data-theme="light"] .manage-investment-trigger-copy b,
+html[data-theme="light"] .strategy-details-trigger-copy b,
+html[data-theme="light"] .strategy-detail-term b,
+html[data-theme="light"] .redemption-activity-trigger-copy b{color:#25221c}
+html[data-theme="light"] .manage-investment-trigger-copy small,
+html[data-theme="light"] .strategy-details-trigger-copy small,
+html[data-theme="light"] .manage-investment-chevron,
+html[data-theme="light"] .strategy-details-chevron,
+html[data-theme="light"] .strategy-detail-term span,
+html[data-theme="light"] .redemption-activity-trigger-copy small{color:#777168}
+html[data-theme="light"] .strategy-detail-term{
+  background:#f8f5ee;border-color:#e1dbd0;
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .wealth-hero{
+  border-color:#d7c59e;
+  background:radial-gradient(ellipse at 78% 0%,rgba(157,116,45,.10),transparent 38%),linear-gradient(120deg,#fffaf0 0%,#f3ead8 58%,#ebe1cb 100%);
+  box-shadow:0 20px 55px rgba(74,58,30,.08);
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .wealth-side{
+  border-color:#ded3bd;background:#f7f0e3;
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero)>.panel,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .dashboard-grid>.panel{
+  border-color:#e2dacb;
+  background:#fffdf8;
+  box-shadow:0 12px 32px rgba(74,58,30,.055);
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .dashboard-grid>.panel:hover{
+  border-color:#cdb77d;box-shadow:0 14px 34px rgba(74,58,30,.09);
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-market-metrics>div,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-details-description,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .investment-action-row,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .health-grid>div,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .activity-row{
+  background:#f8f5ee;border-color:#e4ddcf;
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-details-trigger,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .manage-investment-trigger,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .redemption-activity-trigger{
+  background:#faf6ed;border-color:#e3d8c2;color:#30291e;
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-details-trigger:hover,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .manage-investment-trigger:hover,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .redemption-activity-trigger:hover,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-details-trigger.is-open,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .manage-investment-trigger.is-open,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .redemption-activity-trigger.is-open{
+  background:#f2e9d8;border-color:#d6c39b;
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-details-description p,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-position-locked-copy>p{color:#69645b}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-details-description>span,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-position-locked-copy>span,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-position-manage-link{color:#8e692d}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-position-locked{
+  background:linear-gradient(135deg,rgba(157,116,45,.09),rgba(157,116,45,.025));
+  border-color:rgba(157,116,45,.24);
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-position-lock-icon{
+  background:rgba(157,116,45,.10);border-color:rgba(157,116,45,.22);color:#946b29;
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-exit-pending{
+  background:linear-gradient(135deg,rgba(177,117,44,.10),rgba(177,117,44,.025));
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .premium-empty{
+  background:#fbf8f1;border-color:#d9c9a7;
+}
+
+/* Strategy intelligence, charts and status banners. */
+html[data-theme="light"] .strategy-intelligence-hero>div,
+html[data-theme="light"] .strategy-essentials-grid>div{
+  background:#fffdf8;border-color:#ddd6c8;
+}
+html[data-theme="light"] .strategy-period-tabs button{
+  background:#fffdf8;border-color:#ddd6c8;color:#69645b;
+}
+html[data-theme="light"] .strategy-period-tabs button.active{
+  background:#c9a44a;border-color:#b58d3e;color:#171613;
+}
+html[data-theme="light"] .strategy-chart-empty,
+html[data-theme="light"] .chart-caption{color:#777168}
+html[data-theme="light"] .strategy-capacity-status.open{background:#eaf4ec;color:#287343}
+html[data-theme="light"] .strategy-capacity-status.full{background:#faece9;color:#a8443d}
+html[data-theme="light"] .strategy-freeze-banner{
+  background:#fbefed;border-color:#e7c1bc;color:#8f3732;
+}
+html[data-theme="light"] .strategy-freeze-banner span{color:#765b58}
+
+/* Showcase and loading surfaces. */
+html[data-theme="light"] .zynth-showcase{
+  border-color:#ded2ba;
+  background:radial-gradient(ellipse at 78% 45%,rgba(157,116,45,.10),transparent 48%),linear-gradient(115deg,#fffaf0 0%,#f5efe3 58%,#eee9df 100%);
+  box-shadow:0 18px 44px rgba(74,58,30,.08);
+}
+html[data-theme="light"] .zynth-showcase-copy h2{color:#25221c}
+html[data-theme="light"] .zynth-showcase-copy p{color:#6f695f}
+html[data-theme="light"] .zynth-showcase-icon{
+  background:linear-gradient(145deg,#f0e7d5,#fffdf8);box-shadow:0 12px 30px rgba(74,58,30,.10);
+}
+html[data-theme="light"] .zynth-showcase-dots button{background:#c9c0b2}
+html[data-theme="light"] .zynth-showcase-pause,
+html[data-theme="light"] .zynth-showcase-arrow{
+  border-color:#ddd4c6;background:#fffdf8;color:#625d54;
+}
+html[data-theme="light"] .zynth-showcase-pause:hover,
+html[data-theme="light"] .zynth-showcase-arrow:hover{color:#25221c}
+html[data-theme="light"] .zynth-loader-mark{
+  border-color:#d7c59e;background:linear-gradient(145deg,#fffaf0,#eee5d3);color:#946b29;
+}
+html[data-theme="light"] .zynth-loader-brand{color:#946b29}
+html[data-theme="light"] .zynth-loading-screen strong{color:#25221c}
+html[data-theme="light"] .zynth-loader-track{background:#e5ded1}
+
+/* Toasts and push-notification prompts. */
+html[data-theme="light"] .zynth-toast{
+  background:#fffefa;border-color:#ddd6c8;color:#25221c;
+  box-shadow:0 18px 55px rgba(74,58,30,.16);
+}
+html[data-theme="light"] .zynth-toast-icon{background:#f1e8d6;color:#8e692d}
+html[data-theme="light"] .zynth-toast-copy strong{color:#25221c}
+html[data-theme="light"] .zynth-toast-copy span{color:#69645b}
+html[data-theme="light"] .zynth-toast-close{color:#777168}
+html[data-theme="light"] .zynth-toast-close:hover,
+html[data-theme="light"] .zynth-toast-close:focus-visible{background:#f0ece4;color:#25221c}
+html[data-theme="light"] .zynth-toast-error{background:#fff5f3;border-color:#e7c1bc}
+html[data-theme="light"] .zynth-toast-warning{background:#fff8eb;border-color:#ead7b0}
+html[data-theme="light"] .zynth-toast-success{background:#f1f7f0;border-color:#cfe0cb}
+html[data-theme="light"] .zynth-toast-info{background:#f0f5f8;border-color:#d2e0e8}
+html[data-theme="light"] .zynth-push-reminder{
+  background:linear-gradient(115deg,rgba(157,116,45,.10),#fffdf8 54%,rgba(157,116,45,.045));
+  border-color:rgba(157,116,45,.28);
+}
+html[data-theme="light"] .zynth-push-eyebrow,
+html[data-theme="light"] .zynth-push-reminder-copy>strong{color:#25221c}
+html[data-theme="light"] .zynth-push-reminder-copy p,
+html[data-theme="light"] .zynth-push-guide ol{color:#69645b}
+html[data-theme="light"] .zynth-push-required{background:#f2e9d8;color:#73531f;border-color:#dccaa5}
+html[data-theme="light"] .zynth-push-enable{color:#171108}
+html[data-theme="light"] .zynth-push-guide-button,
+html[data-theme="light"] .zynth-push-minimize{color:#625d54;border-color:#ddd6c8;background:#fffefa}
+html[data-theme="light"] .zynth-push-message,
+html[data-theme="light"] .zynth-push-verified{background:#f1f7f0;color:#356a46;border-color:#cfe0cb}
+html[data-theme="light"] .zynth-push-verified small,
+html[data-theme="light"] .zynth-push-activation-dialog>small,
+html[data-theme="light"] .zynth-push-guide>small{color:#777168}
+html[data-theme="light"] .zynth-push-activation-dialog,
+html[data-theme="light"] .zynth-push-guide{background:#fffefa;color:#25221c;border-color:#ddd6c8}
+html[data-theme="light"] .zynth-push-activation-dialog h2,
+html[data-theme="light"] .zynth-push-guide h2,
+html[data-theme="light"] .zynth-push-guide li strong{color:#25221c}
+html[data-theme="light"] .zynth-push-activation-dialog>p{color:#69645b}
+html[data-theme="light"] .zynth-push-activation-dialog ul{background:#f8f5ee;border-color:#e1dbd0}
+html[data-theme="light"] .zynth-push-activation-dialog li{color:#4f4b43}
+html[data-theme="light"] .zynth-push-later{color:#777168}
+
+/* Security settings and PIN forms. */
+html[data-theme="light"] .security-hero-icon,
+html[data-theme="light"] .security-device-icon{background:#f1e8d6;color:#8e692d;border-color:#e1d3b8}
+html[data-theme="light"] .security-row,
+html[data-theme="light"] .security-pin-status{border-color:#e5dfd4}
+html[data-theme="light"] .security-row-copy small,
+html[data-theme="light"] .security-hero p,
+html[data-theme="light"] .withdraw-pin-row p,
+html[data-theme="light"] .withdraw-note p,
+html[data-theme="light"] .security-pin-status small,
+html[data-theme="light"] .security-2fa p{color:#69645b}
+html[data-theme="light"] .security-tabs button{border-color:#ddd6c8;color:#625d54}
+html[data-theme="light"] .security-tabs button.active{background:#f2e9d8;border-color:#d5c399;color:#73531f}
+html[data-theme="light"] .pin-form input,
+html[data-theme="light"] .withdraw-pin-row input,
+html[data-theme="light"] .security-pin-form input{
+  background:#fffefa;border-color:#d5cfc1;color:#25221c;
+}
+html[data-theme="light"] .danger-outline,
+html[data-theme="light"] .danger-link{color:#a8443d;border-color:#e7c1bc}
+
+/* Admin deposit queue: cards, filters, statuses and supporting text. */
+html[data-theme="light"] .deposits-intro{background:linear-gradient(110deg,#edf5ef,#f7faf7);border-color:#cfe0d3}
+html[data-theme="light"] .deposits-intro strong,
+html[data-theme="light"] .deposits-metric strong,
+html[data-theme="light"] .deposit-person-line>strong,
+html[data-theme="light"] .deposit-amount,
+html[data-theme="light"] .deposit-reference code,
+html[data-theme="light"] .deposit-context b,
+html[data-theme="light"] .deposit-note p,
+html[data-theme="light"] .deposits-empty strong{color:#25221c}
+html[data-theme="light"] .deposits-intro p,
+html[data-theme="light"] .deposits-metric small,
+html[data-theme="light"] .deposits-metric>span:last-child,
+html[data-theme="light"] .deposits-queue-heading p,
+html[data-theme="light"] .deposits-result-count,
+html[data-theme="light"] .deposit-meta,
+html[data-theme="light"] .deposit-reference,
+html[data-theme="light"] .deposit-context,
+html[data-theme="light"] .deposit-note span,
+html[data-theme="light"] .deposits-footer,
+html[data-theme="light"] .deposits-empty p{color:#777168}
+html[data-theme="light"] .deposits-metric,
+html[data-theme="light"] .deposits-queue-heading,
+html[data-theme="light"] .deposits-toolbar,
+html[data-theme="light"] .deposit-item,
+html[data-theme="light"] .deposits-footer{border-color:#e5dfd4}
+html[data-theme="light"] .deposits-metric{background:#fffefa}
+html[data-theme="light"] .deposits-metric-icon,
+html[data-theme="light"] .deposit-avatar,
+html[data-theme="light"] .deposits-empty>div{background:#f0ece4;color:#777168}
+html[data-theme="light"] .deposits-search,
+html[data-theme="light"] .deposits-filter{background:#fffefa;border-color:#d9d2c5;color:#777168}
+html[data-theme="light"] .deposits-search input,
+html[data-theme="light"] .deposits-filter select{background:transparent!important;color:#25221c!important}
+html[data-theme="light"] .deposits-filter option{background:#fffefa;color:#25221c}
+html[data-theme="light"] .deposit-reference button{border-color:#ddd6c8;color:#777168}
+html[data-theme="light"] .deposit-reference button:hover{background:#f0ece4;color:#25221c}
+html[data-theme="light"] .deposit-note{background:#fff8eb}
+html[data-theme="light"] .deposit-note.admin{background:#f0f5fa}
+html[data-theme="light"] .deposit-status{background:#f0ece4;color:#625d54}
+html[data-theme="light"] .deposit-status.pending{background:#fff3dd;color:#94621e}
+html[data-theme="light"] .deposit-status.confirmed{background:#eaf4ec;color:#287343}
+html[data-theme="light"] .deposit-status.cancelled,
+html[data-theme="light"] .deposit-status.rejected,
+html[data-theme="light"] .deposit-status.void{background:#faece9;color:#a8443d}
+
+/* App Lock remains legible in either theme, including standalone lock screens. */
+html[data-theme="light"] .zynth-lock-screen{
+  background:radial-gradient(circle at 50% 0,#eee2c9 0,transparent 42%),#f4f1ea;
+}
+html[data-theme="light"] .zynth-lock-card{
+  background:#fffefa;border-color:#ddd6c8;color:#25221c;
+  box-shadow:0 25px 70px rgba(74,58,30,.14);
+}
+html[data-theme="light"] .zynth-lock-card h1{color:#25221c}
+html[data-theme="light"] .zynth-lock-card p,
+html[data-theme="light"] .zynth-lock-foot,
+html[data-theme="light"] .zynth-lock-text-button,
+html[data-theme="light"] .app-lock-inputs label,
+html[data-theme="light"] .app-lock-pattern-setup>p{color:#69645b}
+html[data-theme="light"] .zynth-lock-form input,
+html[data-theme="light"] .app-lock-inputs input{
+  background:#fffefa;border-color:#d5cfc1;color:#25221c;
+}
+html[data-theme="light"] .zynth-lock-device,
+html[data-theme="light"] .app-lock-methods button{
+  background:#f8f5ee;border-color:#ddd6c8;color:#625d54;
+}
+html[data-theme="light"] .app-lock-methods button.active{
+  background:#f2e9d8;border-color:#c9ad72;color:#73531f;
+}
+html[data-theme="light"] .zynth-pattern-grid button{
+  background:#f8f5ee;border-color:#d5cfc1;color:#946b29;
+}
+html[data-theme="light"] .zynth-pattern-grid button.selected{background:#c9a44a;border-color:#b58d3e;color:#171613}
+html[data-theme="light"] .zynth-lock-error{background:#fff1ef;color:#a8443d;border:1px solid #e7c1bc}
+
+/* Human-verification widget uses the same shared theme tokens. */
+html[data-theme="light"] .zhc-error{color:#a8443d}
+html[data-theme="light"] .zhc-spinner{border-color:#e1dbd0;border-top-color:#946b29}
