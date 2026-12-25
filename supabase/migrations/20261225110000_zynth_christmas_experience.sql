@@ -12,7 +12,7 @@ create table if not exists public.zynth_christmas_experience (
 );
 insert into public.zynth_christmas_experience(singleton) values(true) on conflict(singleton) do nothing;
 alter table public.zynth_christmas_experience enable row level security;
-revoke all on table public.zynth_christmas_experience from public,anon;
+revoke all on table public.zynth_christmas_experience from public, anon, authenticated, service_role;
 grant select,update on table public.zynth_christmas_experience to authenticated;
 grant all on table public.zynth_christmas_experience to service_role;
 drop policy if exists "Authenticated users can read Christmas experience" on public.zynth_christmas_experience;
