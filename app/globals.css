@@ -3256,3 +3256,185 @@ html[data-theme="light"] .risk-avatar{background:#f4ecdc;border-color:#e2d4b9}
 .strategy-nav-start-card span{color:var(--muted);font-size:8px;font-weight:800;letter-spacing:.12em}
 .strategy-nav-start-card strong{font-size:23px;line-height:1.1;letter-spacing:-.04em}
 .strategy-nav-start-card small{max-width:420px;color:var(--muted);font-size:9px;line-height:1.5}
+
+/* Theme-aware rules for legacy global components; shared tokens own the palette. */
+html[data-theme="light"] .manage-investment-trigger-copy b,
+html[data-theme="light"] .strategy-details-trigger-copy b,
+html[data-theme="light"] .strategy-detail-term b,
+html[data-theme="light"] .redemption-activity-trigger-copy b{color:var(--theme-text)}
+html[data-theme="light"] .manage-investment-trigger-copy small,
+html[data-theme="light"] .strategy-details-trigger-copy small,
+html[data-theme="light"] .manage-investment-chevron,
+html[data-theme="light"] .strategy-details-chevron,
+html[data-theme="light"] .strategy-detail-term span,
+html[data-theme="light"] .redemption-activity-trigger-copy small{color:var(--theme-muted)}
+html[data-theme="light"] .strategy-detail-term{
+  background:var(--theme-raised);border-color:var(--theme-border);
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .wealth-hero{
+  border-color:var(--theme-border);
+  background:radial-gradient(ellipse at 78% 0%,rgba(157,116,45,.10),transparent 38%),linear-gradient(120deg,#fffaf0 0%,var(--theme-raised) 58%,var(--theme-raised) 100%);
+  box-shadow:0 20px 55px rgba(74,58,30,.08);
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .wealth-side{
+  border-color:var(--theme-border);background:var(--theme-raised);
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero)>.panel,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .dashboard-grid>.panel{
+  border-color:var(--theme-border);
+  background:var(--theme-surface);
+  box-shadow:0 12px 32px rgba(74,58,30,.055);
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .dashboard-grid>.panel:hover{
+  border-color:#cdb77d;box-shadow:0 14px 34px rgba(74,58,30,.09);
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-market-metrics>div,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-details-description,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .investment-action-row,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .health-grid>div,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .activity-row{
+  background:var(--theme-raised);border-color:var(--theme-border);
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-details-trigger,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .manage-investment-trigger,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .redemption-activity-trigger{
+  background:var(--theme-raised);border-color:var(--theme-border);color:var(--theme-text);
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-details-trigger:hover,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .manage-investment-trigger:hover,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .redemption-activity-trigger:hover,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-details-trigger.is-open,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .manage-investment-trigger.is-open,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .redemption-activity-trigger.is-open{
+  background:var(--theme-accent-soft);border-color:var(--theme-border);
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-details-description p,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-position-locked-copy>p{color:var(--theme-muted)}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-details-description>span,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-position-locked-copy>span,
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-position-manage-link{color:#8e692d}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-position-locked{
+  background:linear-gradient(135deg,rgba(157,116,45,.09),rgba(157,116,45,.025));
+  border-color:rgba(157,116,45,.24);
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-position-lock-icon{
+  background:rgba(157,116,45,.10);border-color:rgba(157,116,45,.22);color:#946b29;
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .strategy-exit-pending{
+  background:linear-gradient(135deg,rgba(177,117,44,.10),rgba(177,117,44,.025));
+}
+html[data-theme="light"] .dashboard-content:has(.wealth-hero) .premium-empty{
+  background:var(--theme-surface);border-color:var(--theme-border);
+}
+
+/* Strategy intelligence, charts and status banners. */
+html[data-theme="light"] .strategy-intelligence-hero>div,
+html[data-theme="light"] .strategy-essentials-grid>div{
+  background:var(--theme-surface);border-color:var(--theme-border);
+}
+html[data-theme="light"] .strategy-period-tabs button{
+  background:var(--theme-surface);border-color:var(--theme-border);color:var(--theme-muted);
+}
+html[data-theme="light"] .strategy-period-tabs button.active{
+  background:#c9a44a;border-color:#b58d3e;color:#171613;
+}
+html[data-theme="light"] .strategy-chart-empty,
+html[data-theme="light"] .chart-caption{color:var(--theme-muted)}
+html[data-theme="light"] .strategy-capacity-status.open{background:#eaf4ec;color:#287343}
+html[data-theme="light"] .strategy-capacity-status.full{background:#faece9;color:var(--theme-danger-text)}
+html[data-theme="light"] .strategy-freeze-banner{
+  background:#fbefed;border-color:#e7c1bc;color:#8f3732;
+}
+html[data-theme="light"] .strategy-freeze-banner span{color:var(--theme-muted)}
+
+/* Showcase and loading surfaces. */
+html[data-theme="light"] .zynth-showcase{
+  border-color:var(--theme-border);
+  background:radial-gradient(ellipse at 78% 45%,rgba(157,116,45,.10),transparent 48%),linear-gradient(115deg,#fffaf0 0%,var(--theme-raised) 58%,var(--theme-raised) 100%);
+  box-shadow:0 18px 44px rgba(74,58,30,.08);
+}
+html[data-theme="light"] .zynth-showcase-copy h2{color:var(--theme-text)}
+html[data-theme="light"] .zynth-showcase-copy p{color:var(--theme-muted)}
+html[data-theme="light"] .zynth-showcase-icon{
+  background:linear-gradient(145deg,#f0e7d5,var(--theme-surface));box-shadow:0 12px 30px rgba(74,58,30,.10);
+}
+html[data-theme="light"] .zynth-showcase-dots button{background:#c9c0b2}
+html[data-theme="light"] .zynth-showcase-pause,
+html[data-theme="light"] .zynth-showcase-arrow{
+  border-color:#ddd4c6;background:var(--theme-surface);color:var(--theme-muted);
+}
+html[data-theme="light"] .zynth-showcase-pause:hover,
+html[data-theme="light"] .zynth-showcase-arrow:hover{color:var(--theme-text)}
+html[data-theme="light"] .zynth-loader-mark{
+  border-color:var(--theme-border);background:linear-gradient(145deg,#fffaf0,#eee5d3);color:#946b29;
+}
+html[data-theme="light"] .zynth-loader-brand{color:#946b29}
+html[data-theme="light"] .zynth-loading-screen strong{color:var(--theme-text)}
+html[data-theme="light"] .zynth-loader-track{background:#e5ded1}
+
+/* Toasts and push-notification prompts. */
+html[data-theme="light"] .zynth-toast{
+  background:var(--theme-surface);border-color:var(--theme-border);color:var(--theme-text);
+  box-shadow:0 18px 55px rgba(74,58,30,.16);
+}
+html[data-theme="light"] .zynth-toast-icon{background:var(--theme-accent-soft);color:#8e692d}
+html[data-theme="light"] .zynth-toast-copy strong{color:var(--theme-text)}
+html[data-theme="light"] .zynth-toast-copy span{color:var(--theme-muted)}
+html[data-theme="light"] .zynth-toast-close{color:var(--theme-muted)}
+html[data-theme="light"] .zynth-toast-close:hover,
+html[data-theme="light"] .zynth-toast-close:focus-visible{background:var(--theme-raised);color:var(--theme-text)}
+html[data-theme="light"] .zynth-toast-error{background:var(--theme-danger-bg);border-color:#e7c1bc}
+html[data-theme="light"] .zynth-toast-warning{background:#fff8eb;border-color:#ead7b0}
+html[data-theme="light"] .zynth-toast-success{background:#f1f7f0;border-color:#cfe0cb}
+html[data-theme="light"] .zynth-toast-info{background:#f0f5f8;border-color:#d2e0e8}
+html[data-theme="light"] .zynth-push-reminder{
+  background:linear-gradient(115deg,rgba(157,116,45,.10),var(--theme-surface) 54%,rgba(157,116,45,.045));
+  border-color:rgba(157,116,45,.28);
+}
+html[data-theme="light"] .zynth-push-eyebrow,
+html[data-theme="light"] .zynth-push-reminder-copy>strong{color:var(--theme-text)}
+html[data-theme="light"] .zynth-push-reminder-copy p,
+html[data-theme="light"] .zynth-push-guide ol{color:var(--theme-muted)}
+html[data-theme="light"] .zynth-push-required{background:var(--theme-accent-soft);color:#73531f;border-color:#dccaa5}
+html[data-theme="light"] .zynth-push-enable{color:#171108}
+html[data-theme="light"] .zynth-push-guide-button,
+html[data-theme="light"] .zynth-push-minimize{color:var(--theme-muted);border-color:var(--theme-border);background:var(--theme-surface)}
+html[data-theme="light"] .zynth-push-message,
+html[data-theme="light"] .zynth-push-verified{background:#f1f7f0;color:#356a46;border-color:#cfe0cb}
+html[data-theme="light"] .zynth-push-verified small,
+html[data-theme="light"] .zynth-push-activation-dialog>small,
+html[data-theme="light"] .zynth-push-guide>small{color:var(--theme-muted)}
+html[data-theme="light"] .zynth-push-activation-dialog,
+html[data-theme="light"] .zynth-push-guide{background:var(--theme-surface);color:var(--theme-text);border-color:var(--theme-border)}
+html[data-theme="light"] .zynth-push-activation-dialog h2,
+html[data-theme="light"] .zynth-push-guide h2,
+html[data-theme="light"] .zynth-push-guide li strong{color:var(--theme-text)}
+html[data-theme="light"] .zynth-push-activation-dialog>p{color:var(--theme-muted)}
+html[data-theme="light"] .zynth-push-activation-dialog ul{background:var(--theme-raised);border-color:var(--theme-border)}
+html[data-theme="light"] .zynth-push-activation-dialog li{color:var(--theme-muted)}
+html[data-theme="light"] .zynth-push-later{color:var(--theme-muted)}
+
+/* Security settings and PIN forms. */
+html[data-theme="light"] .security-hero-icon,
+html[data-theme="light"] .security-device-icon{background:var(--theme-accent-soft);color:#8e692d;border-color:#e1d3b8}
+html[data-theme="light"] .security-row,
+html[data-theme="light"] .security-pin-status{border-color:#e5dfd4}
+html[data-theme="light"] .security-row-copy small,
+html[data-theme="light"] .security-hero p,
+html[data-theme="light"] .withdraw-pin-row p,
+html[data-theme="light"] .withdraw-note p,
+html[data-theme="light"] .security-pin-status small,
+html[data-theme="light"] .security-2fa p{color:var(--theme-muted)}
+html[data-theme="light"] .security-tabs button{border-color:var(--theme-border);color:var(--theme-muted)}
+html[data-theme="light"] .security-tabs button.active{background:var(--theme-accent-soft);border-color:#d5c399;color:#73531f}
+html[data-theme="light"] .pin-form input,
+html[data-theme="light"] .withdraw-pin-row input,
+html[data-theme="light"] .security-pin-form input{
+  background:var(--theme-surface);border-color:var(--theme-border);color:var(--theme-text);
+}
+html[data-theme="light"] .danger-outline,
+html[data-theme="light"] .danger-link{color:var(--theme-danger-text);border-color:#e7c1bc}
+
+/* Human-verification widget uses the same shared theme tokens. */
+html[data-theme="light"] .zhc-error{color:var(--theme-danger-text)}
+html[data-theme="light"] .zhc-spinner{border-color:var(--theme-border);border-top-color:#946b29}
