@@ -1,3 +1,40 @@
+-- The existing capacity helper's legacy note matching does not reliably identify
+-- every pending allocation/top-up. Resolve pending reservations from the deposit
+-- transaction metadata and include the current request exactly once.
+create or replace function private.zynth_deposit_boost_capacity_check(
+ p_strategy_id uuid,p_deposit_request_id uuid,p_bonus_amount numeric
+) returns void
+language plpgsql security definer set search_path=public,private,pg_temp as $$
+declare s public.zynth_strategies%rowtype; v_aum numeric; v_reserved numeric; v_current numeric;
+begin
+ if p_bonus_amount is null or p_bonus_amount<=0 then return; end if;
+ select * into s from public.zynth_strategies where id=p_strategy_id for update;
+ if not found or s.status<>'active' then raise exception 'STRATEGY_UNAVAILABLE'; end if;
+ if s.maximum_capacity is null then return; end if;
+ select coalesce(sum(i.units*s.nav),0) into v_aum
+ from public.zynth_investments i where i.strategy_id=s.id and i.status='active';
+ select coalesce(sum(d.amount),0) into v_reserved
+ from public.deposit_requests d
+ join public.transactions tx on tx.reference=d.reference and tx.type='deposit'
+ where d.status='pending' and d.id<>p_deposit_request_id
+ and (
+  tx.metadata->>'strategy_id'=s.id::text
+  or (
+   nullif(tx.metadata->>'investment_id','') is not null
+   and exists(
+    select 1 from public.zynth_investments i
+    where i.id=(tx.metadata->>'investment_id')::uuid and i.strategy_id=s.id
+   )
+  )
+ );
+ select amount into v_current from public.deposit_requests where id=p_deposit_request_id and status='pending' for update;
+ if not found then raise exception 'DEPOSIT_REQUEST_NOT_PENDING'; end if;
+ if v_aum+v_reserved+v_current+p_bonus_amount>s.maximum_capacity then
+  raise exception 'STRATEGY_CAPACITY_REACHED';
+ end if;
+end $$;
+revoke all on function private.zynth_deposit_boost_capacity_check(uuid,uuid,numeric) from public,anon,authenticated;
+
 -- Prevent promotional bonuses from creating requests that cannot fit strategy limits.
 create or replace function public.create_deposit_request_with_boost(
  p_user_id uuid,p_amount numeric,p_method text,p_strategy_id uuid,p_bonus_code text
@@ -19,7 +56,7 @@ begin
   select * into s from public.zynth_strategies where id=p_strategy_id for update;
   if not found or s.status<>'active' then raise exception 'STRATEGY_UNAVAILABLE'; end if;
   if s.maximum_investment is not null and p_amount+b>s.maximum_investment then raise exception 'BOOST_EXCEEDS_STRATEGY_MAXIMUM'; end if;
-  perform public.zynth_strategy_capacity_check(s.id,b);
+  perform private.zynth_deposit_boost_capacity_check(s.id,d.id,b);
  end if;
  update public.deposit_requests set deposit_boost_campaign_id=c.id,deposit_boost_code=c.code,deposit_boost_pct=c.bonus_pct,deposit_boost_amount=b where id=d.id returning * into d;
  insert into public.deposit_boost_redemptions(campaign_id,deposit_request_id,user_id,bonus_amount) values(c.id,d.id,p_user_id,b);
@@ -47,7 +84,7 @@ begin
  select * into s from public.zynth_strategies where id=inv.strategy_id for update;
  if not found or s.status<>'active' then raise exception 'STRATEGY_UNAVAILABLE'; end if;
  if s.maximum_investment is not null and inv.principal_remaining+p_amount+b>s.maximum_investment then raise exception 'BOOST_EXCEEDS_STRATEGY_MAXIMUM'; end if;
- perform public.zynth_strategy_capacity_check(s.id,b);
+ perform private.zynth_deposit_boost_capacity_check(s.id,d.id,b);
  update public.deposit_requests set deposit_boost_campaign_id=c.id,deposit_boost_code=c.code,deposit_boost_pct=c.bonus_pct,deposit_boost_amount=b where id=d.id returning * into d;
  insert into public.deposit_boost_redemptions(campaign_id,deposit_request_id,user_id,bonus_amount) values(c.id,d.id,p_user_id,b);
  return d;
@@ -80,7 +117,7 @@ begin
   if not found or s.status<>'active' then raise exception 'STRATEGY_UNAVAILABLE'; end if;
   if s.maximum_investment is not null and p_amount+b>s.maximum_investment then raise exception 'BOOST_EXCEEDS_STRATEGY_MAXIMUM'; end if;
  end if;
- perform public.zynth_strategy_capacity_check(s.id,b);
+ perform private.zynth_deposit_boost_capacity_check(s.id,d.id,b);
  update public.deposit_requests set deposit_boost_campaign_id=c.id,deposit_boost_code=c.code,deposit_boost_pct=c.bonus_pct,deposit_boost_amount=b where id=d.id returning * into d;
  insert into public.deposit_boost_redemptions(campaign_id,deposit_request_id,user_id,bonus_amount) values(c.id,d.id,p_user_id,b);
  return d;
