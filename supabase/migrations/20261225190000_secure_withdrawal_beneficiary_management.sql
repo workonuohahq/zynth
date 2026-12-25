@@ -76,3 +76,33 @@ $function$;
 revoke all on function public.zynth_manage_withdrawal_beneficiary(text,text,uuid,text,text,text) from public, anon;
 grant execute on function public.zynth_manage_withdrawal_beneficiary(text,text,uuid,text,text,text) to authenticated;
 revoke all on function public.zynth_add_withdrawal_beneficiary(text,text,text) from public, anon, authenticated;
+
+-- Removed payout accounts cannot be used for newly submitted withdrawals.
+create or replace function public.request_withdrawal_by_source(
+ p_user_id uuid,p_amount numeric,p_beneficiary_id uuid,p_source text,p_pin text
+) returns jsonb language plpgsql security definer set search_path=''
+as $function$
+declare v_risk public.zynth_risk_scores%rowtype; v_result jsonb; v_intent jsonb; v_locked timestamptz;
+begin
+ if auth.uid() is null or auth.uid()<>p_user_id then raise exception 'AUTHORIZATION_REQUIRED'; end if;
+ if not public.zynth_kyc_is_complete(p_user_id) then raise exception 'KYC_REQUIRED'; end if;
+ if not public.zynth_withdrawal_pin_check(p_pin) then
+  select zp.locked_until into v_locked from public.zynth_withdrawal_pins zp where zp.user_id=p_user_id;
+  return jsonb_build_object('ok',false,'code',case when v_locked is not null and v_locked>now() then 'PIN_LOCKED' else 'INVALID_PIN' end);
+ end if;
+ if not exists(select 1 from public.withdrawal_beneficiaries where id=p_beneficiary_id and user_id=p_user_id and is_active=true) then raise exception 'BENEFICIARY_NOT_FOUND'; end if;
+ if exists(select 1 from public.withdrawal_beneficiaries where id=p_beneficiary_id and user_id=p_user_id and security_locked_until is not null and security_locked_until>now()) then raise exception 'BENEFICIARY_COOLING_DOWN'; end if;
+ v_intent:=public.zynth_risk_record_system_event(p_user_id,'WITHDRAWAL_INTENT','withdrawal_security','beneficiary',p_beneficiary_id::text,NULL,NULL,NULL,jsonb_build_object('amount',p_amount,'source',p_source));
+ select * into v_risk from public.zynth_risk_scores where user_id=p_user_id;
+ if coalesce(v_risk.classification,'LOW')='CRITICAL' then
+  insert into public.zynth_withdrawal_security_events(user_id,event_type,risk_score,metadata) values(p_user_id,'withdrawal_blocked_pin',coalesce(v_risk.score,0),jsonb_build_object('reason','CRITICAL_RISK_RESTRICTION'));
+  raise exception 'WITHDRAWAL_RISK_REVIEW_REQUIRED';
+ end if;
+ v_result:=public.request_withdrawal_by_source(p_user_id,p_amount,p_beneficiary_id,p_source);
+ if coalesce(v_risk.classification,'LOW')='HIGH' and coalesce((v_result->>'withdrawal_id'),'')<>'' then
+  update public.withdrawal_requests set status='under_review',metadata=coalesce(metadata,'{}'::jsonb)||jsonb_build_object('risk_review_required',true,'risk_score',v_risk.score,'risk_classification',v_risk.classification) where id=(v_result->>'withdrawal_id')::uuid;
+  v_result:=v_result||jsonb_build_object('status','under_review','risk_review_required',true);
+ end if;
+ return v_result;
+end;
+$function$;
