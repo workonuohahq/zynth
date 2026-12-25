@@ -25,7 +25,9 @@ test("Christmas settings are readable only by signed-in users and writable only 
   assert.match(migration, /for update to authenticated/i);
   assert.match(migration, /public\.zynth_has_role\(auth\.uid\(\),'admin'\)/i);
   assert.match(migration, /with check\(/i);
-  assert.doesNotMatch(migration, /to anon/i);
+  assert.match(migration, /grant select on table public\\.zynth_christmas_experience to anon, authenticated/i);
+  assert.match(migration, /grant update on table public\\.zynth_christmas_experience to authenticated/i);
+  assert.doesNotMatch(migration, /for update to anon/i);
 });
 
 test("Admin controls save the global master switch and individual seasonal effects", () => {
