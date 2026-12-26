@@ -14,7 +14,7 @@ export default function HorizontalLoopCarousel({ children, label, interval = 650
   const [height, setHeight] = useState<number>();
   const [reducedMotion, setReducedMotion] = useState(false);
   const [transitioning, setTransitioning] = useState(true);
-  const activeRef = useRef<HTMLDivElement | null>(null);
+  const activeRef = useRef<HTMLDivElement | null>(null);\n  const touchStartX = useRef<number | null>(null);
   const count = slides.length;
   const canSlide = count > 1;
   const current = count ? (position === 0 ? count - 1 : position === count + 1 ? 0 : position - 1) : 0;
