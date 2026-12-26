@@ -22,6 +22,18 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
   const [partnerCode] = useState(zpaCode || "");
   const onChallengeAnswer = useCallback((id: string, value: string) => { setChallengeId(id); setAnswer(value); }, []);
 
+  function persistPendingAttribution(sessionUser?: any) {
+    const metadata = sessionUser?.user_metadata || {};
+    if (!partnerCode && !localStorage.getItem("zynth_referral_code")) {
+      const code = refCode || metadata.zynth_referral_code || "";
+      if (code) localStorage.setItem("zynth_referral_code", code);
+    }
+    if (!localStorage.getItem("zynth_zpa_code")) {
+      const code = partnerCode || metadata.zynth_zpa_code || "";
+      if (code) localStorage.setItem("zynth_zpa_code", code);
+    }
+  }
+
   async function applyAttribution(sessionUser?: any) {
     const metadata = sessionUser?.user_metadata || {};
     const code = partnerCode ? "" : (refCode || localStorage.getItem("zynth_referral_code") || metadata.zynth_referral_code || "");
@@ -75,6 +87,7 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
             const sessionResult = await sessionResponse.json().catch(() => ({}));
             if (!sessionResponse.ok) {
               if (sessionResponse.status === 403) {
+                persistPendingAttribution(data.user);
                 await clearPwaCredential();
                 router.replace("/pwa-boot?next=%2Fdashboard");
                 return;
@@ -84,6 +97,7 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
               return;
             }
           } else {
+            persistPendingAttribution(data.user);
             router.replace("/pwa-boot?next=%2Fdashboard");
             return;
           }
@@ -120,6 +134,7 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
           const sessionResult = await sessionResponse.json().catch(() => ({}));
           if (!sessionResponse.ok) {
             if (sessionResponse.status === 403) {
+              persistPendingAttribution(data.user);
               await clearPwaCredential();
               router.replace("/pwa-boot?next=%2Fdashboard");
               return;
@@ -129,6 +144,7 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
             return;
           }
         } else {
+          persistPendingAttribution(data.user);
           router.replace("/pwa-boot?next=%2Fdashboard");
           return;
         }
