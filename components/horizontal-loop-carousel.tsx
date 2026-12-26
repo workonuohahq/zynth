@@ -75,7 +75,7 @@ export default function HorizontalLoopCarousel({ children, label, interval = 650
         <div
           className="horizontal-loop-track"
           style={{
-            transform: `translate3d(-${position * 100}%, 0, 0)`,
+            transform: `translate3d(-${(canSlide ? position : 0) * 100}%, 0, 0)`,
             transition: transitioning && !reducedMotion ? "transform 720ms cubic-bezier(.22,.78,.2,1)" : "none",
           }}
           onTransitionEnd={finishTransition}
