@@ -58,7 +58,11 @@ where s.id = r.id and r.rn > 3;
 
 with ranked as (
   select id, row_number() over (
-    partition by user_id order by last_seen_at desc nulls last, first_seen_at desc
+    partition by user_id order by exists (
+      select 1 from public.zynth_security_sessions s
+      where s.user_id = d.user_id and s.device_id = d.id
+        and s.revoked_at is null and s.current = true
+    ) desc, (d.revoked_at is null) desc, last_seen_at desc nulls last, first_seen_at desc
   ) as rn
   from public.zynth_security_devices
 )
@@ -70,7 +74,7 @@ where d.id = r.id and r.rn > 3;
 with ranked as (
   select p.id, row_number() over (
     partition by p.user_id
-    order by exists (
+    order by (p.revoked_at is null) desc, exists (
       select 1 from public.zynth_security_sessions s
       where s.user_id = p.user_id
         and s.session_key_hash = p.token_hash
@@ -221,7 +225,11 @@ begin
 
   with ranked as (
     select id, row_number() over (
-      partition by user_id order by last_seen_at desc nulls last, first_seen_at desc
+      partition by user_id order by exists (
+      select 1 from public.zynth_security_sessions s
+      where s.user_id = d.user_id and s.device_id = d.id
+        and s.revoked_at is null and s.current = true
+    ) desc, (d.revoked_at is null) desc, last_seen_at desc nulls last, first_seen_at desc
     ) as rn
     from public.zynth_security_devices
     where user_id = v_user
@@ -233,7 +241,7 @@ begin
   with ranked as (
     select p.id, row_number() over (
       partition by p.user_id
-      order by exists (
+      order by (p.revoked_at is null) desc, exists (
         select 1 from public.zynth_security_sessions s
         where s.user_id = p.user_id
           and s.session_key_hash = p.token_hash
