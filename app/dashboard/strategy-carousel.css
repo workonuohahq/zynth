@@ -1,0 +1,18 @@
+.vertical-loop{position:relative;min-width:0}
+.vertical-loop-viewport{position:relative;overflow:hidden;min-width:0;transition:height .35s ease}
+.vertical-loop-track{display:flex;flex-direction:column;width:100%;will-change:transform}
+.vertical-loop-slide{flex:0 0 auto;width:100%;min-width:0}
+.vertical-loop-slide>.panel,.vertical-loop-slide>.strategy-market-card{width:100%;margin:0}
+.vertical-loop-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 4px 0}
+.vertical-loop-dots{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}
+.vertical-loop-dots button{width:7px;height:7px;padding:0;border:0;border-radius:99px;background:var(--muted,#858585);opacity:.38;transition:width .25s ease,opacity .25s ease,background .25s ease}
+.vertical-loop-dots button.active{width:22px;opacity:1;background:var(--gold,#d6b36a)}
+.vertical-loop-actions{display:flex;align-items:center;gap:6px;color:var(--muted,#858585);font-size:10px;font-variant-numeric:tabular-nums}
+.vertical-loop-actions i{font-style:normal;opacity:.5;padding:0 2px}
+.vertical-loop-actions button{width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--border-color,#292929);border-radius:9px;background:var(--panel-bg,#101010);color:var(--text-color,#f4f4f2);transition:border-color .2s ease,background .2s ease}
+.vertical-loop-actions button:hover{border-color:var(--gold,#d6b36a);background:var(--theme-accent-soft,#262017)}
+.vertical-loop-actions button:focus-visible,.vertical-loop-dots button:focus-visible{outline:2px solid var(--gold,#d6b36a);outline-offset:3px}
+.active-position-carousel .vertical-loop-viewport{border-radius:15px}
+.live-strategy-carousel .vertical-loop-viewport{border-radius:15px}
+@media(max-width:760px){.vertical-loop-controls{padding-top:10px}.vertical-loop-actions button{width:32px;height:32px}.vertical-loop-dots{gap:6px}}
+@media(prefers-reduced-motion:reduce){.vertical-loop-viewport,.vertical-loop-dots button,.vertical-loop-actions button{transition:none!important}.vertical-loop-track{will-change:auto}}
