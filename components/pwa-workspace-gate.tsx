@@ -24,14 +24,18 @@ export default function PwaWorkspaceGate({ children }: { children: React.ReactNo
           window.location.replace("/login?reason=session_replaced");
           return;
         }
-        if (!response.ok) {
+        if (response.status === 403) {
           await clearPwaCredential();
+          window.location.replace("/pwa-boot?next=" + encodeURIComponent(window.location.pathname + window.location.search));
+          return;
+        }
+        if (!response.ok) {
           window.location.replace("/pwa-boot?next=" + encodeURIComponent(window.location.pathname + window.location.search));
           return;
         }
         if (!cancelled) setReady(true);
       } catch {
-        if (!cancelled) window.location.replace(installUrl());
+        if (!cancelled) window.location.replace("/pwa-boot?next=" + encodeURIComponent(window.location.pathname + window.location.search));
       }
     }
     void verify();
