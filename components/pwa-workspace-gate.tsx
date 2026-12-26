@@ -15,7 +15,7 @@ export default function PwaWorkspaceGate({ children }: { children: React.ReactNo
     async function verify() {
       if (!isPwaStandalone()) { window.location.replace(installUrl()); return; }
       const token = await loadPwaCredential();
-      if (!token) { window.location.replace(installUrl()); return; }
+      if (!token) { window.location.replace("/pwa-boot?next=" + encodeURIComponent(window.location.pathname + window.location.search)); return; }
 
       try {
         const response = await pwaFetch("/api/pwa/validate", { cache: "no-store" });
