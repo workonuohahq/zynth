@@ -76,13 +76,16 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
             if (!sessionResponse.ok) {
               if (sessionResponse.status === 403) {
                 await clearPwaCredential();
-                router.replace("/install?next=%2Fdashboard");
+                router.replace("/pwa-boot?next=%2Fdashboard");
                 return;
               }
               await supabase.auth.signOut({ scope: "local" });
               setMessage(sessionResult.error || "We could not secure this device session. Please sign in again.");
               return;
             }
+          } else {
+            router.replace("/pwa-boot?next=%2Fdashboard");
+            return;
           }
           await applyAttribution(data.user);
           await applyZpaAttribution(data.user);
@@ -118,13 +121,16 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
           if (!sessionResponse.ok) {
             if (sessionResponse.status === 403) {
               await clearPwaCredential();
-              router.replace("/install?next=%2Fdashboard");
+              router.replace("/pwa-boot?next=%2Fdashboard");
               return;
             }
             await supabase.auth.signOut({ scope: "local" });
             setMessage(sessionResult.error || "We could not secure this device session. Please sign in again.");
             return;
           }
+        } else {
+          router.replace("/pwa-boot?next=%2Fdashboard");
+          return;
         }
         await applyAttribution(data.user);
         await applyZpaAttribution(data.user);
