@@ -6,7 +6,7 @@ const nativeFetch: typeof fetch = typeof window !== "undefined"
   ? window.fetch.bind(window)
   : fetch;
 let lastVerifiedAt = 0;
-let verificationInFlight: Promise<boolean> | null = null;
+let verificationInFlight: Promise<"active" | "replaced" | "unavailable"> | null = null;
 
 async function guardedSupabaseFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   if (typeof window === "undefined") return nativeFetch(input, init);
@@ -26,7 +26,7 @@ async function guardedSupabaseFetch(input: RequestInfo | URL, init?: RequestInit
   const token = getPwaCredential();
   if (!token) return nativeFetch(input, init);
 
-  if (Date.now() - lastVerifiedAt >= 4000) {
+  if (Date.now() - lastVerifiedAt >= 15000) {
     if (!verificationInFlight) {
       verificationInFlight = (async () => {
         try {
@@ -38,20 +38,23 @@ async function guardedSupabaseFetch(input: RequestInfo | URL, init?: RequestInit
             body: JSON.stringify({ action: "heartbeat" })
           });
           const result = await check.json().catch(() => null);
-          if (check.status === 401 || check.status === 409 || result?.active === false) {
-            window.dispatchEvent(new Event("zynth:session-replaced"));
-            return false;
-          }
-          if (!check.ok || result?.active !== true) return false;
+          if (check.status === 401 || check.status === 409 || result?.active === false) return "replaced";
+          if (!check.ok || result?.active !== true) return "unavailable";
           lastVerifiedAt = Date.now();
-          return true;
-        } catch { return false; }
+          return "active";
+        } catch { return "unavailable"; }
       })().finally(() => { verificationInFlight = null; });
     }
-    const verified = await verificationInFlight;
-    if (!verified) {
-      return new Response(JSON.stringify({ message: "This device session is no longer active or could not be verified." }), {
+    const status = await verificationInFlight;
+    if (status === "replaced") {
+      window.dispatchEvent(new Event("zynth:session-replaced"));
+      return new Response(JSON.stringify({ message: "This device session has been replaced." }), {
         status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" }
+      });
+    }
+    if (status === "unavailable") {
+      return new Response(JSON.stringify({ message: "Security validation is temporarily unavailable. Please retry." }), {
+        status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" }
       });
     }
   }
