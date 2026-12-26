@@ -64,6 +64,10 @@ export default function PwaFetchBridge() {
       } catch {}
 
       const response = await originalFetch(input, { ...(init || {}), headers });
+      if (response.status === 409 && !url.pathname.startsWith("/api/pwa/")) {
+        const payload = await response.clone().json().catch(() => null);
+        if (payload?.code === "SESSION_REPLACED") void forceLogout();
+      }
       if (response.status === 401 && !url.pathname.startsWith("/api/auth/") && !url.pathname.startsWith("/api/pwa/")) {
         const currentToken = getPwaCredential();
         if (currentToken) {
