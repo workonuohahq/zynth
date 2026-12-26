@@ -36,7 +36,8 @@ export async function POST(request: Request) {
       status: 401, headers: { "Cache-Control": "private, no-store" }
     });
 
-    const { data: { session } } = await supabase.auth.getSession();\n    const authSessionId = getJwtSessionId(session?.access_token);
+    const { data: { session } } = await supabase.auth.getSession();
+    const authSessionId = getJwtSessionId(session?.access_token);
     const token = randomBytes(32).toString("base64url");
     const tokenHash = await hashPwaToken(token);
     const { error: credentialError } = await supabase.from("zynth_pwa_devices").insert({
