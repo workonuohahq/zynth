@@ -1,5 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isStaleLoginSession, validatePwaCredential, hashPwaToken, PWA_TOKEN_HEADER } from "@/lib/pwa/server";
+import { validatePwaCredential, hashPwaToken, PWA_TOKEN_HEADER } from "@/lib/pwa/server";
 import { NextResponse } from "next/server";
 
 function getJwtSessionId(token: string | null | undefined): string | null {
@@ -11,12 +11,6 @@ function getJwtSessionId(token: string | null | undefined): string | null {
     return typeof payload.session_id === "string" ? payload.session_id : null;
   } catch { return null; }
 }
-function isMissingRpc(error: any, name: string): boolean {
-  const message = String(error?.message || "");
-  return error?.code === "PGRST202" || error?.code === "42883"
-    || (message.includes("Could not find the function") && message.includes(name));
-}
-
 export async function GET(request: Request) {
   const supabase = await createSupabaseServerClient({ skipSingleDeviceCheck: true });
   const { data: { user } } = await supabase.auth.getUser();
@@ -34,33 +28,12 @@ export async function GET(request: Request) {
     p_auth_session_id: authSessionId,
     p_session_key: token
   });
-  if (validationError && !isMissingRpc(validationError, "zynth_security_validate_auth_session")) {
-    return NextResponse.json({ error: "Unable to verify this device session." }, { status: 503 });
+  if (validationError) {
+    console.error("[ZYNTH_PWA_VALIDATION_UNAVAILABLE]", { code: validationError.code, message: String(validationError.message || "").slice(0, 180) });
+    return NextResponse.json({ error: "Unable to verify this device session right now.", code: "SECURITY_VALIDATION_UNAVAILABLE" }, { status: 503, headers: { "Cache-Control": "private, no-store" } });
   }
 
-  if (validationError && isMissingRpc(validationError, "zynth_security_validate_auth_session")) {
-    const legacyHeartbeat = await supabase.rpc("zynth_security_heartbeat", { p_session_key: token });
-    if (!legacyHeartbeat.error && legacyHeartbeat.data === true) {
-      const { data: center, error: centerError } = await supabase.rpc("zynth_security_center");
-      const currentSession = Array.isArray(center?.sessions)
-        ? center.sessions.find((item: any) => item?.current === true && !item?.revoked_at)
-        : null;
-      if (centerError || !currentSession?.id) {
-        return NextResponse.json({ error: "Unable to confirm the active device session." }, { status: 503 });
-      }
-      const revoke = await supabase.rpc("zynth_security_revoke_all_other_sessions", { p_current_session_id: currentSession.id });
-      if (revoke.error) return NextResponse.json({ error: "Unable to enforce single-device access." }, { status: 503 });
-      active = true;
-      validationError = null;
-    }
-  }
-
-  if (validationError && isMissingRpc(validationError, "zynth_security_validate_auth_session")
-      && await isStaleLoginSession(supabase, user.id, session?.access_token)) {
-    return NextResponse.json({ error: "This login is no longer the active device session.", code: "SESSION_REPLACED" }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
-  }
-
-  if (validationError || active !== true) {
+  if (active !== true) {
     const { data: deviceId, error: deviceError } = await supabase.rpc("zynth_security_register_device", {
       p_device_key: token,
       p_device_name: "ZYNTH installed app",
@@ -76,32 +49,21 @@ export async function GET(request: Request) {
       p_ip_region: null,
       p_ip_city: null
     });
-    if (deviceError || !deviceId) return NextResponse.json({ error: "Unable to register this device." }, { status: 500 });
+    if (deviceError || !deviceId) {
+      console.error("[ZYNTH_PWA_DEVICE_REGISTER_FAILED]", { code: deviceError?.code, message: String(deviceError?.message || "").slice(0, 180) });
+      return NextResponse.json({ error: "Unable to register this device right now.", code: "DEVICE_REGISTER_FAILED" }, { status: 503, headers: { "Cache-Control": "private, no-store" } });
+    }
 
     const args = {
       p_session_key: token, p_device_id: deviceId, p_auth_session_id: authSessionId,
       p_user_agent: request.headers.get("user-agent"),
       p_expires_at: new Date(Date.now() + 2592000000).toISOString()
     };
-    let { error: registerError } = await supabase.rpc("zynth_security_register_session_v2", args);
-    if (isMissingRpc(registerError, "zynth_security_register_session_v2")) {
-      if (await isStaleLoginSession(supabase, user.id, session?.access_token)) {
-        return NextResponse.json({ error: "This login is no longer the active device session.", code: "SESSION_REPLACED" }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
-      }
-      const legacy = await supabase.rpc("zynth_security_register_session", {
-        p_session_key: token, p_device_id: deviceId, p_user_agent: request.headers.get("user-agent"),
-        p_ip_hash: null, p_ip_country: null, p_ip_region: null, p_ip_city: null,
-        p_session_family: null, p_expires_at: args.p_expires_at
-      });
-      registerError = legacy.error;
-      if (!registerError && legacy.data) {
-        const revoke = await supabase.rpc("zynth_security_revoke_all_other_sessions", { p_current_session_id: legacy.data });
-        registerError = revoke.error;
-      }
-    }
+    const { error: registerError } = await supabase.rpc("zynth_security_register_session_v2", args);
     if (registerError) {
       const stale = /STALE_LOGIN_SESSION|SESSION_ALREADY_REVOKED/.test(registerError.message || "");
-      return NextResponse.json({ error: "This login is no longer the active device session.", code: stale ? "SESSION_REPLACED" : "SESSION_REGISTER_FAILED" }, { status: stale ? 409 : 500, headers: { "Cache-Control": "private, no-store" } });
+      console.error("[ZYNTH_PWA_SESSION_REGISTER_FAILED]", { code: registerError.code, message: String(registerError.message || "").slice(0, 180) });
+      return NextResponse.json({ error: stale ? "This login is no longer the active device session." : "Unable to register this device session right now.", code: stale ? "SESSION_REPLACED" : "SESSION_REGISTER_FAILED" }, { status: stale ? 409 : 503, headers: { "Cache-Control": "private, no-store" } });
     }
   }
 
