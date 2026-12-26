@@ -29,6 +29,7 @@ async function guardedSupabaseFetch(input: RequestInfo | URL, init?: RequestInit
 
   if (Date.now() - Math.max(lastVerifiedAt, lastAttemptAt) >= 15000) {
     if (!verificationInFlight) {
+      lastAttemptAt = Date.now();
       verificationInFlight = (async () => {
         try {
           const check = await nativeFetch("/api/security/session", {
