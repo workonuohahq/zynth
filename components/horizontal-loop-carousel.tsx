@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Children, ReactNode, TransitionEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 
 type Props = { children: ReactNode; label: string; interval?: number; className?: string };
