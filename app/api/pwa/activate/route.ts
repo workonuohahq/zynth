@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     const userAgent = nativePlatform ? requestUserAgent : "";
     let deviceId: string | null = null;
     let sessionId: string | null = null;
-    let registrationFailure: "DEVICE_REGISTRATION_FAILED" | "SESSION_REGISTRATION_FAILED" | null = null;
+    let registrationFailure: "DEVICE_REGISTRATION_FAILED" | "SESSION_REGISTRATION_FAILED" | "SESSION_REPLACED" | null = null;
 
     if (nativePlatform) {
       const { data: registeredDeviceId, error: deviceError } = await supabase.rpc("zynth_security_register_device", {
@@ -85,7 +85,8 @@ export async function POST(request: Request) {
           p_expires_at: new Date(Date.now() + 2592000000).toISOString()
         });
         if (sessionError) {
-          registrationFailure = "SESSION_REGISTRATION_FAILED";
+          registrationFailure = /STALE_LOGIN_SESSION|SESSION_ALREADY_REVOKED/.test(sessionError.message || "")
+            ? "SESSION_REPLACED" : "SESSION_REGISTRATION_FAILED";
           logActivationFailure("SESSION_REGISTRATION", sessionError);
         } else if (registeredSessionId) {
           sessionId = String(registeredSessionId);
@@ -114,11 +115,14 @@ export async function POST(request: Request) {
       if (credentialRollbackError) logActivationFailure("CREDENTIAL_ROLLBACK", credentialRollbackError);
 
       const code = registrationFailure || "DEVICE_REGISTRATION_FAILED";
-      const error = code === "SESSION_REGISTRATION_FAILED"
-        ? "ZYNTH could not register the secure app session. Please retry."
-        : "ZYNTH could not register this device with its security service. Please retry.";
+      const error = code === "SESSION_REPLACED"
+        ? "This sign-in has been replaced by a newer device session. Please sign in again."
+        : code === "SESSION_REGISTRATION_FAILED"
+          ? "ZYNTH could not register the secure app session. Please retry."
+          : "ZYNTH could not register this device with its security service. Please retry.";
       return NextResponse.json({ error, code }, {
-        status: 503, headers: { "Cache-Control": "private, no-store" }
+        status: code === "SESSION_REPLACED" ? 409 : 503,
+        headers: { "Cache-Control": "private, no-store" }
       });
     }
 
