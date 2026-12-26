@@ -119,7 +119,7 @@ export async function POST(req:Request){
       await webpush.sendNotification(
         {endpoint:subscription.endpoint,keys:{p256dh:subscription.p256dh,auth:subscription.auth}},
         payload,
-        {TTL:86400}
+        {TTL:300}
       );
       delivered++;
     }catch(error:any){
