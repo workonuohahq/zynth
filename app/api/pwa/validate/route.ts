@@ -1,5 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { validatePwaCredential, hashPwaToken, PWA_TOKEN_HEADER } from "@/lib/pwa/server";
+import { isStaleLoginSession, validatePwaCredential, hashPwaToken, PWA_TOKEN_HEADER } from "@/lib/pwa/server";
 import { NextResponse } from "next/server";
 
 function getJwtSessionId(token: string | null | undefined): string | null {
@@ -38,6 +38,11 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unable to verify this device session." }, { status: 503 });
   }
 
+  if (validationError && isMissingRpc(validationError, "zynth_security_validate_auth_session")
+      && await isStaleLoginSession(supabase, user.id, session?.access_token)) {
+    return NextResponse.json({ error: "This login is no longer the active device session.", code: "SESSION_REPLACED" }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+  }
+
   if (validationError || active !== true) {
     const { data: deviceId, error: deviceError } = await supabase.rpc("zynth_security_register_device", {
       p_device_key: token,
@@ -63,12 +68,19 @@ export async function GET(request: Request) {
     };
     let { error: registerError } = await supabase.rpc("zynth_security_register_session_v2", args);
     if (isMissingRpc(registerError, "zynth_security_register_session_v2")) {
+      if (await isStaleLoginSession(supabase, user.id, session?.access_token)) {
+        return NextResponse.json({ error: "This login is no longer the active device session.", code: "SESSION_REPLACED" }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+      }
       const legacy = await supabase.rpc("zynth_security_register_session", {
         p_session_key: token, p_device_id: deviceId, p_user_agent: request.headers.get("user-agent"),
         p_ip_hash: null, p_ip_country: null, p_ip_region: null, p_ip_city: null,
         p_session_family: null, p_expires_at: args.p_expires_at
       });
       registerError = legacy.error;
+      if (!registerError && legacy.data) {
+        const revoke = await supabase.rpc("zynth_security_revoke_all_other_sessions", { p_current_session_id: legacy.data });
+        registerError = revoke.error;
+      }
     }
     if (registerError) {
       const stale = /STALE_LOGIN_SESSION|SESSION_ALREADY_REVOKED/.test(registerError.message || "");
