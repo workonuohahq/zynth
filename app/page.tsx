@@ -1,11 +1,22 @@
 import Link from "next/link";
 import { ArrowRight, LockKeyhole, ShieldCheck, Zap } from "lucide-react";
 import type { Metadata } from "next";
+import { getPublicSiteContent } from "@/lib/public-site-server";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-  openGraph: { url: "https://zynth.devs.surf/", title: "ZYNTH — Structured Saving & Investment Platform", description: "Explore ZYNTH, a digital platform for structured saving cycles, portfolio visibility and secure account management." }
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getPublicSiteContent();
+  const title = site.seo?.defaultTitle || "ZYNTH — Structured Saving & Investment Platform";
+  const description = site.seo?.defaultDescription || "Explore ZYNTH, a digital platform for structured saving cycles, portfolio visibility and secure account management.";
+  const siteName = site.seo?.siteName || "ZYNTH";
+  return {
+    title,
+    description,
+    alternates: { canonical: "/" },
+    openGraph: { type: "website", url: "https://zynth.devs.surf/", siteName, title, description },
+    twitter: { card: "summary", title, description },
+    robots: { index: true, follow: true }
+  };
+}
 
 export default async function Home({ searchParams }: { searchParams?: Promise<{ error?: string; error_code?: string; error_description?: string }> }) {
   const resolvedSearchParams = await searchParams;
@@ -29,24 +40,36 @@ export default async function Home({ searchParams }: { searchParams?: Promise<{ 
     );
   }
 
+  const siteContent = await getPublicSiteContent();
+  const publicBrand = siteContent.brand || {};
+  const publicSeo = siteContent.seo || {};
+  const organization: Record<string, any> = {
+    "@type": "Organization",
+    "@id": "https://zynth.devs.surf/#organization",
+    "name": publicBrand.displayName || "ZYNTH",
+    "url": "https://zynth.devs.surf/",
+    "logo": { "@type": "ImageObject", "url": "https://zynth.devs.surf/icons/zynth-icon.svg" }
+  };
+  if (publicBrand.legalEntityName) organization.legalName = publicBrand.legalEntityName;
+  if (publicBrand.businessAddress) organization.address = publicBrand.businessAddress;
+  if (publicBrand.social && Object.values(publicBrand.social).some(Boolean)) organization.sameAs = Object.values(publicBrand.social).filter(Boolean);
+  if (publicBrand.supportEmail || publicBrand.supportPhone) {
+    organization.contactPoint = [{
+      "@type": "ContactPoint",
+      "contactType": "customer support",
+      ...(publicBrand.supportEmail ? { email: publicBrand.supportEmail } : {}),
+      ...(publicBrand.supportPhone ? { telephone: publicBrand.supportPhone } : {})
+    }];
+  }
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "Organization",
-        "@id": "https://zynth.devs.surf/#organization",
-        "name": "ZYNTH",
-        "url": "https://zynth.devs.surf/",
-        "logo": {
-          "@type": "ImageObject",
-          "url": "https://zynth.devs.surf/icons/zynth-icon.svg"
-        }
-      },
+      organization,
       {
         "@type": "WebSite",
         "@id": "https://zynth.devs.surf/#website",
         "url": "https://zynth.devs.surf/",
-        "name": "ZYNTH",
+        "name": publicSeo.siteName || "ZYNTH",
         "publisher": { "@id": "https://zynth.devs.surf/#organization" },
         "inLanguage": "en"
       }
@@ -90,7 +113,12 @@ export default async function Home({ searchParams }: { searchParams?: Promise<{ 
         <div><span>02</span><h3>Track everything.</h3><p>Your balances, vaults and transactions stay visible in one place.</p></div>
         <div><span>03</span><h3>Keep building.</h3><p>Repeat disciplined cycles as your ZYNTH journey grows.</p></div>
       </section>
-      <footer className="landing-footer"><span>© 2026 ZYNTH</span><span>BUILD BEYOND.</span></footer>
+      <footer className="landing-footer">
+        <div className="landing-footer-top"><span>© {new Date().getFullYear()} {publicBrand.displayName || "ZYNTH"}</span><span>BUILD BEYOND.</span></div>
+        <nav aria-label="Public information">
+          {Object.entries(siteContent.pages || {}).filter(([slug, page]) => page?.published && page?.title).map(([slug, page]) => <Link href={`/${slug}`} key={slug}>{page.title}</Link>)}
+        </nav>
+      </footer>
     </main>
   );
 }

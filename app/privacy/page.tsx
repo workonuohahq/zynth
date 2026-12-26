@@ -1,0 +1,11 @@
+import PublicInfoPage, { generatePublicInfoMetadata } from "@/components/public-info-page";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  return generatePublicInfoMetadata("privacy");
+}
+
+export default async function Page() {
+  return <PublicInfoPage slug="privacy"/>;
+}

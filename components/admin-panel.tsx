@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
-import {Activity,ArrowDownToLine,ArrowDownLeft,ArrowUpRight,ArrowLeftRight,BarChart3,Bell,CheckCircle2,ChevronRight,Clock3,Eye,RefreshCw,Settings2,ShieldCheck,TrendingUp,Users,Target,X,XCircle,Zap,Pencil,Pause,Play,Archive,Trash2,Gift,Headphones,LogOut,Send,Smartphone,Snowflake} from "lucide-react";
+import {Activity,ArrowDownToLine,ArrowDownLeft,ArrowUpRight,ArrowLeftRight,BarChart3,Bell,CheckCircle2,ChevronRight,Clock3,Eye,RefreshCw,Settings2,ShieldCheck,TrendingUp,Users,Target,X,XCircle,Zap,Pencil,Pause,Play,Archive,Trash2,Gift,Headphones,LogOut,Send,Smartphone,Snowflake,Globe2} from "lucide-react";
 import AdminUsers from "@/components/admin-users";
 import AdminKyc from "@/components/admin-kyc";
 import ThemeSwitcher from "@/components/theme-switcher";
@@ -21,6 +21,7 @@ import AdminRisk from "@/components/admin-risk";
 import AdminMemberDeactivation from "@/components/admin-member-deactivation";
 import AdminPwa from "@/components/admin-pwa";
 import AdminChristmasExperience from "@/components/admin-christmas-experience";
+import AdminPublicSiteSettings from "@/components/admin-public-site-settings";
 
 const money=(n:any)=>`₦${Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 const pct=(n:any)=>`${Number(n||0).toFixed(2)}%`;
@@ -120,13 +121,15 @@ const closePreview=()=>setPreview(null);
     <button className={tab==="pwa"?"admin-list-item active":"admin-list-item"} onClick={()=>{setTab("pwa");setOpenNav("")}}><span className="admin-list-icon"><Smartphone size={16}/></span><span className="admin-list-label">PWA</span><span className="admin-money-meta">APP</span></button>
     <button className={tab==="christmas"?"admin-list-item active":"admin-list-item"} onClick={()=>{setTab("christmas");setOpenNav("")}}><span className="admin-list-icon"><Snowflake size={16}/></span><span className="admin-list-label">Christmas Experience</span><span className="admin-money-meta">SEASONAL</span></button>
     <button className={tab==="settings"?"admin-list-item active":"admin-list-item"} onClick={()=>{setTab("settings");setOpenNav("")}}><span className="admin-list-icon"><Settings2 size={16}/></span><span className="admin-list-label">Settings</span></button>
+    <button className={tab==="public-site"?"admin-list-item active":"admin-list-item"} onClick={()=>{setTab("public-site");setOpenNav("")}}><span className="admin-list-icon"><Globe2 size={16}/></span><span className="admin-list-label">Public Identity & SEO</span><span className="admin-money-meta">WEB</span></button>
    </nav>
    <div className="admin-sidebar-bottom"><span className="admin-session"><i/>Online</span><div className="admin-identity"><span className="avatar">A</span><span><b>Administrator</b><small>{adminEmail}</small></span></div><form action="/auth/signout" method="post" className="admin-signout-form"><button className="admin-signout" type="submit"><LogOut size={14}/><span>Sign out</span></button></form></div>
   </aside>
   <main className="admin-main">
-    <header className="admin-topbar"><div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / ADMIN</span><span className="live-dot"><i/> CONTROL ONLINE</span></div><h1>{tab==="overview"?"Control center":tab==="pwa"?"PWA":tab==="christmas"?"Christmas Experience":tab.charAt(0).toUpperCase()+tab.slice(1)}</h1><p>Portfolio operations, strategy settlement and investor controls.</p></div><div className="admin-top-actions"><AdminNotificationBell/><ThemeSwitcher/><form action="/auth/signout" method="post"><button className="ghost admin-signout-top" type="submit"><LogOut size={14}/> Sign out</button></form><button className="ghost admin-refresh" onClick={refreshData} disabled={refreshing}><RefreshCw size={15} className={refreshing?"spin":""}/> {refreshing?"Refreshing…":"Refresh data"}</button></div></header>
+    <header className="admin-topbar"><div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / ADMIN</span><span className="live-dot"><i/> CONTROL ONLINE</span></div><h1>{tab==="overview"?"Control center":tab==="pwa"?"PWA":tab==="christmas"?"Christmas Experience":tab==="public-site"?"Public Identity & SEO":tab.charAt(0).toUpperCase()+tab.slice(1)}</h1><p>{tab==="public-site"?"Manage verified business identity, public pages, legal drafts and search appearance.":"Portfolio operations, strategy settlement and investor controls."}</p></div><div className="admin-top-actions"><AdminNotificationBell/><ThemeSwitcher/><form action="/auth/signout" method="post"><button className="ghost admin-signout-top" type="submit"><LogOut size={14}/> Sign out</button></form><button className="ghost admin-refresh" onClick={refreshData} disabled={refreshing}><RefreshCw size={15} className={refreshing?"spin":""}/> {refreshing?"Refreshing…":"Refresh data"}</button></div></header>
    {notice&&<div className="admin-notice">{notice}</div>}
 
+   {tab==="public-site"&&<section className="admin-section"><AdminPublicSiteSettings/></section>}
    {tab==="member-deactivation"&&<AdminMemberDeactivation/>}
    {tab==="christmas"&&<section className="admin-section"><AdminChristmasExperience/></section>}
    {tab==="pwa"&&<AdminPwa/>}
