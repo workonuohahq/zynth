@@ -67,11 +67,6 @@ export async function createSupabaseServerClient(options: ServerClientOptions = 
         return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
       }
       return result;
-      }
-      if (error || active !== true) {
-        return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
-      }
-      return result;
     }) as typeof client.auth.getUser;
   }
 
