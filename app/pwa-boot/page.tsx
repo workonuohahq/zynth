@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { clearPwaCredential, isPwaStandalone, loadPwaCredential, pwaFetch, setPwaCredential } from "@/lib/pwa/client";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type VersionCheck = {
   updateRequired: boolean;
@@ -22,6 +23,31 @@ function isAndroidTwa() {
 }
 
 export default function PwaBootPage() {
+  async function sessionReplaced() {
+    await clearPwaCredential();
+    try { await createSupabaseBrowserClient().auth.signOut({ scope: "local" }); } catch {}
+    window.location.replace("/login?reason=session_replaced");
+  }
+
+  async function applyPendingAttribution() {
+    const referralCode = localStorage.getItem("zynth_referral_code");
+    if (referralCode) {
+      const response = await pwaFetch("/api/referral", {
+        method: "POST", headers: { "content-type": "application/json" },
+        cache: "no-store", body: JSON.stringify({ code: referralCode })
+      }).catch(() => null);
+      if (response?.ok) localStorage.removeItem("zynth_referral_code");
+    }
+    const zpaCode = localStorage.getItem("zynth_zpa_code");
+    if (zpaCode) {
+      const response = await pwaFetch("/api/zpa/claim", {
+        method: "POST", headers: { "content-type": "application/json" },
+        cache: "no-store", body: JSON.stringify({ code: zpaCode })
+      }).catch(() => null);
+      if (response?.ok) localStorage.removeItem("zynth_zpa_code");
+    }
+  }
+
   const [message, setMessage] = useState("Preparing secure app access…");
   const [update, setUpdate] = useState<VersionCheck | null>(null);
   const [checking, setChecking] = useState(true);
@@ -77,10 +103,15 @@ export default function PwaBootPage() {
         if (existingToken) {
           const validation = await pwaFetch("/api/pwa/validate", { cache: "no-store" });
           if (validation.ok) {
+            await applyPendingAttribution();
             if (!cancelled) window.location.replace(getNextPath());
             return;
           }
-          if (validation.status !== 401 && validation.status !== 403) {
+          if (validation.status === 401 || validation.status === 409) {
+            await sessionReplaced();
+            return;
+          }
+          if (validation.status !== 403) {
             throw new Error("Secure app validation is temporarily unavailable.");
           }
           await clearPwaCredential();
@@ -96,11 +127,26 @@ export default function PwaBootPage() {
         });
         const data = await response.json().catch(() => null) as { token?: string; error?: string; code?: string } | null;
         if (!response.ok) {
+          if (response.status === 401) {
+            window.location.replace("/login?next=%2Fpwa-boot");
+            return;
+          }
+          if (response.status === 409 || data?.code === "SESSION_REPLACED") {
+            await sessionReplaced();
+            return;
+          }
           const fallback = `Activation failed (HTTP ${response.status}). Please retry.`;
           throw new Error(data?.error || fallback);
         }
         if (!data?.token) throw new Error("Credential missing");
         await setPwaCredential(data.token);
+        const validation = await pwaFetch("/api/pwa/validate", { cache: "no-store" });
+        if (validation.status === 401 || validation.status === 409) {
+          await sessionReplaced();
+          return;
+        }
+        if (!validation.ok) throw new Error("ZYNTH could not verify the new device session. Please retry.");
+        await applyPendingAttribution();
         if (!cancelled) window.location.replace(getNextPath());
       } catch (error) {
         if (!cancelled) setMessage(error instanceof Error ? error.message : "Unable to activate ZYNTH. Please check your connection and reopen the app.");

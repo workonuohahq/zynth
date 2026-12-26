@@ -2,37 +2,55 @@
 
 import { useEffect } from "react";
 import { getPwaCredential, loadPwaCredential } from "@/lib/pwa/client";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function PwaFetchBridge() {
   useEffect(() => {
     let active = true;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    let loggingOut = false;
+    let lastSessionCheck = 0;
+    let sessionCheck: Promise<boolean> | null = null;
     const originalFetch = window.fetch.bind(window);
 
-    // Install the interceptor immediately. Protected API calls may happen in
-    // the same render cycle as this component; waiting to install the wrapper
-    // until credential hydration completes creates a race and can yield a
-    // false 403/PWA_REQUIRED response.
+    const forceLogout = async () => {
+      if (loggingOut) return;
+      loggingOut = true;
+      try { await createSupabaseBrowserClient().auth.signOut({ scope: "local" }); } catch {}
+      window.location.replace("/login?reason=session_replaced");
+    };
+    const onSessionReplaced = () => { void forceLogout(); };
+
+    const verifySession = (token: string) => {
+      if (Date.now() - lastSessionCheck < 4000) return Promise.resolve(true);
+      if (sessionCheck) return sessionCheck;
+      sessionCheck = (async () => {
+        try {
+          const response = await originalFetch("/api/security/session", {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-zynth-pwa-token": token },
+            credentials: "include",
+            cache: "no-store",
+            body: JSON.stringify({ action: "heartbeat" })
+          });
+          const result = await response.json().catch(() => null);
+          if (!response.ok || result?.active !== true) return false;
+          lastSessionCheck = Date.now();
+          return true;
+        } catch { return false; }
+      })().finally(() => { sessionCheck = null; });
+      return sessionCheck;
+    };
+
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url =
-        typeof input === "string"
-          ? new URL(input, window.location.href)
-          : input instanceof URL
-            ? input
-            : new URL(input.url, window.location.href);
+      const url = typeof input === "string" ? new URL(input, window.location.href)
+        : input instanceof URL ? input : new URL(input.url, window.location.href);
+      const isSameOriginApi = url.origin === window.location.origin && url.pathname.startsWith("/api/");
+      if (!isSameOriginApi) return originalFetch(input, init);
 
-      if (url.origin !== window.location.origin || !url.pathname.startsWith("/api/")) {
-        return originalFetch(input, init);
-      }
-
-      // Ensure persistent PWA credential hydration has completed before the
-      // protected request is sent. The credential itself never leaves the
-      // browser except as the dedicated PWA header.
       await loadPwaCredential();
       if (!active) return originalFetch(input, init);
-
-      const headers = new Headers(
-        init?.headers || (input instanceof Request ? input.headers : undefined)
-      );
+      const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
       const token = getPwaCredential();
       if (token) headers.set("x-zynth-pwa-token", token);
       try {
@@ -44,19 +62,41 @@ export default function PwaFetchBridge() {
       } catch {}
 
       const response = await originalFetch(input, { ...(init || {}), headers });
+      if (response.status === 401 && !url.pathname.startsWith("/api/auth/") && !url.pathname.startsWith("/api/pwa/")) {
+        void forceLogout();
+      }
       if (response.status === 426) {
         try {
           const build = window.sessionStorage.getItem("zynth-android-build") || "0";
           window.location.replace("/pwa-boot?source=twa&build=" + encodeURIComponent(build));
-        } catch {
-          window.location.replace("/pwa-boot?source=twa&build=0");
-        }
+        } catch { window.location.replace("/pwa-boot?source=twa&build=0"); }
       }
       return response;
     };
 
+    const heartbeat = async () => {
+      if (!active || loggingOut || document.visibilityState !== "visible") return;
+      const token = getPwaCredential();
+      if (!token) return;
+      try { await createSupabaseBrowserClient().auth.getSession(); } catch {}
+      const ok = await verifySession(token);
+      if (!ok) await forceLogout();
+    };
+
+    window.addEventListener("zynth:session-replaced", onSessionReplaced);
+    void loadPwaCredential().then(() => {
+      if (!active) return;
+      void heartbeat();
+      timer = setInterval(() => { void heartbeat(); }, 12000);
+    });
+    const onVisibility = () => { if (document.visibilityState === "visible") { lastSessionCheck = 0; void heartbeat(); } };
+    document.addEventListener("visibilitychange", onVisibility);
+
     return () => {
       active = false;
+      if (timer) clearInterval(timer);
+      window.removeEventListener("zynth:session-replaced", onSessionReplaced);
+      document.removeEventListener("visibilitychange", onVisibility);
       window.fetch = originalFetch;
     };
   }, []);

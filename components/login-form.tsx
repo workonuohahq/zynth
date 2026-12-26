@@ -4,8 +4,9 @@ import { FormEvent, useCallback, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import HumanCheck from "@/components/human-check";
+import { clearPwaCredential, loadPwaCredential, pwaFetch } from "@/lib/pwa/client";
 
-export default function LoginForm({ initialMode = "login", referralCode = "", zpaCode = "" }: { initialMode?: "login" | "signup"; referralCode?: string; zpaCode?: string }) {
+export default function LoginForm({ initialMode = "login", referralCode = "", zpaCode = "", sessionReplaced = false }: { initialMode?: "login" | "signup"; referralCode?: string; zpaCode?: string; sessionReplaced?: boolean }) {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [email, setEmail] = useState("");
@@ -20,6 +21,18 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
   const [refCode] = useState(referralCode || "");
   const [partnerCode] = useState(zpaCode || "");
   const onChallengeAnswer = useCallback((id: string, value: string) => { setChallengeId(id); setAnswer(value); }, []);
+
+  function persistPendingAttribution(sessionUser?: any) {
+    const metadata = sessionUser?.user_metadata || {};
+    if (!partnerCode && !localStorage.getItem("zynth_referral_code")) {
+      const code = refCode || metadata.zynth_referral_code || "";
+      if (code) localStorage.setItem("zynth_referral_code", code);
+    }
+    if (!localStorage.getItem("zynth_zpa_code")) {
+      const code = partnerCode || metadata.zynth_zpa_code || "";
+      if (code) localStorage.setItem("zynth_zpa_code", code);
+    }
+  }
 
   async function applyAttribution(sessionUser?: any) {
     const metadata = sessionUser?.user_metadata || {};
@@ -62,7 +75,36 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
         }
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) { setMessage(error.message); setChallengeId(""); setAnswer(""); setChallengeVersion(version => version + 1); }
-        else { await applyAttribution(data.user); await applyZpaAttribution(data.user); router.push("/dashboard"); }
+        else {
+          const pwaToken = await loadPwaCredential();
+          if (pwaToken) {
+            const sessionResponse = await pwaFetch("/api/security/session", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              cache: "no-store",
+              body: JSON.stringify({ action: "register" })
+            });
+            const sessionResult = await sessionResponse.json().catch(() => ({}));
+            if (!sessionResponse.ok) {
+              if (sessionResponse.status === 403) {
+                persistPendingAttribution(data.user);
+                await clearPwaCredential();
+                router.replace("/pwa-boot?next=%2Fdashboard");
+                return;
+              }
+              await supabase.auth.signOut({ scope: "local" });
+              setMessage(sessionResult.error || "We could not secure this device session. Please sign in again.");
+              return;
+            }
+          } else {
+            persistPendingAttribution(data.user);
+            router.replace("/pwa-boot?next=%2Fdashboard");
+            return;
+          }
+          await applyAttribution(data.user);
+          await applyZpaAttribution(data.user);
+          router.push("/dashboard");
+        }
       } else {
         const response = await fetch("/api/register", {
           method: "POST",
@@ -79,6 +121,31 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
         if (error) {
           setMessage("Your account has been created. Sign in with your email and password to continue.");
           setMode("login");
+          return;
+        }
+        const pwaToken = await loadPwaCredential();
+        if (pwaToken) {
+          const sessionResponse = await pwaFetch("/api/security/session", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            cache: "no-store",
+            body: JSON.stringify({ action: "register" })
+          });
+          const sessionResult = await sessionResponse.json().catch(() => ({}));
+          if (!sessionResponse.ok) {
+            if (sessionResponse.status === 403) {
+              persistPendingAttribution(data.user);
+              await clearPwaCredential();
+              router.replace("/pwa-boot?next=%2Fdashboard");
+              return;
+            }
+            await supabase.auth.signOut({ scope: "local" });
+            setMessage(sessionResult.error || "We could not secure this device session. Please sign in again.");
+            return;
+          }
+        } else {
+          persistPendingAttribution(data.user);
+          router.replace("/pwa-boot?next=%2Fdashboard");
           return;
         }
         await applyAttribution(data.user);
@@ -99,6 +166,7 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
         <span className="eyebrow">{mode === "login" ? "SECURE ACCESS" : "CREATE YOUR ZYNTH ACCOUNT"}</span>
         <h1>{mode === "login" ? "Welcome back." : "Your next chapter starts here."}</h1>
         <p className="auth-copy">{mode === "login" ? "Sign in to access your ZYNTH workspace." : "One account. Clear visibility. Capital managed with structure."}</p>
+        {mode === "login" && sessionReplaced && <div className="auth-message" role="status">This account was signed in on another device, so this device was securely signed out. Sign in again to make this your active device.</div>}
         <form onSubmit={submit}>
           {mode === "signup" && <input autoComplete="name" placeholder="Full name" value={name} onChange={e => setName(e.target.value)} required maxLength={120} />}
           <input autoComplete="email" type="email" placeholder="Email address" value={email} onChange={e => setEmail(e.target.value)} required maxLength={254} />

@@ -3744,3 +3744,101 @@ html[data-theme="light"] .support-search{background:#fff}
  .withdraw-form-card>.full-button{font-size:12px;padding:13px 10px}
  .payout-manager{padding:13px}
 }
+
+
+/* Security Centre — compact, responsive accordion system */
+.security-page{max-width:1120px}
+.security-page-header{align-items:flex-end}
+.security-page-header h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.055em}
+.security-overview{display:flex;align-items:center;gap:17px;min-height:128px;padding:22px 24px;margin:0 0 15px;background:linear-gradient(115deg,rgba(214,179,106,.11),rgba(16,18,17,.92) 62%);border-color:rgba(214,179,106,.22)}
+.security-overview-mark{width:48px;height:48px;flex:none;border:1px solid rgba(214,179,106,.25);border-radius:15px;display:grid;place-items:center;color:var(--gold);background:rgba(214,179,106,.08)}
+.security-overview-copy{min-width:0;flex:1}
+.security-overview-copy h2{font-size:21px;letter-spacing:-.035em;margin:5px 0}
+.security-overview-copy p{font-size:11px;color:var(--muted);margin:0;line-height:1.55}
+.security-overview-meta{display:grid;gap:7px;text-align:right;justify-items:end}
+.security-overview-meta small{font-size:10px;color:var(--muted)}
+.security-state-good,.security-state-review{display:inline-flex;align-items:center;gap:6px;font-size:9px;font-weight:850;letter-spacing:.1em;white-space:nowrap}
+.security-state-good{color:#28b981}.security-state-review{color:#d8a34d}
+.security-state-good i,.security-state-review i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.security-feedback{margin:0 0 12px;padding:11px 14px;border:1px solid rgba(214,179,106,.2);border-radius:12px;background:rgba(214,179,106,.06);font-size:11px;color:var(--text-secondary)}
+.security-accordion-list{display:grid;gap:10px}
+.security-section{border:1px solid var(--border-color,var(--line));border-radius:16px;background:var(--surface,var(--panel));overflow:hidden;box-shadow:0 8px 25px rgba(0,0,0,.045)}
+.security-section[open]{border-color:rgba(214,179,106,.28)}
+.security-section-summary{display:flex;align-items:center;gap:13px;min-height:76px;padding:14px 17px;cursor:pointer;list-style:none;user-select:none}
+.security-section-summary::-webkit-details-marker{display:none}
+.security-section-summary:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+.security-section-icon{width:38px;height:38px;flex:none;border:1px solid rgba(214,179,106,.18);border-radius:12px;display:grid;place-items:center;color:var(--gold);background:rgba(214,179,106,.07)}
+.security-section-heading{display:grid;gap:4px;min-width:0;flex:1}
+.security-section-heading b{font-size:13px;letter-spacing:-.01em}
+.security-section-heading small{font-size:10px;color:var(--muted);line-height:1.4}
+.security-section-state{font-size:8px;font-weight:850;letter-spacing:.09em;color:var(--muted);white-space:nowrap}
+.security-chevron{flex:none;color:var(--muted);transition:transform .2s}
+.security-section[open] .security-chevron{transform:rotate(180deg);color:var(--gold)}
+.security-section-content{padding:0 18px 19px;border-top:1px solid var(--border-color,var(--line))}
+.security-policy-note{display:flex;align-items:flex-start;gap:10px;padding:13px 14px;margin:15px 0 17px;border:1px solid rgba(40,185,129,.18);border-radius:12px;background:rgba(40,185,129,.055);color:#27b981}
+.security-policy-note svg{flex:none;margin-top:1px}
+.security-policy-note span{display:grid;gap:3px}
+.security-policy-note b{font-size:11px}
+.security-policy-note small{font-size:10px;line-height:1.5;color:var(--text-secondary,var(--muted))}
+.security-subheading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 7px}
+.security-subheading>div{display:grid;gap:3px}
+.security-subheading b{font-size:11px}
+.security-subheading small{font-size:9px;color:var(--muted)}
+.security-subheading>span{font-size:9px;font-weight:800;color:var(--muted)}
+.security-devices-heading{margin-top:22px}
+.security-history-state{font-size:9px;color:var(--muted);font-weight:750;white-space:nowrap}
+.security-row{padding:12px 2px;gap:11px}
+.security-row-copy{min-width:0}
+.security-row-copy b{font-size:11px}
+.security-row-copy small{font-size:9px;line-height:1.45}
+.security-device-icon{width:34px;height:34px;border-radius:11px}
+.security-current{font-size:9px}
+.security-empty{display:flex;align-items:center;justify-content:center;gap:8px;min-height:65px;font-size:10px;color:var(--muted)}
+.security-pin-status{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 12px}
+.security-pin-status>span{display:grid;gap:4px}
+.security-pin-status b{font-size:12px}
+.security-pin-status small{font-size:10px;color:var(--muted);line-height:1.5}
+.security-tabs{display:flex;gap:6px;padding:4px;border:1px solid var(--border-color,var(--line));border-radius:11px;background:var(--surface-subtle,var(--panel));width:max-content;max-width:100%}
+.security-tabs button{border:0;border-radius:8px;padding:8px 13px;background:transparent;color:var(--muted);font-size:10px;font-weight:750}
+.security-tabs button.active{background:rgba(214,179,106,.14);color:var(--gold)}
+.security-tabs button:disabled{opacity:.35;cursor:not-allowed}
+.security-pin-form{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:13px;align-items:end}
+.security-pin-form label{display:grid;gap:6px;font-size:9px;color:var(--muted);font-weight:750}
+.security-pin-form input{width:100%;height:42px;border:1px solid var(--border-color,var(--line));border-radius:10px;background:var(--input,var(--surface-subtle));color:var(--text-primary,var(--text));padding:0 12px;outline:none;letter-spacing:.22em}
+.security-pin-form input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(214,179,106,.08)}
+.security-pin-form .fund-btn{margin:0;min-height:42px;justify-content:center;grid-column:1/-1}
+.security-pin-form .muted,.security-pin-form .notice{grid-column:1/-1}
+.security-mfa-content p{font-size:11px;line-height:1.65;color:var(--text-secondary,var(--muted));margin:15px 0 2px}
+.security-section .danger-link{font-size:9px}
+[data-theme="light"] .security-overview{background:linear-gradient(115deg,#fffaf0,#f7faf8 70%);border-color:rgba(146,112,49,.2);box-shadow:0 10px 30px rgba(15,23,42,.045)}
+[data-theme="light"] .security-overview-copy h2{color:#18251e}
+[data-theme="light"] .security-section{background:#fff;border-color:rgba(15,23,42,.11);box-shadow:0 8px 24px rgba(15,23,42,.035)}
+[data-theme="light"] .security-section[open]{border-color:rgba(146,112,49,.3)}
+[data-theme="light"] .security-policy-note{background:#f1faf5}
+[data-theme="light"] .security-policy-note small{color:#66736b}
+[data-theme="light"] .security-pin-form input{background:#fff;color:#18251e}
+@media(max-width:650px){
+ .security-page-header{gap:13px}
+ .security-overview{align-items:flex-start;padding:17px;gap:12px}
+ .security-overview-mark{width:40px;height:40px}
+ .security-overview-copy h2{font-size:17px}
+ .security-overview-meta{padding-top:3px}
+ .security-overview-meta small{font-size:9px}
+ .security-section-summary{min-height:70px;padding:12px}
+ .security-section-icon{width:34px;height:34px}
+ .security-section-content{padding:0 12px 15px}
+ .security-section-state{font-size:7px}
+ .security-row{align-items:flex-start}
+ .security-row-copy small{overflow-wrap:anywhere}
+ .security-pin-form{grid-template-columns:1fr}
+ .security-pin-form .fund-btn{grid-column:1}
+}
+@media(max-width:390px){
+ .security-overview{flex-wrap:wrap}
+ .security-overview-meta{margin-left:52px;text-align:left;justify-items:start}
+ .security-section-heading b{font-size:12px}
+ .security-section-heading small{font-size:9px}
+ .security-section-state{display:none}
+ .security-tabs{width:100%}
+ .security-tabs button{flex:1;padding:8px 7px}
+}
