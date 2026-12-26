@@ -81,7 +81,7 @@ export default async function PublicInfoPage({ slug }: { slug: string }) {
       </article>
       <footer className="zynth-public-footer">
         <div><b>{brand.displayName || "ZYNTH"}</b><span>Structured saving and strategy-based financial services.</span></div>
-        <nav>{visibleLinks.map(([key, label]) => <Link href={`/${key}`} key={key}>{label}</Link>)}</nav>
+        <nav>{visibleLinks.map(([key, label]) => <Link href={`/${key}`} key={key}>{label}</Link>)}{brand.social && Object.entries(brand.social).filter(([, url]) => Boolean(url)).map(([network, url]) => <a href={url} key={network} target="_blank" rel="noopener noreferrer">{network.toUpperCase()}</a>)}</nav>
         <small>© {new Date().getFullYear()} {brand.displayName || "ZYNTH"}. Product availability and terms may change.</small>
       </footer>
     </main>
