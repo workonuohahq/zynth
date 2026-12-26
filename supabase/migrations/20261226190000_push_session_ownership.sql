@@ -238,6 +238,16 @@ begin
   from public.zynth_notification_preferences p
   where p.user_id = (v_notice->>'user_id')::uuid;
 
+  -- Expiry is time-based, so materialize it at delivery time. The session
+  -- trigger revokes its subscriptions in this same transaction.
+  update public.zynth_security_sessions
+  set revoked_at = now(), current = false, revoke_reason = coalesce(revoke_reason, 'session_expired')
+  where user_id = (v_notice->>'user_id')::uuid
+    and revoked_at is null
+    and current = true
+    and expires_at is not null
+    and expires_at <= now();
+
   select coalesce(jsonb_agg(jsonb_build_object(
     'id', ps.id, 'endpoint', ps.endpoint, 'p256dh', ps.p256dh, 'auth', ps.auth
   )), '[]'::jsonb)
@@ -276,3 +286,44 @@ revoke all on function public.zynth_register_push_subscription_v2(text,text,text
 grant execute on function public.zynth_register_push_subscription_v2(text,text,text,text) to authenticated;
 revoke all on function public.zynth_register_push_subscription(text,text,text,text) from public;
 grant execute on function public.zynth_register_push_subscription(text,text,text,text) to authenticated;
+
+-- Logout by the authenticated Supabase Auth session, including browser sessions
+-- where a PWA install credential is not present.
+create or replace function public.zynth_security_end_current_session_v2(
+  p_auth_session_id uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_session_id uuid;
+begin
+  if v_user_id is null or p_auth_session_id is null then
+    return false;
+  end if;
+
+  update public.zynth_security_sessions
+  set revoked_at = now(), current = false, revoke_reason = 'user_signed_out'
+  where user_id = v_user_id
+    and auth_session_id = p_auth_session_id
+    and revoked_at is null
+    and current = true
+  returning id into v_session_id;
+
+  if v_session_id is null then
+    return false;
+  end if;
+
+  insert into public.zynth_security_login_events(user_id, session_id, event_type, success, metadata)
+  values(v_user_id, v_session_id, 'session_signed_out', true,
+    jsonb_build_object('reason', 'user_signed_out'));
+
+  return true;
+end;
+$$;
+
+revoke all on function public.zynth_security_end_current_session_v2(uuid) from public;
+grant execute on function public.zynth_security_end_current_session_v2(uuid) to authenticated;
