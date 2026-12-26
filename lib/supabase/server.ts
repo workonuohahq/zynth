@@ -74,6 +74,10 @@ export async function createSupabaseServerClient(options: ServerClientOptions = 
           if (credentialError || !credential) {
             return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
           }
+          const { data: legacyActive, error: heartbeatError } = await client.rpc("zynth_security_heartbeat", { p_session_key: pwaToken });
+          if (heartbeatError || legacyActive !== true) {
+            return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
+          }
         }
         return result;
       }
