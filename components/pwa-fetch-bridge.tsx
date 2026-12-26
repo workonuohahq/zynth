@@ -10,7 +10,7 @@ export default function PwaFetchBridge() {
     let timer: ReturnType<typeof setInterval> | null = null;
     let loggingOut = false;
     let lastSessionCheck = 0;
-    let sessionCheck: Promise<boolean> | null = null;
+    let sessionCheck: Promise<"active" | "replaced" | "unavailable"> | null = null;
     const originalFetch = window.fetch.bind(window);
 
     const forceLogout = async () => {
@@ -21,9 +21,9 @@ export default function PwaFetchBridge() {
     };
     const onSessionReplaced = () => { void forceLogout(); };
 
-    const verifySession = (token: string) => {
-      if (Date.now() - lastSessionCheck < 4000) return Promise.resolve(true);
-      if (sessionCheck) return sessionCheck;
+    const verifySession = (token: string): Promise<"active" | "replaced" | "unavailable"> => {
+      if (Date.now() - lastSessionCheck < 25000) return Promise.resolve("active");
+      if (sessionCheck) return sessionCheck as Promise<"active" | "replaced" | "unavailable">;
       sessionCheck = (async () => {
         try {
           const response = await originalFetch("/api/security/session", {
@@ -34,12 +34,13 @@ export default function PwaFetchBridge() {
             body: JSON.stringify({ action: "heartbeat" })
           });
           const result = await response.json().catch(() => null);
-          if (!response.ok || result?.active !== true) return false;
+          if (response.status === 401 || response.status === 409 || result?.active === false) return "replaced";
+          if (!response.ok || result?.active !== true) return "unavailable";
           lastSessionCheck = Date.now();
-          return true;
-        } catch { return false; }
+          return "active";
+        } catch { return "unavailable"; }
       })().finally(() => { sessionCheck = null; });
-      return sessionCheck;
+      return sessionCheck as Promise<"active" | "replaced" | "unavailable">;
     };
 
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -63,7 +64,11 @@ export default function PwaFetchBridge() {
 
       const response = await originalFetch(input, { ...(init || {}), headers });
       if (response.status === 401 && !url.pathname.startsWith("/api/auth/") && !url.pathname.startsWith("/api/pwa/")) {
-        void forceLogout();
+        const currentToken = getPwaCredential();
+        if (currentToken) {
+          lastSessionCheck = 0;
+          void verifySession(currentToken).then(status => { if (status === "replaced") return forceLogout(); });
+        }
       }
       if (response.status === 426) {
         try {
@@ -78,16 +83,15 @@ export default function PwaFetchBridge() {
       if (!active || loggingOut || document.visibilityState !== "visible") return;
       const token = getPwaCredential();
       if (!token) return;
-      try { await createSupabaseBrowserClient().auth.getSession(); } catch {}
-      const ok = await verifySession(token);
-      if (!ok) await forceLogout();
+      const status = await verifySession(token);
+      if (status === "replaced") await forceLogout();
     };
 
     window.addEventListener("zynth:session-replaced", onSessionReplaced);
     void loadPwaCredential().then(() => {
       if (!active) return;
       void heartbeat();
-      timer = setInterval(() => { void heartbeat(); }, 12000);
+      timer = setInterval(() => { void heartbeat(); }, 30000);
     });
     const onVisibility = () => { if (document.visibilityState === "visible") { lastSessionCheck = 0; void heartbeat(); } };
     document.addEventListener("visibilitychange", onVisibility);

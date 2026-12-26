@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isStaleLoginSession, PWA_TOKEN_HEADER, validatePwaCredential } from "@/lib/pwa/server";
+import { PWA_TOKEN_HEADER, validatePwaCredential } from "@/lib/pwa/server";
 
 function getJwtSessionId(token: string | null | undefined): string | null {
   if (!token) return null;
@@ -11,12 +11,6 @@ function getJwtSessionId(token: string | null | undefined): string | null {
     return typeof payload.session_id === "string" ? payload.session_id : null;
   } catch { return null; }
 }
-function isMissingRpc(error: any, name: string): boolean {
-  const message = String(error?.message || "");
-  return error?.code === "PGRST202" || error?.code === "42883"
-    || (message.includes("Could not find the function") && message.includes(name));
-}
-
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const action = String(body.action || "heartbeat");
@@ -36,11 +30,11 @@ export async function POST(req: Request) {
   if (action === "heartbeat") {
     const args = { p_session_key: token, p_auth_session_id: authSessionId };
     const { data, error } = await supabase.rpc("zynth_security_heartbeat_v2", args);
-    if (isMissingRpc(error, "zynth_security_heartbeat_v2")) {
-      const legacy = await supabase.rpc("zynth_security_heartbeat", { p_session_key: token });
-      return NextResponse.json({ active: !legacy.error && legacy.data === true }, { headers: { "Cache-Control": "private, no-store" } });
+    if (error) {
+      console.error("[ZYNTH_SECURITY_HEARTBEAT_UNAVAILABLE]", { code: error.code, message: String(error.message || "").slice(0, 180) });
+      return NextResponse.json({ error: "Security heartbeat temporarily unavailable.", code: "SECURITY_HEARTBEAT_UNAVAILABLE" }, { status: 503, headers: { "Cache-Control": "private, no-store" } });
     }
-    return NextResponse.json({ active: !error && data === true }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ active: data === true }, { headers: { "Cache-Control": "private, no-store" } });
   }
 
   if (action === "register") {
@@ -68,26 +62,11 @@ export async function POST(req: Request) {
       p_user_agent: req.headers.get("user-agent"),
       p_expires_at: new Date(Date.now() + 2592000000).toISOString()
     };
-    let { data: sessionId, error: sessionError } = await supabase.rpc("zynth_security_register_session_v2", args);
-    if (isMissingRpc(sessionError, "zynth_security_register_session_v2")) {
-      if (await isStaleLoginSession(supabase, user.id, session?.access_token)) {
-        return NextResponse.json({ error: "This sign-in has been replaced by a newer device session.", code: "SESSION_REPLACED" }, { status: 409 });
-      }
-      const legacy = await supabase.rpc("zynth_security_register_session", {
-        p_session_key: token, p_device_id: deviceId, p_user_agent: req.headers.get("user-agent"),
-        p_ip_hash: null, p_ip_country: null, p_ip_region: null, p_ip_city: null,
-        p_session_family: null, p_expires_at: args.p_expires_at
-      });
-      sessionId = legacy.data;
-      sessionError = legacy.error;
-      if (!sessionError && sessionId) {
-        const revoke = await supabase.rpc("zynth_security_revoke_all_other_sessions", { p_current_session_id: sessionId });
-        sessionError = revoke.error;
-      }
-    }
+    const { data: sessionId, error: sessionError } = await supabase.rpc("zynth_security_register_session_v2", args);
     if (sessionError || !sessionId) {
       const stale = /STALE_LOGIN_SESSION|SESSION_ALREADY_REVOKED/.test(sessionError?.message || "");
-      return NextResponse.json({ error: stale ? "This login has been replaced by a newer device session." : "Unable to register this session.", code: stale ? "SESSION_REPLACED" : "SESSION_REGISTER_FAILED" }, { status: stale ? 409 : 500 });
+      console.error("[ZYNTH_SECURITY_SESSION_REGISTER_FAILED]", { code: sessionError?.code, message: String(sessionError?.message || "").slice(0, 180) });
+      return NextResponse.json({ error: stale ? "This login has been replaced by a newer device session." : "Unable to register this session.", code: stale ? "SESSION_REPLACED" : "SESSION_REGISTER_FAILED" }, { status: stale ? 409 : 503, headers: { "Cache-Control": "private, no-store" } });
     }
 
     return NextResponse.json({ ok: true, deviceId, sessionId }, { headers: { "Cache-Control": "private, no-store" } });

@@ -12,7 +12,10 @@ import PushNotificationManager from "@/components/push-notification-manager";
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (!user) redirect(authError?.message === "SESSION_REPLACED" ? "/login?reason=session_replaced" : "/login");
+  if (!user) {
+    if (authError?.message === "SECURITY_VALIDATION_UNAVAILABLE") redirect("/pwa-boot?reason=validation_unavailable&next=%2Fdashboard");
+    redirect(authError?.message === "SESSION_REPLACED" ? "/login?reason=session_replaced" : "/login");
+  }
 
   const { data: profile } = await supabase
     .from("users")
@@ -22,11 +25,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   if (profile?.account_status === "suspended" || profile?.account_status === "deactivated") {
     redirect("/account-disabled");
-  }
-
-  const { data: emailStatus } = await supabase.rpc("zynth_get_email_verification_status", { p_user_id: user.id });
-  if (emailStatus?.verified === false) {
-    redirect("/auth/verification-required");
   }
 
   return (
