@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {redirect} from "next/navigation";
 import DashboardNav from "@/components/dashboard-nav";
@@ -6,6 +7,11 @@ import ThemeSwitcher from "@/components/theme-switcher";
 import PwaWorkspaceGate from "@/components/pwa-workspace-gate";
 import PwaFetchBridge from "@/components/pwa-fetch-bridge";
 import PushNotificationManager from "@/components/push-notification-manager";
+
+export const metadata: Metadata = {
+ title: "Private trader workspace",
+ robots: { index: false, follow: false, googleBot: { index: false, follow: false } }
+};
 
 export default async function TraderLayout({children}:{children:React.ReactNode}){
  const s=await createSupabaseServerClient();

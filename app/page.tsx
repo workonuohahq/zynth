@@ -1,5 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, LockKeyhole, ShieldCheck, Zap } from "lucide-react";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { url: "https://zynth.devs.surf/", title: "ZYNTH — Structured Saving & Investment Platform", description: "Explore ZYNTH, a digital platform for structured saving cycles, portfolio visibility and secure account management." }
+};
 
 export default async function Home({ searchParams }: { searchParams?: Promise<{ error?: string; error_code?: string; error_description?: string }> }) {
   const resolvedSearchParams = await searchParams;
@@ -23,8 +29,36 @@ export default async function Home({ searchParams }: { searchParams?: Promise<{ 
     );
   }
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://zynth.devs.surf/#organization",
+        "name": "ZYNTH",
+        "url": "https://zynth.devs.surf/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://zynth.devs.surf/icons/zynth-icon.svg"
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://zynth.devs.surf/#website",
+        "url": "https://zynth.devs.surf/",
+        "name": "ZYNTH",
+        "publisher": { "@id": "https://zynth.devs.surf/#organization" },
+        "inLanguage": "en"
+      }
+    ]
+  };
+
   return (
     <main className="landing">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+      />
       <header className="landing-nav">
         <Link href="/" className="brand landing-brand"><span className="brand-mark">Z</span><span>ZYNTH</span></Link>
         <div className="landing-actions">

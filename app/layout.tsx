@@ -12,11 +12,35 @@ import PwaServiceWorker from "@/components/pwa-service-worker";
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 
+const siteUrl = "https://zynth.devs.surf";
+
 export const metadata: Metadata = {
-  title: "ZYNTH — Strategy Performance Platform",
-  description: "Investor portfolios, strategy performance and controlled daily settlement.",
+  metadataBase: new URL(siteUrl),
+  applicationName: "ZYNTH",
+  title: {
+    default: "ZYNTH — Structured Saving & Investment Platform",
+    template: "%s | ZYNTH"
+  },
+  description: "Explore ZYNTH, a digital platform for structured saving cycles, portfolio visibility and secure account management.",
+  openGraph: {
+    type: "website",
+    siteName: "ZYNTH",
+    title: "ZYNTH — Structured Saving & Investment Platform",
+    description: "Explore ZYNTH, a digital platform for structured saving cycles, portfolio visibility and secure account management.",
+    images: [{ url: "/icons/zynth-icon.svg", alt: "ZYNTH" }]
+  },
+  twitter: {
+    card: "summary",
+    title: "ZYNTH — Structured Saving & Investment Platform",
+    description: "Explore ZYNTH, a digital platform for structured saving cycles, portfolio visibility and secure account management.",
+    images: ["/icons/zynth-icon.svg"]
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 }
+  },
   manifest: "/manifest.webmanifest",
-  robots: { index: false, follow: false },
   icons: {
     icon: "/icons/zynth-icon.svg",
     apple: "/apple-icon"
