@@ -1,3 +1,16 @@
+-- The existing sign-out RPC emits session_signed_out; retain that valid legacy
+-- event while also supporting the canonical logout event used by the new route.
+alter table public.zynth_security_login_events
+  drop constraint if exists zynth_security_login_events_event_type_check;
+alter table public.zynth_security_login_events
+  add constraint zynth_security_login_events_event_type_check
+  check (event_type = any (array[
+    'login_success','login_failure','logout','session_signed_out',
+    'session_revoked','all_sessions_revoked','new_device','password_change',
+    'email_change','reauth_required','suspicious_login',
+    'single_device_session_started'
+  ]::text[]));
+
 -- Bind push subscriptions to the exact active ZYNTH security session.
 alter table public.zynth_push_subscriptions
   add column if not exists security_session_id uuid,
