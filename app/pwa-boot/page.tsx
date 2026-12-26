@@ -17,6 +17,22 @@ function getNextPath() {
   return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
 }
 
+async function validateWithRetry(): Promise<Response> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await pwaFetch("/api/pwa/validate", { cache: "no-store" });
+      if (response.ok || [401, 403, 409].includes(response.status) || (response.status < 500 && response.status !== 429)) return response;
+      if (attempt === 2) return response;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 2) break;
+    }
+    await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 500 : 1200));
+  }
+  throw new Error(lastError instanceof Error ? "Secure app validation could not reach the security service. Check your connection and retry." : "Secure app validation is temporarily unavailable. Please retry.");
+}
+
 function isAndroidTwa() {
   const params = new URLSearchParams(window.location.search);
   return params.get("source") === "twa" || document.referrer.startsWith("android-app://surf.devs.zynth");
@@ -50,7 +66,7 @@ export default function PwaBootPage() {
 
   const [message, setMessage] = useState("Preparing secure app access…");
   const [update, setUpdate] = useState<VersionCheck | null>(null);
-  const [checking, setChecking] = useState(true);
+  const [checking, setChecking] = useState(true);\n  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -101,7 +117,7 @@ export default function PwaBootPage() {
 
         const existingToken = await loadPwaCredential();
         if (existingToken) {
-          const validation = await pwaFetch("/api/pwa/validate", { cache: "no-store" });
+          const validation = await validateWithRetry();
           if (validation.ok) {
             await applyPendingAttribution();
             if (!cancelled) window.location.replace(getNextPath());
@@ -177,5 +193,5 @@ export default function PwaBootPage() {
     );
   }
 
-  return <main className="pwa-install-page"><section className="pwa-install-card"><div className="pwa-brand"><span className="pwa-brand-mark">Z</span><span>ZYNTH</span></div><div className="pwa-checking"><span/>{checking ? "Checking your app version…" : message}</div></section></main>;
+  return <main className="pwa-install-page"><section className="pwa-install-card"><div className="pwa-brand"><span className="pwa-brand-mark">Z</span><span>ZYNTH</span></div><div className="pwa-checking"><span/>{checking ? "Checking your secure app session…" : message}</div>{!checking && <button type="button" className="pwa-install-btn" style={{ width: "100%", marginTop: 18 }} onClick={() => setRetry(value => value + 1)}>Try again</button>}</section></main>;
 }
