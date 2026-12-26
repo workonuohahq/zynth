@@ -327,4 +327,5 @@ $$;
 
 revoke all on function public.zynth_security_end_current_session_v2(uuid) from public;
 grant execute on function public.zynth_security_end_current_session_v2(uuid) to authenticated;
-\nnotify pgrst, 'reload schema';\n
+
+notify pgrst, 'reload schema';
