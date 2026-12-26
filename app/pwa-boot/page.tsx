@@ -66,11 +66,14 @@ export default function PwaBootPage() {
 
   const [message, setMessage] = useState("Preparing secure app access…");
   const [update, setUpdate] = useState<VersionCheck | null>(null);
-  const [checking, setChecking] = useState(true);\n  const [retry, setRetry] = useState(0);
+  const [checking, setChecking] = useState(true);
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     async function boot() {
+      setChecking(true);
+      setMessage("Preparing secure app access…");
       if (!isPwaStandalone()) {
         window.location.replace("/install?next=" + encodeURIComponent(getNextPath()));
         return;
@@ -156,7 +159,7 @@ export default function PwaBootPage() {
         }
         if (!data?.token) throw new Error("Credential missing");
         await setPwaCredential(data.token);
-        const validation = await pwaFetch("/api/pwa/validate", { cache: "no-store" });
+        const validation = await validateWithRetry();
         if (validation.status === 401 || validation.status === 409) {
           await sessionReplaced();
           return;
@@ -172,7 +175,7 @@ export default function PwaBootPage() {
     }
     void boot();
     return () => { cancelled = true; };
-  }, []);
+  }, [retry]);
 
   if (update?.updateRequired) {
     return (
