@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config";
 import { createSupabaseBearerClient, getBearerToken } from "./request";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 type ServerClientOptions = { skipSingleDeviceCheck?: boolean };
 
@@ -21,7 +22,7 @@ export async function createSupabaseServerClient(options: ServerClientOptions = 
   const requestHeaders = await headers();
   const accessToken = getBearerToken(requestHeaders);
   const pwaToken = requestHeaders.get("x-zynth-pwa-token");
-  let client;
+  let client: SupabaseClient;
   if (accessToken) {
     client = createSupabaseBearerClient(accessToken);
   } else {
