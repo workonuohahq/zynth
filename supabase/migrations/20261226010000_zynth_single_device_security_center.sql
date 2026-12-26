@@ -224,15 +224,15 @@ begin
   where s.id = r.id and r.rn > 3;
 
   with ranked as (
-    select id, row_number() over (
-      partition by user_id order by exists (
-      select 1 from public.zynth_security_sessions s
-      where s.user_id = d.user_id and s.device_id = d.id
-        and s.revoked_at is null and s.current = true
-    ) desc, (d.revoked_at is null) desc, last_seen_at desc nulls last, first_seen_at desc
+    select d.id, row_number() over (
+      partition by d.user_id order by exists (
+        select 1 from public.zynth_security_sessions s
+        where s.user_id = d.user_id and s.device_id = d.id
+          and s.revoked_at is null and s.current = true
+      ) desc, (d.revoked_at is null) desc, d.last_seen_at desc nulls last, d.first_seen_at desc
     ) as rn
-    from public.zynth_security_devices
-    where user_id = v_user
+    from public.zynth_security_devices d
+    where d.user_id = v_user
   )
   delete from public.zynth_security_devices d
   using ranked r
