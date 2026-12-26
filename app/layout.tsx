@@ -24,7 +24,6 @@ export const metadata: Metadata = {
   description: "Explore ZYNTH, a digital platform for structured saving cycles, portfolio visibility and secure account management.",
   openGraph: {
     type: "website",
-    url: siteUrl,
     siteName: "ZYNTH",
     title: "ZYNTH — Structured Saving & Investment Platform",
     description: "Explore ZYNTH, a digital platform for structured saving cycles, portfolio visibility and secure account management.",
