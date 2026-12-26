@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./public-site.css";
 import "./zynth-motion.css";
 import "./zynth-christmas.css";
 import "@/components/app-lock.css";
