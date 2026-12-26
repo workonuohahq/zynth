@@ -22,15 +22,15 @@ export type PublicSiteProjection = {
 export async function getPublicSiteContent(): Promise<PublicSiteProjection> {
   try {
     const supabase = await createSupabaseServerClient({ skipSingleDeviceCheck: true });
-    const { data, error } = await supabase.rpc("zynth_public_get_site_content");
-    if (error || !data) {
+    const { data, error } = await supabase.from("zynth_public_site_publication").select("content").eq("id", true).maybeSingle();
+    if (error || !data?.content) {
       return {
         brand: { displayName: "ZYNTH" },
         seo: DEFAULT_PUBLIC_SITE_CONTENT.seo,
         pages: {}
       };
     }
-    return data as PublicSiteProjection;
+    return data.content as PublicSiteProjection;
   } catch {
     return {
       brand: { displayName: "ZYNTH" },
