@@ -26,7 +26,7 @@ export default function PwaWorkspaceGate({ children }: { children: React.ReactNo
         }
         if (!response.ok) {
           await clearPwaCredential();
-          window.location.replace(installUrl());
+          window.location.replace("/pwa-boot?next=" + encodeURIComponent(window.location.pathname + window.location.search));
           return;
         }
         if (!cancelled) setReady(true);
