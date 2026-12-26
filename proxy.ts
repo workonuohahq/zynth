@@ -103,7 +103,7 @@ export async function proxy(request:NextRequest){
     if(account.account_status!=="active"&&account.account_status!=="restricted")return NextResponse.json({error:"Account status is not valid for access."},{status:503});
   }
 
-  if(path==="/login")return NextResponse.redirect(new URL("/dashboard",request.url));
+  if(path==="/login"&&request.nextUrl.searchParams.get("reason")!=="session_replaced")return NextResponse.redirect(new URL("/dashboard",request.url));
   let roles=new Set<string>();
   let rolesVerified=true;
   if(protectedPage||protectedApi){const {data,error:roleLookupError}=await supabase.rpc("zynth_get_my_roles",{p_user_id:user.id});rolesVerified=!roleLookupError;roles=getRoleKeys(data);}
