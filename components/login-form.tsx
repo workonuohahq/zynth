@@ -4,7 +4,7 @@ import { FormEvent, useCallback, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import HumanCheck from "@/components/human-check";
-import { loadPwaCredential, pwaFetch } from "@/lib/pwa/client";
+import { clearPwaCredential, loadPwaCredential, pwaFetch } from "@/lib/pwa/client";
 
 export default function LoginForm({ initialMode = "login", referralCode = "", zpaCode = "", sessionReplaced = false }: { initialMode?: "login" | "signup"; referralCode?: string; zpaCode?: string; sessionReplaced?: boolean }) {
   const router = useRouter();
@@ -74,6 +74,11 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
             });
             const sessionResult = await sessionResponse.json().catch(() => ({}));
             if (!sessionResponse.ok) {
+              if (sessionResponse.status === 403) {
+                await clearPwaCredential();
+                router.replace("/install?next=%2Fdashboard");
+                return;
+              }
               await supabase.auth.signOut({ scope: "local" });
               setMessage(sessionResult.error || "We could not secure this device session. Please sign in again.");
               return;
@@ -111,6 +116,11 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
           });
           const sessionResult = await sessionResponse.json().catch(() => ({}));
           if (!sessionResponse.ok) {
+            if (sessionResponse.status === 403) {
+              await clearPwaCredential();
+              router.replace("/install?next=%2Fdashboard");
+              return;
+            }
             await supabase.auth.signOut({ scope: "local" });
             setMessage(sessionResult.error || "We could not secure this device session. Please sign in again.");
             return;
