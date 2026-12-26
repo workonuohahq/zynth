@@ -19,6 +19,10 @@ function isPublicApi(path:string){return startsWithAny(path,PUBLIC_API_PREFIXES)
 function isPushApi(path:string){return startsWithAny(path,PUSH_API_PREFIXES);}
 function isProtectedApi(path:string,method:string){return path.startsWith("/api/")&&!isPublicApi(path)&&!isPushApi(path)&&!isAuthAttributionApi(path,method)&&!isPath(path,"/api/admin");}
 function isAccountGatedApi(path:string){return path.startsWith("/api/")&&!startsWithAny(path,ACCOUNT_STATUS_EXEMPT_PREFIXES);}
+function getJwtSessionId(token:string|null|undefined):string|null{
+  if(!token)return null;
+  try{const part=token.split(".")[1];if(!part)return null;const payload=JSON.parse(Buffer.from(part,"base64url").toString("utf8"));return typeof payload.session_id==="string"?payload.session_id:null;}catch{return null;}
+}
 function getRoleKeys(rows:unknown){if(!Array.isArray(rows))return new Set<string>();return new Set(rows.map((r:any)=>typeof r==="string"?r:r?.role_key).filter((r):r is string=>typeof r==="string"));}
 function denied(code:string,message:string){
   const result=NextResponse.json({error:message,code,message},{status:403});
@@ -64,6 +68,33 @@ export async function proxy(request:NextRequest){
     return response;
   }
 
+  // Enforce the database's single-active-device decision at the edge for every
+  // protected page and API request. This prevents a replaced device from
+  // continuing to use an otherwise-valid Supabase access token.
+  const isSessionRegistration=path==="/api/security/session"&&request.method==="POST"&&
+    (await request.clone().json().catch(()=>null))?.action==="register";
+  if(protectedPage||(protectedApi&&!isSessionRegistration)){
+    const {data:{session}}=await supabase.auth.getSession();
+    const sessionToken=bearerToken||session?.access_token||null;
+    const authSessionId=getJwtSessionId(sessionToken);
+    const pwaToken=request.headers.get(PWA_TOKEN_HEADER);
+    if(!authSessionId||(protectedApi&&!pwaToken)){
+      if(protectedPage)return NextResponse.redirect(new URL("/login?reason=session_replaced",request.url));
+      return NextResponse.json({error:"This device session is no longer active.",code:"SESSION_REPLACED"},{status:409,headers:{"Cache-Control":"private, no-store"}});
+    }
+    const {data:sessionActive,error:sessionCheckError}=await supabase.rpc("zynth_security_validate_auth_session",{
+      p_auth_session_id:authSessionId,p_session_key:pwaToken||null
+    });
+    if(sessionCheckError){
+      if(protectedPage)return NextResponse.redirect(new URL("/pwa-boot?reason=validation_unavailable&next="+encodeURIComponent(path+request.nextUrl.search),request.url));
+      return NextResponse.json({error:"Security validation is temporarily unavailable.",code:"SECURITY_VALIDATION_UNAVAILABLE"},{status:503,headers:{"Cache-Control":"private, no-store"}});
+    }
+    if(sessionActive!==true){
+      if(protectedPage)return NextResponse.redirect(new URL("/login?reason=session_replaced",request.url));
+      return NextResponse.json({error:"This device session has been replaced by a newer login.",code:"SESSION_REPLACED"},{status:409,headers:{"Cache-Control":"private, no-store"}});
+    }
+  }
+
   if(protectedPage||isAccountGatedApi(path)){
     const {data:account,error:accountError}=await supabase.from("users").select("account_status").eq("id",user.id).maybeSingle();
     if(accountError||!account)return NextResponse.json({error:"Account status could not be verified."},{status:503});
@@ -74,7 +105,7 @@ export async function proxy(request:NextRequest){
     if(account.account_status!=="active"&&account.account_status!=="restricted")return NextResponse.json({error:"Account status is not valid for access."},{status:503});
   }
 
-  if(path==="/login")return NextResponse.redirect(new URL("/dashboard",request.url));
+  if(path==="/login"&&request.nextUrl.searchParams.get("reason")!=="session_replaced")return NextResponse.redirect(new URL("/dashboard",request.url));
   let roles=new Set<string>();
   let rolesVerified=true;
   if(protectedPage||protectedApi){const {data,error:roleLookupError}=await supabase.rpc("zynth_get_my_roles",{p_user_id:user.id});rolesVerified=!roleLookupError;roles=getRoleKeys(data);}

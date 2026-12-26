@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { getPwaCredential, loadPwaCredential } from "@/lib/pwa/client";
+import { clearPwaCredential, getPwaCredential, loadPwaCredential } from "@/lib/pwa/client";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function PwaFetchBridge() {
@@ -16,13 +16,14 @@ export default function PwaFetchBridge() {
     const forceLogout = async () => {
       if (loggingOut) return;
       loggingOut = true;
+      await clearPwaCredential();
       try { await createSupabaseBrowserClient().auth.signOut({ scope: "local" }); } catch {}
       window.location.replace("/login?reason=session_replaced");
     };
     const onSessionReplaced = () => { void forceLogout(); };
 
     const verifySession = (token: string): Promise<"active" | "replaced" | "unavailable"> => {
-      if (Date.now() - lastSessionCheck < 25000) return Promise.resolve("active");
+      if (Date.now() - lastSessionCheck < 4000) return Promise.resolve("active");
       if (sessionCheck) return sessionCheck as Promise<"active" | "replaced" | "unavailable">;
       sessionCheck = (async () => {
         try {
@@ -63,6 +64,10 @@ export default function PwaFetchBridge() {
       } catch {}
 
       const response = await originalFetch(input, { ...(init || {}), headers });
+      if (response.status === 409 && !url.pathname.startsWith("/api/pwa/")) {
+        const payload = await response.clone().json().catch(() => null);
+        if (payload?.code === "SESSION_REPLACED") void forceLogout();
+      }
       if (response.status === 401 && !url.pathname.startsWith("/api/auth/") && !url.pathname.startsWith("/api/pwa/")) {
         const currentToken = getPwaCredential();
         if (currentToken) {
@@ -91,16 +96,20 @@ export default function PwaFetchBridge() {
     void loadPwaCredential().then(() => {
       if (!active) return;
       void heartbeat();
-      timer = setInterval(() => { void heartbeat(); }, 30000);
+      timer = setInterval(() => { void heartbeat(); }, 5000);
     });
     const onVisibility = () => { if (document.visibilityState === "visible") { lastSessionCheck = 0; void heartbeat(); } };
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onVisibility);
+    window.addEventListener("pageshow", onVisibility);
 
     return () => {
       active = false;
       if (timer) clearInterval(timer);
       window.removeEventListener("zynth:session-replaced", onSessionReplaced);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onVisibility);
+      window.removeEventListener("pageshow", onVisibility);
       window.fetch = originalFetch;
     };
   }, []);
