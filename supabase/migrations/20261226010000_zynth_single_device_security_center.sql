@@ -15,6 +15,15 @@ where revoked_at is null
   and expires_at is not null
   and expires_at <= now();
 
+-- A signed-out/revoked PWA credential cannot keep an otherwise stale session alive.
+update public.zynth_security_sessions s
+set revoked_at = now(), current = false, revoke_reason = 'pwa_credential_revoked'
+where s.revoked_at is null
+  and not exists (
+    select 1 from public.zynth_pwa_devices p
+    where p.user_id = s.user_id and p.token_hash = s.session_key_hash and p.revoked_at is null
+  );
+
 with ranked as (
   select id, row_number() over (
     partition by user_id order by last_seen_at desc nulls last, created_at desc
@@ -277,6 +286,12 @@ begin
         p_session_key is null
         or s.session_key_hash = encode(digest(p_session_key, 'sha256'), 'hex')
       )
+      and exists (
+        select 1 from public.zynth_pwa_devices p
+        where p.user_id = v_user
+          and p.token_hash = s.session_key_hash
+          and p.revoked_at is null
+      )
       and (
         s.device_id is null
         or exists (
@@ -316,6 +331,10 @@ begin
     and s.current = true
     and s.revoked_at is null
     and (s.expires_at is null or s.expires_at > now())
+    and exists (
+      select 1 from public.zynth_pwa_devices p
+      where p.user_id = v_user and p.token_hash = s.session_key_hash and p.revoked_at is null
+    )
     and (
       s.device_id is null
       or exists (
@@ -336,6 +355,45 @@ begin
   end if;
 
   return v_updated > 0;
+end;
+$function$;
+
+create or replace function public.zynth_security_end_current_session(
+  p_session_key text,
+  p_auth_session_id uuid
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions, pg_temp
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_hash text;
+  v_session_id uuid;
+begin
+  if v_user is null or p_auth_session_id is null or length(coalesce(p_session_key,'')) < 20 then
+    return false;
+  end if;
+
+  v_hash := encode(digest(p_session_key, 'sha256'), 'hex');
+
+  update public.zynth_security_sessions
+  set revoked_at = now(), current = false, revoke_reason = 'user_signed_out'
+  where user_id = v_user
+    and session_key_hash = v_hash
+    and auth_session_id = p_auth_session_id
+    and revoked_at is null
+  returning id into v_session_id;
+
+  if v_session_id is null then return false; end if;
+
+  insert into public.zynth_security_login_events(
+    user_id, session_id, event_type, success, metadata
+  )
+  values(v_user, v_session_id, 'session_signed_out', true, jsonb_build_object('reason','user_signed_out'));
+
+  return true;
 end;
 $function$;
 
@@ -497,6 +555,8 @@ end;
 $function$;
 
 revoke all on function public.zynth_security_register_session_v2(text, uuid, uuid, text, timestamptz) from public, anon;
+revoke all on function public.zynth_security_end_current_session(text, uuid) from public, anon;
+grant execute on function public.zynth_security_end_current_session(text, uuid) to authenticated;
 revoke all on function public.zynth_security_validate_auth_session(uuid, text) from public, anon;
 revoke all on function public.zynth_security_heartbeat_v2(text, uuid) from public, anon;
 grant execute on function public.zynth_security_register_session_v2(text, uuid, uuid, text, timestamptz) to authenticated;
