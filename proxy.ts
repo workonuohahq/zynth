@@ -19,6 +19,10 @@ function isPublicApi(path:string){return startsWithAny(path,PUBLIC_API_PREFIXES)
 function isPushApi(path:string){return startsWithAny(path,PUSH_API_PREFIXES);}
 function isProtectedApi(path:string,method:string){return path.startsWith("/api/")&&!isPublicApi(path)&&!isPushApi(path)&&!isAuthAttributionApi(path,method)&&!isPath(path,"/api/admin");}
 function isAccountGatedApi(path:string){return path.startsWith("/api/")&&!startsWithAny(path,ACCOUNT_STATUS_EXEMPT_PREFIXES);}
+function getJwtSessionId(token:string|null|undefined):string|null{
+  if(!token)return null;
+  try{const part=token.split(".")[1];if(!part)return null;const payload=JSON.parse(Buffer.from(part,"base64url").toString("utf8"));return typeof payload.session_id==="string"?payload.session_id:null;}catch{return null;}
+}
 function getRoleKeys(rows:unknown){if(!Array.isArray(rows))return new Set<string>();return new Set(rows.map((r:any)=>typeof r==="string"?r:r?.role_key).filter((r):r is string=>typeof r==="string"));}
 function denied(code:string,message:string){
   const result=NextResponse.json({error:message,code,message},{status:403});
@@ -62,6 +66,31 @@ export async function proxy(request:NextRequest){
     if(protectedApi||isPushApi(path))return denied("AUTH_REQUIRED","Authentication required.");
     if(protectedPage)return NextResponse.redirect(new URL("/login",request.url));
     return response;
+  }
+
+  // Enforce the database's single-active-device decision at the edge for every
+  // protected page and API request. This prevents a replaced device from
+  // continuing to use an otherwise-valid Supabase access token.
+  if(protectedPage||protectedApi){
+    const {data:{session}}=await supabase.auth.getSession();
+    const sessionToken=bearerToken||session?.access_token||null;
+    const authSessionId=getJwtSessionId(sessionToken);
+    const pwaToken=request.headers.get(PWA_TOKEN_HEADER);
+    if(!authSessionId||!pwaToken){
+      if(protectedPage)return NextResponse.redirect(new URL("/login?reason=session_replaced",request.url));
+      return denied("SESSION_REPLACED","This device session is no longer active.");
+    }
+    const {data:sessionActive,error:sessionCheckError}=await supabase.rpc("zynth_security_validate_auth_session",{
+      p_auth_session_id:authSessionId,p_session_key:pwaToken
+    });
+    if(sessionCheckError){
+      if(protectedPage)return NextResponse.redirect(new URL("/pwa-boot?reason=validation_unavailable&next="+encodeURIComponent(path+request.nextUrl.search),request.url));
+      return NextResponse.json({error:"Security validation is temporarily unavailable.",code:"SECURITY_VALIDATION_UNAVAILABLE"},{status:503,headers:{"Cache-Control":"private, no-store"}});
+    }
+    if(sessionActive!==true){
+      if(protectedPage)return NextResponse.redirect(new URL("/login?reason=session_replaced",request.url));
+      return denied("SESSION_REPLACED","This device session has been replaced by a newer login.");
+    }
   }
 
   if(protectedPage||isAccountGatedApi(path)){
