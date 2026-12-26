@@ -16,7 +16,7 @@ function logActivationFailure(stage: string, error?: unknown) {
 export async function POST(request: Request) {
   let supabase;
   try {
-    supabase = await createSupabaseServerClient();
+    supabase = await createSupabaseServerClient({ skipSingleDeviceCheck: true });
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError) {
       logActivationFailure("AUTH_LOOKUP", authError);
