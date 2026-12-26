@@ -76,6 +76,7 @@ declare
   v_latest_created_at timestamptz;
   v_existing_id uuid;
   v_existing_revoked_at timestamptz;
+  v_existing_auth_session_id uuid;
   v_id uuid;
   v_replaced integer := 0;
 begin
@@ -88,37 +89,27 @@ begin
   select s.created_at into v_auth_created_at
   from auth.sessions s
   where s.id = p_auth_session_id and s.user_id = v_user;
-
   if v_auth_created_at is null then raise exception 'AUTH_SESSION_NOT_FOUND'; end if;
 
   if p_device_id is not null and not exists (
     select 1 from public.zynth_security_devices d
-    where d.id = p_device_id and d.user_id = v_user and d.revoked_at is null
+    where d.id = p_device_id and d.user_id = v_user
   ) then raise exception 'INVALID_DEVICE'; end if;
 
   v_hash := encode(digest(p_session_key, 'sha256'), 'hex');
 
-  select s.id, s.revoked_at into v_existing_id, v_existing_revoked_at
+  -- Prefer the exact Auth session, then the persistent install credential.
+  select s.id, s.revoked_at, s.auth_session_id
+    into v_existing_id, v_existing_revoked_at, v_existing_auth_session_id
   from public.zynth_security_sessions s
   where s.user_id = v_user
-    and (s.session_key_hash = v_hash or s.auth_session_id = p_auth_session_id)
-  order by s.created_at desc
+    and (s.auth_session_id = p_auth_session_id or s.session_key_hash = v_hash)
+  order by (s.auth_session_id = p_auth_session_id) desc, s.created_at desc
   limit 1;
 
-  if v_existing_id is not null then
-    if v_existing_revoked_at is not null then raise exception 'SESSION_ALREADY_REVOKED'; end if;
-
-    update public.zynth_security_sessions
-    set session_key_hash = v_hash,
-        auth_session_id = p_auth_session_id,
-        device_id = p_device_id,
-        user_agent = left(p_user_agent, 500),
-        expires_at = p_expires_at,
-        last_seen_at = now(),
-        current = true
-    where id = v_existing_id and user_id = v_user;
-
-    return v_existing_id;
+  if v_existing_id is not null and v_existing_revoked_at is not null
+     and v_existing_auth_session_id = p_auth_session_id then
+    raise exception 'SESSION_ALREADY_REVOKED';
   end if;
 
   select max(s.created_at) into v_latest_created_at
@@ -130,20 +121,48 @@ begin
     raise exception 'STALE_LOGIN_SESSION';
   end if;
 
-  update public.zynth_security_sessions
-  set revoked_at = now(), current = false, revoke_reason = 'replaced_by_new_device_login'
-  where user_id = v_user and revoked_at is null;
-  get diagnostics v_replaced = row_count;
+  if v_existing_id is not null then
+    -- Reuse the persistent device row on a fresh login from that same device.
+    update public.zynth_security_sessions
+    set session_key_hash = v_hash,
+        auth_session_id = p_auth_session_id,
+        device_id = p_device_id,
+        user_agent = left(p_user_agent, 500),
+        expires_at = p_expires_at,
+        last_seen_at = now(),
+        revoked_at = null,
+        revoke_reason = null,
+        current = true
+    where id = v_existing_id and user_id = v_user;
 
-  insert into public.zynth_security_sessions(
-    user_id, device_id, session_key_hash, session_family_hash,
-    user_agent, expires_at, current, auth_session_id
-  )
-  values(
-    v_user, p_device_id, v_hash, v_hash,
-    left(p_user_agent, 500), p_expires_at, true, p_auth_session_id
-  )
-  returning id into v_id;
+    update public.zynth_security_sessions
+    set revoked_at = now(), current = false, revoke_reason = 'replaced_by_new_device_login'
+    where user_id = v_user and revoked_at is null and id <> v_existing_id;
+    get diagnostics v_replaced = row_count;
+
+    v_id := v_existing_id;
+  else
+    update public.zynth_security_sessions
+    set revoked_at = now(), current = false, revoke_reason = 'replaced_by_new_device_login'
+    where user_id = v_user and revoked_at is null;
+    get diagnostics v_replaced = row_count;
+
+    insert into public.zynth_security_sessions(
+      user_id, device_id, session_key_hash, session_family_hash,
+      user_agent, expires_at, current, auth_session_id
+    )
+    values(
+      v_user, p_device_id, v_hash, v_hash,
+      left(p_user_agent, 500), p_expires_at, true, p_auth_session_id
+    )
+    returning id into v_id;
+  end if;
+
+  if p_device_id is not null then
+    update public.zynth_security_devices
+    set revoked_at = null, last_seen_at = now(), last_login_at = now()
+    where id = p_device_id and user_id = v_user;
+  end if;
 
   insert into public.zynth_security_login_events(
     user_id, session_id, device_id, event_type, success, metadata
@@ -179,7 +198,6 @@ begin
   return v_id;
 end;
 $function$;
-
 create or replace function public.zynth_security_validate_auth_session(
   p_auth_session_id uuid,
   p_session_key text default null
