@@ -5,6 +5,8 @@ import { getPwaCredential, loadPwaCredential } from "@/lib/pwa/client";
 const nativeFetch: typeof fetch = typeof window !== "undefined"
   ? window.fetch.bind(window)
   : fetch;
+let lastVerifiedAt = 0;
+let verificationInFlight: Promise<boolean> | null = null;
 
 async function guardedSupabaseFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   if (typeof window === "undefined") return nativeFetch(input, init);
@@ -24,30 +26,34 @@ async function guardedSupabaseFetch(input: RequestInfo | URL, init?: RequestInit
   const token = getPwaCredential();
   if (!token) return nativeFetch(input, init);
 
-  try {
-    const check = await nativeFetch("/api/security/session", {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-zynth-pwa-token": token },
-      credentials: "include",
-      cache: "no-store",
-      body: JSON.stringify({ action: "heartbeat" })
-    });
-    const result = await check.json().catch(() => null);
-    if (check.status === 401 || check.status === 409 || result?.active === false) {
-      window.dispatchEvent(new Event("zynth:session-replaced"));
-      return new Response(JSON.stringify({ message: "This device session is no longer active." }), {
+  if (Date.now() - lastVerifiedAt >= 4000) {
+    if (!verificationInFlight) {
+      verificationInFlight = (async () => {
+        try {
+          const check = await nativeFetch("/api/security/session", {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-zynth-pwa-token": token },
+            credentials: "include",
+            cache: "no-store",
+            body: JSON.stringify({ action: "heartbeat" })
+          });
+          const result = await check.json().catch(() => null);
+          if (check.status === 401 || check.status === 409 || result?.active === false) {
+            window.dispatchEvent(new Event("zynth:session-replaced"));
+            return false;
+          }
+          if (!check.ok || result?.active !== true) return false;
+          lastVerifiedAt = Date.now();
+          return true;
+        } catch { return false; }
+      })().finally(() => { verificationInFlight = null; });
+    }
+    const verified = await verificationInFlight;
+    if (!verified) {
+      return new Response(JSON.stringify({ message: "This device session is no longer active or could not be verified." }), {
         status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" }
       });
     }
-    if (!check.ok || result?.active !== true) {
-      return new Response(JSON.stringify({ message: "Unable to verify this device session. Try again." }), {
-        status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" }
-      });
-    }
-  } catch {
-    return new Response(JSON.stringify({ message: "Unable to verify this device session. Try again." }), {
-      status: 503, headers: { "content-type": "application/json", "cache-control": "no-store" }
-    });
   }
 
   return nativeFetch(input, init);
