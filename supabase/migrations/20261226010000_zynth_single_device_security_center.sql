@@ -562,3 +562,6 @@ revoke all on function public.zynth_security_heartbeat_v2(text, uuid) from publi
 grant execute on function public.zynth_security_register_session_v2(text, uuid, uuid, text, timestamptz) to authenticated;
 grant execute on function public.zynth_security_validate_auth_session(uuid, text) to authenticated;
 grant execute on function public.zynth_security_heartbeat_v2(text, uuid) to authenticated;
+
+-- Refresh PostgREST's function metadata immediately after the migration commits.
+notify pgrst, 'reload schema';
