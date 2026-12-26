@@ -47,14 +47,14 @@ export async function createSupabaseServerClient(options: ServerClientOptions = 
       if (!result.data.user) return result;
 
       const authSessionId = getJwtSessionId(sessionToken);
-      if (!authSessionId) return { ...result, data: { ...result.data, user: null } } as typeof result;
+      if (!authSessionId) return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
 
       const { data: active, error } = await client.rpc("zynth_security_validate_auth_session", {
         p_auth_session_id: authSessionId,
         p_session_key: pwaToken
       });
       if (error || active !== true) {
-        return { ...result, data: { ...result.data, user: null } } as typeof result;
+        return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
       }
       return result;
     }) as typeof client.auth.getUser;
