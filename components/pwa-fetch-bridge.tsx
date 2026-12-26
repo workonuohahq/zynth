@@ -57,6 +57,7 @@ export default function PwaFetchBridge() {
       const token = getPwaCredential();
       if (isSupabaseApi) {
         if (token && !(await verifySession(token))) {
+          await forceLogout();
           return new Response(JSON.stringify({ message: "This device session is no longer active." }), {
             status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" }
           });
