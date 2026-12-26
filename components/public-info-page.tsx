@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { getPublicSiteContent } from "@/lib/public-site-server";
+import "./public-info-page.css";
 
 const SITE_URL = "https://zynth.devs.surf";
 const PAGE_LINKS = [
