@@ -9,6 +9,8 @@ export default function PwaFetchBridge() {
     let active = true;
     let timer: ReturnType<typeof setInterval> | null = null;
     let loggingOut = false;
+    let lastSessionCheck = 0;
+    let sessionCheck: Promise<boolean> | null = null;
     const originalFetch = window.fetch.bind(window);
 
     const forceLogout = async () => {
@@ -18,19 +20,51 @@ export default function PwaFetchBridge() {
       window.location.replace("/login?reason=session_replaced");
     };
 
+    const verifySession = (token: string) => {
+      if (Date.now() - lastSessionCheck < 4000) return Promise.resolve(true);
+      if (sessionCheck) return sessionCheck;
+      sessionCheck = (async () => {
+        try {
+          const response = await originalFetch("/api/security/session", {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-zynth-pwa-token": token },
+            cache: "no-store",
+            body: JSON.stringify({ action: "heartbeat" })
+          });
+          const result = await response.json().catch(() => null);
+          if (!response.ok || result?.active !== true) {
+            await forceLogout();
+            return false;
+          }
+          lastSessionCheck = Date.now();
+          return true;
+        } catch { return false; }
+      })().finally(() => { sessionCheck = null; });
+      return sessionCheck;
+    };
+
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? new URL(input, window.location.href)
         : input instanceof URL ? input : new URL(input.url, window.location.href);
+      const isSameOriginApi = url.origin === window.location.origin && url.pathname.startsWith("/api/");
+      const isSupabaseApi = url.hostname.endsWith(".supabase.co")
+        && !url.pathname.startsWith("/auth/v1/logout");
 
-      if (url.origin !== window.location.origin || !url.pathname.startsWith("/api/")) {
-        return originalFetch(input, init);
-      }
+      if (!isSameOriginApi && !isSupabaseApi) return originalFetch(input, init);
 
       await loadPwaCredential();
       if (!active) return originalFetch(input, init);
+      const token = getPwaCredential();
+      if (isSupabaseApi) {
+        if (token && !(await verifySession(token))) {
+          return new Response(JSON.stringify({ message: "This device session is no longer active." }), {
+            status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" }
+          });
+        }
+        return originalFetch(input, init);
+      }
 
       const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
-      const token = getPwaCredential();
       if (token) headers.set("x-zynth-pwa-token", token);
       try {
         const build = window.sessionStorage.getItem("zynth-android-build");
@@ -54,17 +88,11 @@ export default function PwaFetchBridge() {
     };
 
     const heartbeat = async () => {
-      if (!active || loggingOut || document.visibilityState !== "visible" || !getPwaCredential()) return;
-      try {
-        const response = await window.fetch("/api/security/session", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          cache: "no-store",
-          body: JSON.stringify({ action: "heartbeat" })
-        });
-        const result = await response.json().catch(() => null);
-        if (response.status === 401 || response.status === 409 || result?.active === false) await forceLogout();
-      } catch {}
+      if (!active || loggingOut || document.visibilityState !== "visible") return;
+      const token = getPwaCredential();
+      if (!token) return;
+      const ok = await verifySession(token);
+      if (!ok) await forceLogout();
     };
 
     void loadPwaCredential().then(() => {
@@ -72,7 +100,7 @@ export default function PwaFetchBridge() {
       void heartbeat();
       timer = setInterval(() => { void heartbeat(); }, 12000);
     });
-    const onVisibility = () => { if (document.visibilityState === "visible") void heartbeat(); };
+    const onVisibility = () => { if (document.visibilityState === "visible") { lastSessionCheck = 0; void heartbeat(); } };
     document.addEventListener("visibilitychange", onVisibility);
 
     return () => {
