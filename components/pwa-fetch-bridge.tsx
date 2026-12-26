@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { getPwaCredential, loadPwaCredential } from "@/lib/pwa/client";
+import { clearPwaCredential, getPwaCredential, loadPwaCredential } from "@/lib/pwa/client";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function PwaFetchBridge() {
@@ -22,7 +22,7 @@ export default function PwaFetchBridge() {
     const onSessionReplaced = () => { void forceLogout(); };
 
     const verifySession = (token: string): Promise<"active" | "replaced" | "unavailable"> => {
-      if (Date.now() - lastSessionCheck < 25000) return Promise.resolve("active");
+      if (Date.now() - lastSessionCheck < 7000) return Promise.resolve("active");
       if (sessionCheck) return sessionCheck as Promise<"active" | "replaced" | "unavailable">;
       sessionCheck = (async () => {
         try {
@@ -91,16 +91,16 @@ export default function PwaFetchBridge() {
     void loadPwaCredential().then(() => {
       if (!active) return;
       void heartbeat();
-      timer = setInterval(() => { void heartbeat(); }, 30000);
+      timer = setInterval(() => { void heartbeat(); }, 10000);
     });
     const onVisibility = () => { if (document.visibilityState === "visible") { lastSessionCheck = 0; void heartbeat(); } };
-    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("visibilitychange", onVisibility);\n    window.addEventListener("focus", onVisibility);\n    window.addEventListener("pageshow", onVisibility);
 
     return () => {
       active = false;
       if (timer) clearInterval(timer);
       window.removeEventListener("zynth:session-replaced", onSessionReplaced);
-      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("visibilitychange", onVisibility);\n      window.removeEventListener("focus", onVisibility);\n      window.removeEventListener("pageshow", onVisibility);
       window.fetch = originalFetch;
     };
   }, []);
