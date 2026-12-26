@@ -144,7 +144,9 @@ begin
   where s.user_id = v_user and s.revoked_at is null;
 
   -- A stale tab cannot reclaim access after a newer login has taken ownership.
-  if v_latest_created_at is not null and v_latest_created_at > v_auth_created_at then
+  if (v_existing_auth_session_id is distinct from p_auth_session_id
+      and v_latest_created_at is not null
+      and v_latest_created_at > v_auth_created_at + interval '2 seconds') then
     raise exception 'STALE_LOGIN_SESSION';
   end if;
 
