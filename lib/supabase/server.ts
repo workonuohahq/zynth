@@ -17,12 +17,6 @@ function getJwtSessionId(token: string | null | undefined): string | null {
   } catch { return null; }
 }
 
-function isMissingSessionRpc(error: any): boolean {
-  const message = String(error?.message || "");
-  return error?.code === "PGRST202" || error?.code === "42883"
-    || (message.includes("Could not find the function") && message.includes("zynth_security_validate_auth_session"));
-}
-
 export async function createSupabaseServerClient(options: ServerClientOptions = {}) {
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) throw new Error("Supabase public client configuration is missing.");
 
@@ -63,23 +57,16 @@ export async function createSupabaseServerClient(options: ServerClientOptions = 
         p_session_key: pwaToken
       });
 
-      // Deploy the app and database migration as a coordinated release. Until
-      // the migration exists, preserve legacy access rather than locking out all users.
-      if (isMissingSessionRpc(error)) {
-        if (pwaToken) {
-          const tokenHash = await hashPwaToken(pwaToken);
-          const { data: credential, error: credentialError } = await client.from("zynth_pwa_devices")
-            .select("id").eq("user_id", result.data.user.id).eq("token_hash", tokenHash)
-            .is("revoked_at", null).maybeSingle();
-          if (credentialError || !credential) {
-            return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
-          }
-          const { data: legacyActive, error: heartbeatError } = await client.rpc("zynth_security_heartbeat", { p_session_key: pwaToken });
-          if (heartbeatError || legacyActive !== true) {
-            return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
-          }
-        }
-        return result;
+      // A database/control-plane failure is not proof that the user's session was
+      // replaced. Keep the request fail-closed, but expose a retryable service error
+      // so clients do not destroy a valid local sign-in during a transient outage.
+      if (error) {
+        return { ...result, data: { ...result.data, user: null }, error: { message: "SECURITY_VALIDATION_UNAVAILABLE", status: 503 } as unknown as typeof result.error } as typeof result;
+      }
+      if (active !== true) {
+        return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
+      }
+      return result;
       }
       if (error || active !== true) {
         return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
