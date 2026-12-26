@@ -16,13 +16,14 @@ export default function PwaFetchBridge() {
     const forceLogout = async () => {
       if (loggingOut) return;
       loggingOut = true;
+      await clearPwaCredential();
       try { await createSupabaseBrowserClient().auth.signOut({ scope: "local" }); } catch {}
       window.location.replace("/login?reason=session_replaced");
     };
     const onSessionReplaced = () => { void forceLogout(); };
 
     const verifySession = (token: string): Promise<"active" | "replaced" | "unavailable"> => {
-      if (Date.now() - lastSessionCheck < 7000) return Promise.resolve("active");
+      if (Date.now() - lastSessionCheck < 4000) return Promise.resolve("active");
       if (sessionCheck) return sessionCheck as Promise<"active" | "replaced" | "unavailable">;
       sessionCheck = (async () => {
         try {
@@ -91,16 +92,20 @@ export default function PwaFetchBridge() {
     void loadPwaCredential().then(() => {
       if (!active) return;
       void heartbeat();
-      timer = setInterval(() => { void heartbeat(); }, 10000);
+      timer = setInterval(() => { void heartbeat(); }, 5000);
     });
     const onVisibility = () => { if (document.visibilityState === "visible") { lastSessionCheck = 0; void heartbeat(); } };
-    document.addEventListener("visibilitychange", onVisibility);\n    window.addEventListener("focus", onVisibility);\n    window.addEventListener("pageshow", onVisibility);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onVisibility);
+    window.addEventListener("pageshow", onVisibility);
 
     return () => {
       active = false;
       if (timer) clearInterval(timer);
       window.removeEventListener("zynth:session-replaced", onSessionReplaced);
-      document.removeEventListener("visibilitychange", onVisibility);\n      window.removeEventListener("focus", onVisibility);\n      window.removeEventListener("pageshow", onVisibility);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onVisibility);
+      window.removeEventListener("pageshow", onVisibility);
       window.fetch = originalFetch;
     };
   }, []);
