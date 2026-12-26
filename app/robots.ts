@@ -8,20 +8,12 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: ["/"],
-        disallow: [
-          "/admin",
-          "/dashboard",
-          "/trader",
-          "/api",
-          "/login",
-          "/install",
-          "/pwa-boot",
-          "/account-disabled",
-          "/join/zpa"
-        ]
+        // Keep authenticated workspaces and private APIs out of crawler queues.
+        // Public utility routes are allowed to be crawled so their noindex
+        // metadata can be observed and respected by search engines.
+        disallow: ["/admin", "/dashboard", "/trader", "/api"]
       }
     ],
-    sitemap: `${siteUrl}/sitemap.xml`,
-    host: siteUrl
+    sitemap: `${siteUrl}/sitemap.xml`
   };
 }
