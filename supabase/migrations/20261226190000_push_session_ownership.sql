@@ -318,7 +318,7 @@ begin
   end if;
 
   insert into public.zynth_security_login_events(user_id, session_id, event_type, success, metadata)
-  values(v_user_id, v_session_id, 'session_signed_out', true,
+  values(v_user_id, v_session_id, 'logout', true,
     jsonb_build_object('reason', 'user_signed_out'));
 
   return true;
