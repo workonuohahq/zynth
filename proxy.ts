@@ -78,7 +78,7 @@ export async function proxy(request:NextRequest){
     const pwaToken=request.headers.get(PWA_TOKEN_HEADER);
     if(!authSessionId||!pwaToken){
       if(protectedPage)return NextResponse.redirect(new URL("/login?reason=session_replaced",request.url));
-      return denied("SESSION_REPLACED","This device session is no longer active.");
+      return NextResponse.json({error:"This device session is no longer active.",code:"SESSION_REPLACED"},{status:409,headers:{"Cache-Control":"private, no-store"}});
     }
     const {data:sessionActive,error:sessionCheckError}=await supabase.rpc("zynth_security_validate_auth_session",{
       p_auth_session_id:authSessionId,p_session_key:pwaToken
@@ -89,7 +89,7 @@ export async function proxy(request:NextRequest){
     }
     if(sessionActive!==true){
       if(protectedPage)return NextResponse.redirect(new URL("/login?reason=session_replaced",request.url));
-      return denied("SESSION_REPLACED","This device session has been replaced by a newer login.");
+      return NextResponse.json({error:"This device session has been replaced by a newer login.",code:"SESSION_REPLACED"},{status:409,headers:{"Cache-Control":"private, no-store"}});
     }
   }
 
