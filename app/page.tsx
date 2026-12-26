@@ -23,8 +23,36 @@ export default async function Home({ searchParams }: { searchParams?: Promise<{ 
     );
   }
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://zynth.devs.surf/#organization",
+        "name": "ZYNTH",
+        "url": "https://zynth.devs.surf/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://zynth.devs.surf/icons/zynth-icon.svg"
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://zynth.devs.surf/#website",
+        "url": "https://zynth.devs.surf/",
+        "name": "ZYNTH",
+        "publisher": { "@id": "https://zynth.devs.surf/#organization" },
+        "inLanguage": "en"
+      }
+    ]
+  };
+
   return (
     <main className="landing">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+      />
       <header className="landing-nav">
         <Link href="/" className="brand landing-brand"><span className="brand-mark">Z</span><span>ZYNTH</span></Link>
         <div className="landing-actions">
