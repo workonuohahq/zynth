@@ -71,7 +71,9 @@ export async function proxy(request:NextRequest){
   // Enforce the database's single-active-device decision at the edge for every
   // protected page and API request. This prevents a replaced device from
   // continuing to use an otherwise-valid Supabase access token.
-  if(protectedPage||protectedApi){
+  const isSessionRegistration=path==="/api/security/session"&&request.method==="POST"&&
+    (await request.clone().json().catch(()=>null))?.action==="register";
+  if(protectedPage||(protectedApi&&!isSessionRegistration)){
     const {data:{session}}=await supabase.auth.getSession();
     const sessionToken=bearerToken||session?.access_token||null;
     const authSessionId=getJwtSessionId(sessionToken);
