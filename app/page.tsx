@@ -113,7 +113,12 @@ export default async function Home({ searchParams }: { searchParams?: Promise<{ 
         <div><span>02</span><h3>Track everything.</h3><p>Your balances, vaults and transactions stay visible in one place.</p></div>
         <div><span>03</span><h3>Keep building.</h3><p>Repeat disciplined cycles as your ZYNTH journey grows.</p></div>
       </section>
-      <footer className="landing-footer"><span>© 2026 ZYNTH</span><span>BUILD BEYOND.</span></footer>
+      <footer className="landing-footer">
+        <div className="landing-footer-top"><span>© {new Date().getFullYear()} {publicBrand.displayName || "ZYNTH"}</span><span>BUILD BEYOND.</span></div>
+        <nav aria-label="Public information">
+          {Object.entries(siteContent.pages || {}).filter(([slug, page]) => page?.published && page?.title).map(([slug, page]) => <Link href={`/${slug}`} key={slug}>{page.title}</Link>)}
+        </nav>
+      </footer>
     </main>
   );
 }
