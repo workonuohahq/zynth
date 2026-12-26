@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { PWA_TOKEN_HEADER, validatePwaCredential } from "@/lib/pwa/server";
+import { isStaleLoginSession, PWA_TOKEN_HEADER, validatePwaCredential } from "@/lib/pwa/server";
 
 function getJwtSessionId(token: string | null | undefined): string | null {
   if (!token) return null;
@@ -70,6 +70,9 @@ export async function POST(req: Request) {
     };
     let { data: sessionId, error: sessionError } = await supabase.rpc("zynth_security_register_session_v2", args);
     if (isMissingRpc(sessionError, "zynth_security_register_session_v2")) {
+      if (await isStaleLoginSession(supabase, user.id, session?.access_token)) {
+        return NextResponse.json({ error: "This sign-in has been replaced by a newer device session.", code: "SESSION_REPLACED" }, { status: 409 });
+      }
       const legacy = await supabase.rpc("zynth_security_register_session", {
         p_session_key: token, p_device_id: deviceId, p_user_agent: req.headers.get("user-agent"),
         p_ip_hash: null, p_ip_country: null, p_ip_region: null, p_ip_city: null,
@@ -77,6 +80,10 @@ export async function POST(req: Request) {
       });
       sessionId = legacy.data;
       sessionError = legacy.error;
+      if (!sessionError && sessionId) {
+        const revoke = await supabase.rpc("zynth_security_revoke_all_other_sessions", { p_current_session_id: sessionId });
+        sessionError = revoke.error;
+      }
     }
     if (sessionError || !sessionId) {
       const stale = /STALE_LOGIN_SESSION|SESSION_ALREADY_REVOKED/.test(sessionError?.message || "");
