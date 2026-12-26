@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import HumanCheck from "@/components/human-check";
 import { loadPwaCredential, pwaFetch } from "@/lib/pwa/client";
 
-export default function LoginForm({ initialMode = "login", referralCode = "", zpaCode = "" }: { initialMode?: "login" | "signup"; referralCode?: string; zpaCode?: string }) {
+export default function LoginForm({ initialMode = "login", referralCode = "", zpaCode = "", sessionReplaced = false }: { initialMode?: "login" | "signup"; referralCode?: string; zpaCode?: string; sessionReplaced?: boolean }) {
   const router = useRouter();
   const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [email, setEmail] = useState("");
@@ -134,6 +134,7 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
         <span className="eyebrow">{mode === "login" ? "SECURE ACCESS" : "CREATE YOUR ZYNTH ACCOUNT"}</span>
         <h1>{mode === "login" ? "Welcome back." : "Your next chapter starts here."}</h1>
         <p className="auth-copy">{mode === "login" ? "Sign in to access your ZYNTH workspace." : "One account. Clear visibility. Capital managed with structure."}</p>
+        {mode === "login" && sessionReplaced && <div className="auth-message" role="status">This account was signed in on another device, so this device was securely signed out. Sign in again to make this your active device.</div>}
         <form onSubmit={submit}>
           {mode === "signup" && <input autoComplete="name" placeholder="Full name" value={name} onChange={e => setName(e.target.value)} required maxLength={120} />}
           <input autoComplete="email" type="email" placeholder="Email address" value={email} onChange={e => setEmail(e.target.value)} required maxLength={254} />
