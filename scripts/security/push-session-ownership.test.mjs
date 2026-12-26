@@ -43,6 +43,7 @@ test("4. Manual logout revokes the authenticated session before signing out and 
   assert.match(signout, /zynth_security_end_current_session_v2/);
   assert.ok(signout.indexOf("zynth_security_end_current_session_v2") < signout.indexOf("supabase.auth.signOut"));
   assert.match(migration, /revoke_reason = 'user_signed_out'/);
+  assert.match(migration, /'session_signed_out'/);
   assert.match(logoutButton, /\/api\/push\/unsubscribe/);
   assert.match(logoutButton, /subscription\.unsubscribe\(\)/);
 });
