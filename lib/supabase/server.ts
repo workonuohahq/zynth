@@ -16,6 +16,12 @@ function getJwtSessionId(token: string | null | undefined): string | null {
   } catch { return null; }
 }
 
+function isMissingSessionRpc(error: any): boolean {
+  const message = String(error?.message || "");
+  return error?.code === "PGRST202" || error?.code === "42883"
+    || (message.includes("Could not find the function") && message.includes("zynth_security_validate_auth_session"));
+}
+
 export async function createSupabaseServerClient(options: ServerClientOptions = {}) {
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) throw new Error("Supabase public client configuration is missing.");
 
@@ -47,12 +53,18 @@ export async function createSupabaseServerClient(options: ServerClientOptions = 
       if (!result.data.user) return result;
 
       const authSessionId = getJwtSessionId(sessionToken);
-      if (!authSessionId) return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
+      if (!authSessionId) {
+        return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
+      }
 
       const { data: active, error } = await client.rpc("zynth_security_validate_auth_session", {
         p_auth_session_id: authSessionId,
         p_session_key: pwaToken
       });
+
+      // Deploy the app and database migration as a coordinated release. Until
+      // the migration exists, preserve legacy access rather than locking out all users.
+      if (isMissingSessionRpc(error)) return result;
       if (error || active !== true) {
         return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
       }
