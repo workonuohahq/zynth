@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { Buffer } from "node:buffer";
 
 export const PWA_TOKEN_HEADER = "x-zynth-pwa-token";
 
@@ -20,10 +21,10 @@ export async function validatePwaCredential(supabase: SupabaseClient,userId: str
  * registration delay while rejecting clearly older tabs.
  */
 export async function isStaleLoginSession(supabase: SupabaseClient, userId: string, accessToken: string | null | undefined) {
-  if (!accessToken) return false;
+  if (!userId || !accessToken) return false;
   let issuedAt = 0;
   try {
-    const payload = JSON.parse(atob(accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    const payload = JSON.parse(Buffer.from(accessToken.split(".")[1], "base64url").toString("utf8"));
     issuedAt = Number(payload.iat || 0);
   } catch { return false; }
   if (!issuedAt) return false;
