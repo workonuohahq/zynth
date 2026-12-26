@@ -22,9 +22,6 @@ export const metadata: Metadata = {
     template: "%s | ZYNTH"
   },
   description: "Explore ZYNTH, a digital platform for structured saving cycles, portfolio visibility and secure account management.",
-  alternates: {
-    canonical: "/"
-  },
   openGraph: {
     type: "website",
     url: siteUrl,
