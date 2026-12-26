@@ -9,6 +9,8 @@ export default function VerticalLoopCarousel({children,label,interval=6500,class
  const slides=useMemo(()=>Children.toArray(children),[children]);
  const [index,setIndex]=useState(0);
  const [paused,setPaused]=useState(false);
+ const [hovered,setHovered]=useState(false);
+ const [focused,setFocused]=useState(false);
  const [height,setHeight]=useState<number|undefined>(undefined);
  const [reducedMotion,setReducedMotion]=useState(false);
  const [transitioning,setTransitioning]=useState(true);
@@ -32,10 +34,10 @@ export default function VerticalLoopCarousel({children,label,interval=6500,class
   }
  },[index,count,slides]);
  useEffect(()=>{
-  if(!canSlide||paused||reducedMotion)return;
+  if(!canSlide||paused||hovered||focused||reducedMotion)return;
   const timer=window.setInterval(()=>setIndex(v=>v+1),interval);
   return()=>window.clearInterval(timer);
- },[canSlide,paused,reducedMotion,interval]);
+ },[canSlide,paused,hovered,focused,reducedMotion,interval]);
  useEffect(()=>{
   if(index!==count)return;
   const timer=window.setTimeout(()=>{setTransitioning(false);setIndex(0);requestAnimationFrame(()=>requestAnimationFrame(()=>setTransitioning(true)));},560);
@@ -48,11 +50,11 @@ export default function VerticalLoopCarousel({children,label,interval=6500,class
   setIndex(v=>direction>0?(v>=count?1:v+1):(v<=0?count-1:v-1));
  };
  const current=index===count?0:index;
- return <div className={`vertical-loop ${className}`} onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)} onFocusCapture={()=>setPaused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setPaused(false);}}>
+ return <div className={`vertical-loop ${className}`} onMouseEnter={()=>setHovered(true)} onMouseLeave={()=>setHovered(false)} onFocusCapture={()=>setFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setFocused(false);}}>
   <div className="vertical-loop-viewport" style={{height:height?height+"px":undefined}} aria-label={label}>
    <div className="vertical-loop-track" style={{transform:`translateY(-${index*(height||0)}px)`,transition:transitioning&&!reducedMotion?"transform 560ms cubic-bezier(.22,.75,.25,1)":"none"}}>
-    {slides.map((slide,i)=><div className="vertical-loop-slide" key={i} ref={i===current?activeRef:undefined} aria-hidden={i!==current}>{slide}</div>)}
-    {canSlide&&<div className="vertical-loop-slide" aria-hidden="true">{slides[0]}</div>}
+    {slides.map((slide,i)=><div className="vertical-loop-slide" key={i} ref={i===current?activeRef:undefined} aria-hidden={i!==current} inert={i!==current}>{slide}</div>)}
+    {canSlide&&<div className="vertical-loop-slide" aria-hidden="true" inert>{slides[0]}</div>}
    </div>
   </div>
   {canSlide&&<div className="vertical-loop-controls">
