@@ -10,7 +10,7 @@ export default function PwaFetchBridge() {
     let timer: ReturnType<typeof setInterval> | null = null;
     let loggingOut = false;
     let lastSessionCheck = 0;
-    let sessionCheck: Promise<boolean> | null = null;
+    let sessionCheck: Promise<"active" | "replaced" | "unavailable"> | null = null;
     const originalFetch = window.fetch.bind(window);
 
     const forceLogout = async () => {
