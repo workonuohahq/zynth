@@ -27,7 +27,7 @@ async function guardedSupabaseFetch(input: RequestInfo | URL, init?: RequestInit
   const token = getPwaCredential();
   if (!token) return nativeFetch(input, init);
 
-  if (Date.now() - Math.max(lastVerifiedAt, lastAttemptAt) >= 15000) {
+  if (Date.now() - Math.max(lastVerifiedAt, lastAttemptAt) >= 8000) {
     if (!verificationInFlight) {
       lastAttemptAt = Date.now();
       verificationInFlight = (async () => {
