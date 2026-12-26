@@ -12,7 +12,7 @@ import PushNotificationManager from "@/components/push-notification-manager";
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createSupabaseServerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (!user) redirect(authError?.message === "SESSION_REPLACED" ? "/login?reason=session_replaced" : "/login");
+  if (!user) {\n    if (authError?.message === "SECURITY_VALIDATION_UNAVAILABLE") redirect("/pwa-boot?reason=validation_unavailable&next=%2Fdashboard");\n    redirect(authError?.message === "SESSION_REPLACED" ? "/login?reason=session_replaced" : "/login");\n  }
 
   const { data: profile } = await supabase
     .from("users")
