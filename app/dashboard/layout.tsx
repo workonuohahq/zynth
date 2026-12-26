@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import DashboardNav from "@/components/dashboard-nav";
@@ -8,6 +9,11 @@ import PwaWorkspaceGate from "@/components/pwa-workspace-gate";
 import AppLockGate from "@/components/app-lock-gate";
 import PwaFetchBridge from "@/components/pwa-fetch-bridge";
 import PushNotificationManager from "@/components/push-notification-manager";
+
+export const metadata: Metadata = {
+  title: "Private dashboard",
+  robots: { index: false, follow: false, googleBot: { index: false, follow: false } }
+};
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createSupabaseServerClient();
