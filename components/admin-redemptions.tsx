@@ -1,144 +1,41 @@
 "use client";
-
+import "./admin-redemptions.css";
 import Link from "next/link";
-import {useEffect,useMemo,useState} from "react";
-import {ArrowLeft,ArrowLeftRight,CheckCircle2,Clock3,RefreshCw,Search,ShieldCheck,X,XCircle,WalletCards,AlertCircle,ChevronRight} from "lucide-react";
-
-const money=(n:any)=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
-const dt=(v:any)=>v?new Date(v).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"}):"—";
-const dateOnly=(v:any)=>v?new Date(v).toLocaleDateString("en-NG",{day:"2-digit",month:"short",year:"numeric"}):"—";
-const statusLabel=(s:string)=>({pending:"Awaiting review",approved:"Awaiting approval",processing:"Awaiting approval",released:"Approved · funds available",rejected:"Rejected",cancelled:"Cancelled"}[s]||s);
+import {useCallback,useEffect,useMemo,useState} from "react";
+import {ArrowLeft,ArrowLeftRight,CheckCircle2,Clock3,Copy,RefreshCw,Search,ShieldCheck,WalletCards,AlertCircle,ChevronRight,X,XCircle,TrendingUp} from "lucide-react";
+type Redemption={id:string;full_name?:string|null;email?:string|null;strategy_name?:string|null;reference?:string|null;status:string;gross_amount?:number|string|null;fee_amount?:number|string|null;net_amount?:number|string|null;requested_units?:number|string|null;nav?:number|string|null;requested_at?:string|null;approved_at?:string|null;released_at?:string|null};
+const money=(n:unknown)=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+const date=(v?:string|null)=>v?new Date(v).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"}):"—";
+const units=(v:unknown)=>Number(v||0).toFixed(6);
 const active=(s:string)=>["pending","approved","processing"].includes(s);
-const statusTone=(s:string)=>({pending:"amber",approved:"gold",processing:"blue",released:"green",rejected:"red",cancelled:"muted"}[s]||"muted");
-
+const statusLabel=(s:string)=>({pending:"Needs review",approved:"Approved · awaiting release",processing:"Processing",released:"Released",rejected:"Rejected",cancelled:"Cancelled"} as Record<string,string>)[s]||s.replace(/_/g," "));
+const tone=(s:string)=>({pending:"pending",approved:"approved",processing:"processing",released:"released",rejected:"rejected",cancelled:"cancelled"} as Record<string,string>)[s]||"");
 export default function AdminRedemptions(){
- const[rows,setRows]=useState<any[]>([]);
- const[busy,setBusy]=useState("");
- const[notice,setNotice]=useState("");
- const[query,setQuery]=useState("");
- const[filter,setFilter]=useState("active");
- const[selected,setSelected]=useState<any>(null);
- const[loading,setLoading]=useState(true);
-
- async function load(){
-  setLoading(true);
-  try{
-   const r=await fetch("/api/admin/redemptions",{cache:"no-store"});
-   const d=await r.json();
-   if(r.ok)setRows(d.redemptions||[]);
-   else setNotice(d.error||"Unable to load redemptions.");
-  }catch{setNotice("Unable to connect to the redemption service.");}
-  finally{setLoading(false);}
- }
- useEffect(()=>{load()},[]);
-
- async function act(id:string,action:string){
-  setBusy(id);setNotice("");
-  let reason="";
-  if(action==="reject"){
-   reason=window.prompt("Reason for rejecting this redemption:")||"Redemption rejected";
-   if(!reason.trim()){setBusy("");return;}
-  }
-  try{
-   const r=await fetch("/api/admin/redemptions/action",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({redemptionId:id,action,reason})});
-   const d=await r.json();
-   setNotice(r.ok?"Redemption action completed.":(d.error||"Action failed."));
-   await load();
-   if(r.ok)setSelected(null);
-  }catch{setNotice("Action could not be completed. Please retry.");}
-  finally{setBusy("");}
- }
-
- const metrics=useMemo(()=>{
-  const activeRows=rows.filter(r=>active(r.status));
-  const pending=rows.filter(r=>r.status==="pending");
-  const net=activeRows.reduce((a,r)=>a+Number(r.net_amount||0),0);
-  const gross=activeRows.reduce((a,r)=>a+Number(r.gross_amount||0),0);
-  return {active:activeRows.length,pending:pending.length,net,gross};
- },[rows]);
-
- const filtered=useMemo(()=>{
-  const q=query.trim().toLowerCase();
-  return rows.filter(r=>{
-   const matchesFilter=filter==="all"||(filter==="active"&&active(r.status))||r.status===filter;
-   const hay=[r.full_name,r.email,r.strategy_name,r.reference,r.status].join(" ").toLowerCase();
-   return matchesFilter&&(!q||hay.includes(q));
-  });
- },[rows,filter,query]);
-
- const actionLabel=(r:any)=>{ if(["pending","approved","processing"].includes(r.status))return {label:"Approve & release",action:"approve",icon:CheckCircle2,kind:"approve"}; return null; };
-
- return <section className="admin-redemptions-page">
-  <header className="admin-redemptions-header">
-   <div>
-    <div className="eyebrow-row"><span className="eyebrow">ZYNTH / MONEY MOVEMENT</span><span className="live-dot"><i/> LIQUIDITY CONTROL</span></div>
-    <h1>Investment redemptions</h1>
-    <p>Review investor exit requests. Approving a request applies its recorded fee and immediately credits the net proceeds to Available Balance.</p>
-   </div>
-   <div className="admin-redemptions-header-actions"><Link className="ghost admin-back-dashboard" href="/admin" aria-label="Back to main admin dashboard"><ArrowLeft size={15}/> Back to dashboard</Link><button className="ghost admin-refresh" onClick={load} disabled={loading}><RefreshCw size={15} className={loading?"spin":""}/>{loading?"Refreshing…":"Refresh queue"}</button></div>
-  </header>
-
-  {notice&&<div className="admin-notice"><AlertCircle size={14}/>{notice}</div>}
-
-  <section className="redemption-command-strip">
-   <div className="redemption-metric"><span><Clock3 size={14}/> NEEDS REVIEW</span><b>{metrics.pending}</b><small>Requests awaiting an admin decision</small></div>
-   <div className="redemption-metric"><span><ArrowLeftRight size={14}/> ACTIVE PIPELINE</span><b>{metrics.active}</b><small>Requests awaiting final admin approval</small></div>
-   <div className="redemption-metric"><span><WalletCards size={14}/> NET RELEASE VALUE</span><b>{money(metrics.net)}</b><small>Current active redemption liability</small></div>
-   <div className="redemption-metric"><span><ShieldCheck size={14}/> FEE TOTAL</span><b>{money(rows.reduce((a,r)=>a+Number(r.fee_amount||0),0))}</b><small>Recorded redemption fees</small></div>
-</section>
-
-  <section className="admin-card redemption-queue-card">
-   <div className="redemption-queue-head">
-    <div><span className="muted">CONTROL QUEUE</span><h2>Investor exit pipeline</h2><p>Every request is priced in units at the recorded NAV. Review before moving funds toward release.</p></div>
-    <div className="redemption-integrity"><ShieldCheck size={15}/><span><b>Accounting protected</b><small>Unit-based settlement</small></span></div>
-   </div>
-
-   <div className="redemption-toolbar">
-    <div className="redemption-filters" role="tablist" aria-label="Redemption filters">
-     {[["active","Active"],["pending","Needs review"],["approved","Approved"],["processing","Processing"],["all","All"]].map(([key,label])=><button key={key} className={filter===key?"active":""} onClick={()=>setFilter(key)}>{label}{key==="active"&&<em>{metrics.active}</em>}{key==="pending"&&<em>{metrics.pending}</em>}</button>)}
-    </div>
-    <label className="redemption-search"><Search size={14}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search investor, strategy or reference" aria-label="Search redemptions"/></label>
-   </div>
-
-   <div className="redemption-table">
-    <div className="redemption-table-head"><span>INVESTOR / REFERENCE</span><span>POSITION</span><span>VALUE</span><span>REQUESTED</span><span>STATUS</span><span></span></div>
-    {loading?<div className="redemption-loading"><RefreshCw size={18} className="spin"/><span>Loading redemption queue…</span></div>:
-     filtered.map(r=>{
-      const action=actionLabel(r);const ActionIcon=action?.icon;
-      return <div className="redemption-row" key={r.id} onClick={()=>setSelected(r)}>
-       <div className="redemption-investor"><span className="redemption-avatar"><WalletCards size={15}/></span><span><b>{r.full_name||"Investor"}</b><small>{r.email||"—"}</small><small className="redemption-ref">{r.reference}</small></span></div>
-       <div><b>{r.strategy_name||"Strategy"}</b><small>{Number(r.requested_units||0).toFixed(6)} units · NAV {Number(r.nav||0).toFixed(4)}</small></div>
-       <div><b>{money(r.net_amount)}</b><small>Gross {money(r.gross_amount)}</small></div>
-       <div><b>{dateOnly(r.requested_at)}</b><small>{dt(r.requested_at)}</small></div>
-       <div><span className={"redemption-status "+statusTone(r.status)}><i/>{statusLabel(r.status)}</span>{r.status==="approved"&&<small>Awaiting release</small>}</div>
-       <div className="redemption-row-action">{action&&ActionIcon&&<button className={action.kind} disabled={busy===r.id} onClick={e=>{e.stopPropagation();act(r.id,action.action)}}>{busy===r.id?<RefreshCw size={13} className="spin"/>:<ActionIcon size={13}/>}<span>{action.label}</span></button>}<button className="redemption-open" onClick={e=>{e.stopPropagation();setSelected(r)}} aria-label={"Open "+r.reference}><ChevronRight size={16}/></button></div>
-      </div>
-     })}
-    {!loading&&!filtered.length&&<div className="admin-empty"><WalletCards size={22}/><p>{rows.length?"No redemptions match this view.":"No redemption requests yet."}</p></div>}
-   </div>
-  </section>
-
-  {selected&&<div className="redemption-drawer-backdrop" onMouseDown={()=>setSelected(null)}><aside className="redemption-drawer" role="dialog" aria-modal="true" onMouseDown={e=>e.stopPropagation()}>
-   <header><div><span className="muted">REDEMPTION REVIEW</span><h2>{selected.reference}</h2><p>{dateOnly(selected.requested_at)} · {dt(selected.requested_at).split(", ").slice(1).join(", ")}</p></div><button className="icon-button" onClick={()=>setSelected(null)} aria-label="Close review"><X size={17}/></button></header>
-   <div className={"redemption-detail-status "+statusTone(selected.status)}><span><i/>{statusLabel(selected.status)}</span><small>{selected.status==="pending"?"Administrator approval required":selected.status==="approved"||selected.status==="processing"?"Ready for administrator approval":selected.status==="released"?"Funds are available in the investor balance":"Terminal state"}</small></div>
-
-   <section className="redemption-detail-hero"><div><span>NET PAYOUT</span><b>{money(selected.net_amount)}</b><small>Gross {money(selected.gross_amount)} · Fee {money(selected.fee_amount)}</small></div><div><span>REQUESTED UNITS</span><b>{Number(selected.requested_units||0).toFixed(6)}</b><small>NAV {Number(selected.nav||0).toFixed(4)}</small></div></section>
-
-   <div className="redemption-detail-grid">
-    <div><span>INVESTOR</span><b>{selected.full_name||"Investor"}</b><small>{selected.email||"—"}</small></div>
-    <div><span>STRATEGY</span><b>{selected.strategy_name||"Strategy"}</b><small>Investment exit</small></div>
-    <div><span>REQUESTED</span><b>{dt(selected.requested_at)}</b><small>Submitted by investor</small></div>
-</div>
-
-   <section className="redemption-timeline"><div className={selected.status!=="pending"?"done":""}><span>1</span><div><b>Request submitted</b><small>{dt(selected.requested_at)}</small></div></div><div className={selected.status==="released"?"done":""}><span>2</span><div><b>Admin approval</b><small>{selected.approved_at?dt(selected.approved_at):"Awaiting review"}</small></div></div><div className={selected.status==="released"?"done":""}><span>3</span><div><b>Available Balance credited</b><small>{selected.released_at?dt(selected.released_at):"Pending approval"}</small></div></div></section>
-
-   <section className="redemption-integrity-panel"><ShieldCheck size={15}/><div><b>Unit accounting safeguard</b><p>This request is tied to {Number(selected.requested_units||0).toFixed(6)} units at NAV {Number(selected.nav||0).toFixed(4)}. Administrative actions use the protected redemption workflow.</p></div></section>
-
-   <footer className="redemption-drawer-actions">
-    <button className="ghost" onClick={()=>setSelected(null)}>Close</button>
-    {["pending","approved","processing"].includes(selected.status)&&<button className="reject" disabled={busy===selected.id} onClick={()=>act(selected.id,"reject")}><XCircle size={14}/> Reject</button>}
-    {["pending","approved","processing"].includes(selected.status)&&<button className="approve" disabled={busy===selected.id} onClick={()=>act(selected.id,"approve")}><CheckCircle2 size={14}/> Approve & release</button>}
-   </footer>
-  </aside></div>}
- </section>
+ const[rows,setRows]=useState<Redemption[]>([]),[busy,setBusy]=useState(""),[notice,setNotice]=useState<{type:"success"|"error";text:string}|null>(null),[query,setQuery]=useState(""),[filter,setFilter]=useState("active"),[selected,setSelected]=useState<Redemption|null>(null),[loading,setLoading]=useState(true),[copied,setCopied]=useState(false);
+ const load=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/admin/redemptions",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load redemptions.");setRows(Array.isArray(d.redemptions)?d.redemptions:[]);setNotice(null);}catch(e){setNotice({type:"error",text:e instanceof Error?e.message:"Unable to connect to redemption service."});}finally{setLoading(false);}},[]);
+ useEffect(()=>{void load();},[load]);
+ const pending=rows.filter(r=>r.status==="pending"),pipeline=rows.filter(r=>active(r.status)),net=pipeline.reduce((a,r)=>a+Number(r.net_amount||0),0),fees=rows.reduce((a,r)=>a+Number(r.fee_amount||0),0);
+ const filtered=useMemo(()=>rows.filter(r=>{const matches=filter==="all"||(filter==="active"&&active(r.status))||r.status===filter,q=query.trim().toLowerCase(),search=[r.full_name,r.email,r.strategy_name,r.reference,r.status].some(v=>String(v||"").toLowerCase().includes(q));return matches&&(!q||search);}),[rows,filter,query]);
+ async function copy(value?:string|null){if(!value)return;try{await navigator.clipboard.writeText(value);setCopied(true);window.setTimeout(()=>setCopied(false),1500);}catch{setNotice({type:"error",text:"Clipboard access is unavailable on this device."});}}
+ async function act(row:Redemption,action:string){let reason="";if(action==="reject"){const entered=window.prompt("Reason for rejecting this redemption:");if(entered===null)return;reason=entered.trim()||"Redemption rejected";}setBusy(row.id);setNotice(null);try{const r=await fetch("/api/admin/redemptions/action",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({redemptionId:row.id,action,reason})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Redemption action failed.");setNotice({type:"success",text:"Redemption action completed successfully."});setSelected(null);await load();}catch(e){setNotice({type:"error",text:e instanceof Error?e.message:"Action could not be completed. Please retry."});}finally{setBusy("");}}
+ return <section className="redemptions-page">
+ <header className="admin-topbar redemptions-topbar"><div><div className="redemptions-eyebrow"><span className="eyebrow">ZYNTH / ADMIN / MONEY MOVEMENT</span><span className="redemptions-live"><i/> LIQUIDITY CONTROL</span></div><h1>Investment redemptions</h1><p>Review investor exit requests, verify unit-based settlement and control the release of proceeds.</p></div><div className="redemptions-head-actions"><button className="redemptions-refresh" onClick={()=>void load()} disabled={loading}><RefreshCw size={15} className={loading?"redemptions-spin":""}/>{loading?"Refreshing…":"Refresh queue"}</button><Link href="/admin" className="ghost"><ArrowLeft size={15}/> Admin overview</Link></div></header>
+ <section className="redemptions-intro"><span className="redemptions-intro-icon"><ShieldCheck size={21}/></span><div><b>Unit-accounting safeguards active</b><p>Each redemption remains tied to its recorded units and NAV. Approvals use the existing protected workflow to apply the recorded fee and credit the investor's Available Balance.</p></div><span className="redemptions-secure">CONTROLLED RELEASE</span></section>
+ {notice&&<div className={"redemptions-notice "+notice.type} role="status"><AlertCircle size={14}/>{notice.text}</div>}
+ <section className="redemptions-metrics" aria-label="Redemption summary">
+ <article><span className="redemptions-metric-icon amber"><Clock3 size={17}/></span><small>Needs review</small><strong>{pending.length}</strong><span>Awaiting an admin decision</span></article>
+ <article><span className="redemptions-metric-icon"><ArrowLeftRight size={17}/></span><small>Active pipeline</small><strong>{pipeline.length}</strong><span>Open redemption requests</span></article>
+ <article><span className="redemptions-metric-icon"><WalletCards size={17}/></span><small>Net release value</small><strong>{money(net)}</strong><span>Current active pipeline value</span></article>
+ <article><span className="redemptions-metric-icon"><TrendingUp size={17}/></span><small>Recorded fees</small><strong>{money(fees)}</strong><span>Fees across loaded records</span></article></section>
+ <section className="admin-card redemptions-queue"><div className="redemptions-queue-heading"><div><span className="muted">OUTGOING INVESTMENT FUNDS</span><h2>Redemption queue</h2><p>Search investor requests, inspect settlement details and action eligible records.</p></div><span className="redemptions-open-pill"><i/>{pipeline.length} active</span></div>
+ <div className="redemptions-toolbar"><label className="redemptions-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search investor, strategy or reference…"/></label><label className="redemptions-filter"><span className="sr-only">Filter redemptions</span><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="active">Active requests</option><option value="all">All statuses</option><option value="pending">Needs review</option><option value="approved">Approved</option><option value="processing">Processing</option><option value="released">Released</option><option value="rejected">Rejected</option><option value="cancelled">Cancelled</option></select><ChevronRight size={14}/></label><span className="redemptions-count">{filtered.length} of {rows.length} records</span></div>
+ <div className="redemptions-list">{loading?<div className="redemptions-empty"><RefreshCw size={19} className="redemptions-spin"/><b>Loading redemption queue…</b></div>:filtered.map(r=><article className="redemption-item" key={r.id}><div className="redemption-item-main"><span className={"redemption-avatar "+(active(r.status)?"open":"")}><WalletCards size={17}/></span><div className="redemption-item-details"><div className="redemption-person-line"><strong>{r.full_name||r.email||"Investor"}</strong><span className={"redemption-status "+tone(r.status)}>{statusLabel(r.status)}</span></div><div className="redemption-net">{money(r.net_amount)} <small>net proceeds</small></div><div className="redemption-meta">{r.email||"Email unavailable"} · {date(r.requested_at)}</div><div className="redemption-reference"><span>Reference</span><code>{r.reference||"Not provided"}</code>{r.reference&&<button onClick={()=>void copy(r.reference)} aria-label="Copy redemption reference"><Copy size={13}/></button>}</div><div className="redemption-context"><span>{r.strategy_name||"Investment redemption"}</span><b>{units(r.requested_units)} units · NAV {Number(r.nav||0).toFixed(4)}</b></div></div></div><div className="redemption-item-actions"><button className="redemption-review" onClick={()=>setSelected(r)}><Search size={14}/> Review details</button>{active(r.status)?<span className="redemption-age"><Clock3 size={12}/> Awaiting release</span>:<span className="redemption-closed"><ShieldCheck size={13}/> Closed</span>}</div></article>)}{!loading&&!filtered.length&&<div className="redemptions-empty"><span><Search size={21}/></span><b>{rows.length?"No matching redemptions":"No redemption requests yet"}</b><p>{rows.length?"Adjust your search or status filter.":"New investor exit requests will appear here."}</p></div>}</div>
+ <footer className="redemptions-footer"><ShieldCheck size={14}/><span>Approvals and rejections continue through the existing protected redemption RPC and audit workflow.</span><Link href="/admin">Admin overview <ArrowLeft size={12}/></Link></footer></section>
+ {selected&&<div className="redemption-review-backdrop" onMouseDown={()=>setSelected(null)}><section className="redemption-review-modal" role="dialog" aria-modal="true" onMouseDown={e=>e.stopPropagation()}><header className="redemption-review-head"><div><span className="muted">REDEMPTION REVIEW</span><h2>{selected.reference||"Redemption request"}</h2><p>{selected.full_name||selected.email||"Investor"} · {selected.strategy_name||"Investment redemption"}</p></div><button className="redemption-close" onClick={()=>setSelected(null)} aria-label="Close review"><X size={18}/></button></header>
+ <div className="redemption-review-total"><span>Net proceeds</span><strong>{money(selected.net_amount)}</strong><span className={"redemption-status "+tone(selected.status)}>{statusLabel(selected.status)}</span></div>
+ <div className="redemption-breakdown"><div><span>Gross redemption</span><b>{money(selected.gross_amount)}</b></div><div><span>Recorded fee</span><b>{money(selected.fee_amount)}</b></div><div><span>Net proceeds</span><b>{money(selected.net_amount)}</b></div><div><span>Units redeemed</span><b>{units(selected.requested_units)}</b></div></div>
+ <div className="redemption-destination"><span className="muted">SETTLEMENT DETAILS</span><div><small>Investor</small><b>{selected.full_name||"Investor"}</b></div><div><small>Email</small><b>{selected.email||"Not provided"}</b></div><div><small>Strategy</small><b>{selected.strategy_name||"Not provided"}</b></div><div><small>Recorded NAV</small><b>{Number(selected.nav||0).toFixed(4)}</b></div><div><small>Submitted</small><b>{date(selected.requested_at)}</b></div><div><small>Reference</small><b className="redemption-ref-value"><code>{selected.reference||"Not provided"}</code>{selected.reference&&<button onClick={()=>void copy(selected.reference)}><Copy size={12}/>{copied?"Copied":"Copy"}</button>}</b></div></div>
+ <div className="redemption-timeline"><div className="done"><span>1</span><div><b>Request submitted</b><small>{date(selected.requested_at)}</small></div></div><div className={selected.approved_at?"done":""}><span>2</span><div><b>Administrator approval</b><small>{selected.approved_at?date(selected.approved_at):"Awaiting approval"}</small></div></div><div className={selected.released_at?"done":""}><span>3</span><div><b>Available Balance credited</b><small>{selected.released_at?date(selected.released_at):"Pending approval"}</small></div></div></div>
+ <div className="redemption-modal-note"><ShieldCheck size={15}/><p>Approval uses the protected redemption action. It applies the stored fee and releases net proceeds according to the existing unit-accounting rules.</p></div>
+ <footer className="redemption-modal-actions"><button className="redemption-secondary" onClick={()=>setSelected(null)}>Close</button>{active(selected.status)&&<><button className="redemption-reject" disabled={busy===selected.id} onClick={()=>void act(selected,"reject")}><XCircle size={14}/> Reject</button><button className="redemption-approve" disabled={busy===selected.id} onClick={()=>void act(selected,"approve")}><CheckCircle2 size={14}/> {busy===selected.id?"Processing…":"Approve & release"}</button></>}</footer></section></div>}</section>;
 }
