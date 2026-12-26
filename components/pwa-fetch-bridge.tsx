@@ -19,6 +19,7 @@ export default function PwaFetchBridge() {
       try { await createSupabaseBrowserClient().auth.signOut({ scope: "local" }); } catch {}
       window.location.replace("/login?reason=session_replaced");
     };
+    const onSessionReplaced = () => { void forceLogout(); };
 
     const verifySession = (token: string) => {
       if (Date.now() - lastSessionCheck < 4000) return Promise.resolve(true);
@@ -28,14 +29,12 @@ export default function PwaFetchBridge() {
           const response = await originalFetch("/api/security/session", {
             method: "POST",
             headers: { "content-type": "application/json", "x-zynth-pwa-token": token },
+            credentials: "include",
             cache: "no-store",
             body: JSON.stringify({ action: "heartbeat" })
           });
           const result = await response.json().catch(() => null);
-          if (!response.ok || result?.active !== true) {
-            await forceLogout();
-            return false;
-          }
+          if (!response.ok || result?.active !== true) return false;
           lastSessionCheck = Date.now();
           return true;
         } catch { return false; }
@@ -47,25 +46,12 @@ export default function PwaFetchBridge() {
       const url = typeof input === "string" ? new URL(input, window.location.href)
         : input instanceof URL ? input : new URL(input.url, window.location.href);
       const isSameOriginApi = url.origin === window.location.origin && url.pathname.startsWith("/api/");
-      const isSupabaseApi = url.hostname.endsWith(".supabase.co")
-        && !url.pathname.startsWith("/auth/v1/logout");
-
-      if (!isSameOriginApi && !isSupabaseApi) return originalFetch(input, init);
+      if (!isSameOriginApi) return originalFetch(input, init);
 
       await loadPwaCredential();
       if (!active) return originalFetch(input, init);
-      const token = getPwaCredential();
-      if (isSupabaseApi) {
-        if (token && !(await verifySession(token))) {
-          await forceLogout();
-          return new Response(JSON.stringify({ message: "This device session is no longer active." }), {
-            status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" }
-          });
-        }
-        return originalFetch(input, init);
-      }
-
       const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
+      const token = getPwaCredential();
       if (token) headers.set("x-zynth-pwa-token", token);
       try {
         const build = window.sessionStorage.getItem("zynth-android-build");
@@ -92,10 +78,12 @@ export default function PwaFetchBridge() {
       if (!active || loggingOut || document.visibilityState !== "visible") return;
       const token = getPwaCredential();
       if (!token) return;
+      try { await createSupabaseBrowserClient().auth.getSession(); } catch {}
       const ok = await verifySession(token);
       if (!ok) await forceLogout();
     };
 
+    window.addEventListener("zynth:session-replaced", onSessionReplaced);
     void loadPwaCredential().then(() => {
       if (!active) return;
       void heartbeat();
@@ -107,6 +95,7 @@ export default function PwaFetchBridge() {
     return () => {
       active = false;
       if (timer) clearInterval(timer);
+      window.removeEventListener("zynth:session-replaced", onSessionReplaced);
       document.removeEventListener("visibilitychange", onVisibility);
       window.fetch = originalFetch;
     };
