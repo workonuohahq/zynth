@@ -57,6 +57,24 @@ delete from public.zynth_security_devices d
 using ranked r
 where d.id = r.id and r.rn > 3;
 
+-- PWA credentials are device identities too. Preserve the active session credential first.
+with ranked as (
+  select p.id, row_number() over (
+    partition by p.user_id
+    order by exists (
+      select 1 from public.zynth_security_sessions s
+      where s.user_id = p.user_id
+        and s.session_key_hash = p.token_hash
+        and s.revoked_at is null
+        and s.current = true
+    ) desc, p.last_seen_at desc nulls last, p.created_at desc
+  ) as rn
+  from public.zynth_pwa_devices p
+)
+delete from public.zynth_pwa_devices p
+using ranked r
+where p.id = r.id and r.rn > 3;
+
 create or replace function public.zynth_security_register_session_v2(
   p_session_key text,
   p_device_id uuid,
@@ -166,6 +184,10 @@ begin
     where id = p_device_id and user_id = v_user;
   end if;
 
+  update public.zynth_pwa_devices
+  set last_seen_at = now()
+  where user_id = v_user and token_hash = v_hash and revoked_at is null;
+
   insert into public.zynth_security_login_events(
     user_id, session_id, device_id, event_type, success, metadata
   )
@@ -196,6 +218,23 @@ begin
   delete from public.zynth_security_devices d
   using ranked r
   where d.id = r.id and r.rn > 3;
+
+  with ranked as (
+    select p.id, row_number() over (
+      partition by p.user_id
+      order by exists (
+        select 1 from public.zynth_security_sessions s
+        where s.user_id = p.user_id
+          and s.session_key_hash = p.token_hash
+          and s.revoked_at is null and s.current = true
+      ) desc, p.last_seen_at desc nulls last, p.created_at desc
+    ) as rn
+    from public.zynth_pwa_devices p
+    where p.user_id = v_user
+  )
+  delete from public.zynth_pwa_devices p
+  using ranked r
+  where p.id = r.id and r.rn > 3;
 
   return v_id;
 end;
