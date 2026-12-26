@@ -52,7 +52,7 @@ export default function SecurityPage(){
  async function savePin(){
   setPinBusy(true);setPinMsg("");
   const action=pinMode==="set"?"set":"change";
-  const r=await fetch("/api/security/withdrawal-pin",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,pin:newPin,currentPin:pin})});
+  const r=await fetch("/api/security/withdrawal-pin",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,pin:newPin,newPin,currentPin:pin})});
   const j=await r.json().catch(()=>null);
   if(!r.ok){setPinMsg(j?.error||"Unable to update withdrawal PIN.");setPinBusy(false);return;}
   setPinMsg(pinMode==="set"?"Withdrawal PIN configured.":"Withdrawal PIN updated.");
