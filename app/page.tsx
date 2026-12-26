@@ -1,11 +1,11 @@
 import Link from "next/link";
+import { ArrowRight, LockKeyhole, ShieldCheck, Zap } from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
-  openGraph: { url: "https://zynth.devs.surf/" }
+  openGraph: { url: "https://zynth.devs.surf/", title: "ZYNTH — Structured Saving & Investment Platform", description: "Explore ZYNTH, a digital platform for structured saving cycles, portfolio visibility and secure account management." }
 };
-import { ArrowRight, LockKeyhole, ShieldCheck, Zap } from "lucide-react";
 
 export default async function Home({ searchParams }: { searchParams?: Promise<{ error?: string; error_code?: string; error_description?: string }> }) {
   const resolvedSearchParams = await searchParams;
