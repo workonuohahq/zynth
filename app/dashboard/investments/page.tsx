@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import Link from "next/link";
 import VerticalLoopCarousel from "@/components/vertical-loop-carousel";
-import "./strategy-carousel.css";
+import "../strategy-carousel.css";
 import {ArrowDownRight,ArrowUpRight,ChevronDown,Clock3,LockKeyhole,Plus,ShieldCheck,SlidersHorizontal,Tag,TrendingUp,WalletCards} from "lucide-react";
 const money=(n:any)=>"₦"+Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
 const dt=(v:any)=>v?new Date(v).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"}):"—";
