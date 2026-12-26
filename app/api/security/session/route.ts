@@ -20,7 +20,7 @@ function isMissingRpc(error: any, name: string): boolean {
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const action = String(body.action || "heartbeat");
-  const supabase = await createSupabaseServerClient({ skipSingleDeviceCheck: action === "register" });
+  const supabase = await createSupabaseServerClient({ skipSingleDeviceCheck: action === "register" || action === "heartbeat" });
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required.", code: "SESSION_REPLACED" }, { status: 401, headers: { "Cache-Control": "private, no-store" } });
 
