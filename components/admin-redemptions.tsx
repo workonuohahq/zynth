@@ -9,7 +9,7 @@ const date=(v?:string|null)=>v?new Date(v).toLocaleString("en-NG",{dateStyle:"me
 const units=(v:unknown)=>Number(v||0).toFixed(6);
 const active=(s:string)=>["pending","approved","processing"].includes(s);
 const statusLabel=(s:string)=>({pending:"Needs review",approved:"Approved · awaiting release",processing:"Processing",released:"Released",rejected:"Rejected",cancelled:"Cancelled"} as Record<string,string>)[s]||s.replace(/_/g," "));
-const tone=(s:string)=>({pending:"pending",approved:"approved",processing:"processing",released:"released",rejected:"rejected",cancelled:"cancelled"}[s]||"");
+const tone=(s:string)=>({pending:"pending",approved:"approved",processing:"processing",released:"released",rejected:"rejected",cancelled:"cancelled"} as Record<string,string>)[s]||"");
 export default function AdminRedemptions(){
  const[rows,setRows]=useState<Redemption[]>([]),[busy,setBusy]=useState(""),[notice,setNotice]=useState<{type:"success"|"error";text:string}|null>(null),[query,setQuery]=useState(""),[filter,setFilter]=useState("active"),[selected,setSelected]=useState<Redemption|null>(null),[loading,setLoading]=useState(true),[copied,setCopied]=useState(false);
  const load=useCallback(async()=>{setLoading(true);try{const r=await fetch("/api/admin/redemptions",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load redemptions.");setRows(Array.isArray(d.redemptions)?d.redemptions:[]);setNotice(null);}catch(e){setNotice({type:"error",text:e instanceof Error?e.message:"Unable to connect to redemption service."});}finally{setLoading(false);}},[]);
