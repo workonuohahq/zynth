@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import HumanCheck from "@/components/human-check";
+import { loadPwaCredential, pwaFetch } from "@/lib/pwa/client";
 
 export default function LoginForm({ initialMode = "login", referralCode = "", zpaCode = "" }: { initialMode?: "login" | "signup"; referralCode?: string; zpaCode?: string }) {
   const router = useRouter();
@@ -62,7 +63,26 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
         }
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) { setMessage(error.message); setChallengeId(""); setAnswer(""); setChallengeVersion(version => version + 1); }
-        else { await applyAttribution(data.user); await applyZpaAttribution(data.user); router.push("/dashboard"); }
+        else {
+          const pwaToken = await loadPwaCredential();
+          if (pwaToken) {
+            const sessionResponse = await pwaFetch("/api/security/session", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              cache: "no-store",
+              body: JSON.stringify({ action: "register" })
+            });
+            const sessionResult = await sessionResponse.json().catch(() => ({}));
+            if (!sessionResponse.ok) {
+              await supabase.auth.signOut({ scope: "local" });
+              setMessage(sessionResult.error || "We could not secure this device session. Please sign in again.");
+              return;
+            }
+          }
+          await applyAttribution(data.user);
+          await applyZpaAttribution(data.user);
+          router.push("/dashboard");
+        }
       } else {
         const response = await fetch("/api/register", {
           method: "POST",
@@ -80,6 +100,21 @@ export default function LoginForm({ initialMode = "login", referralCode = "", zp
           setMessage("Your account has been created. Sign in with your email and password to continue.");
           setMode("login");
           return;
+        }
+        const pwaToken = await loadPwaCredential();
+        if (pwaToken) {
+          const sessionResponse = await pwaFetch("/api/security/session", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            cache: "no-store",
+            body: JSON.stringify({ action: "register" })
+          });
+          const sessionResult = await sessionResponse.json().catch(() => ({}));
+          if (!sessionResponse.ok) {
+            await supabase.auth.signOut({ scope: "local" });
+            setMessage(sessionResult.error || "We could not secure this device session. Please sign in again.");
+            return;
+          }
         }
         await applyAttribution(data.user);
         await applyZpaAttribution(data.user);
