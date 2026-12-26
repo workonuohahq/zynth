@@ -1,4 +1,10 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { url: "https://zynth.devs.surf/" }
+};
 import { ArrowRight, LockKeyhole, ShieldCheck, Zap } from "lucide-react";
 
 export default async function Home({ searchParams }: { searchParams?: Promise<{ error?: string; error_code?: string; error_description?: string }> }) {
