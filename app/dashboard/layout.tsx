@@ -12,7 +12,7 @@ import PushNotificationManager from "@/components/push-notification-manager";
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?reason=session_replaced");
 
   const { data: profile } = await supabase
     .from("users")
