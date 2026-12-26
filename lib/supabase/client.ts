@@ -6,6 +6,7 @@ const nativeFetch: typeof fetch = typeof window !== "undefined"
   ? window.fetch.bind(window)
   : fetch;
 let lastVerifiedAt = 0;
+let lastAttemptAt = 0;
 let verificationInFlight: Promise<"active" | "replaced" | "unavailable"> | null = null;
 
 async function guardedSupabaseFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
@@ -26,7 +27,7 @@ async function guardedSupabaseFetch(input: RequestInfo | URL, init?: RequestInit
   const token = getPwaCredential();
   if (!token) return nativeFetch(input, init);
 
-  if (Date.now() - lastVerifiedAt >= 15000) {
+  if (Date.now() - Math.max(lastVerifiedAt, lastAttemptAt) >= 15000) {
     if (!verificationInFlight) {
       verificationInFlight = (async () => {
         try {
