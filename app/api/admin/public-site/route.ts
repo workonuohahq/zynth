@@ -35,6 +35,11 @@ function validateAndClean(raw: any): { content?: PublicSiteContent; error?: stri
   const content = mergeContent(raw);
   const b = content.brand;
   const s = content.seo;
+  if (!b.social || typeof b.social !== "object" || Array.isArray(b.social)) return { error: "Social profile settings are invalid." };
+  const booleanKeys = ["publishCompanyDetails", "publishContactDetails", "publishRegulatoryDetails", "publishSocialLinks", "companyDetailsVerified", "contactDetailsVerified", "regulatoryDetailsVerified", "socialLinksVerified"];
+  for (const key of booleanKeys) (b as any)[key] = (b as any)[key] === true;
+  const allowedRegulatoryPositions = ["not_set", "not_licensed", "application_pending", "licensed", "other"];
+  if (!allowedRegulatoryPositions.includes(b.regulatoryPosition)) return { error: "Select a valid regulatory position." };
 
   if (b.publishCompanyDetails) {
     if (!b.companyDetailsVerified || !text(b.legalEntityName, 180) || !text(b.registrationCountry, 100)) {
@@ -92,8 +97,8 @@ function validateAndClean(raw: any): { content?: PublicSiteContent; error?: stri
     page.title = text(page.title, 100);
     page.description = text(page.description, 240);
     page.body = text(page.body, 16000);
-    page.published = Boolean(page.published);
-    page.reviewed = Boolean(page.reviewed);
+    page.published = page.published === true;
+    page.reviewed = page.reviewed === true;
     if (page.published && (!page.title || !page.description || page.body.length < 40 || !page.reviewed)) {
       return { error: `Review the title, description and content for "${page.title || key}" before publishing it.` };
     }
