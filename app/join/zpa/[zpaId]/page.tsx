@@ -1,4 +1,12 @@
+import type { Metadata } from "next";
 import LoginForm from "@/components/login-form";
+
+export const metadata: Metadata = {
+  title: "Join ZYNTH",
+  description: "Create a ZYNTH account using an official partner invitation.",
+  robots: { index: false, follow: false, googleBot: { index: false, follow: false } }
+};
+
 export default async function JoinZpaPage({params}:{params:Promise<{zpaId:string}>}){
  const {zpaId}=await params;
  const code=decodeURIComponent(zpaId).trim().toUpperCase();
