@@ -38,14 +38,14 @@ export async function createSupabaseServerClient(options: ServerClientOptions = 
   if (!options.skipSingleDeviceCheck) {
     const verifiedGetUser = client.auth.getUser.bind(client.auth);
     client.auth.getUser = (async (jwt?: string) => {
-      const result = await verifiedGetUser(jwt);
-      if (!result.data.user) return result;
-
       let sessionToken = jwt || accessToken || null;
       if (!sessionToken) {
         const { data } = await client.auth.getSession();
         sessionToken = data.session?.access_token || null;
       }
+      const result = await verifiedGetUser(sessionToken || undefined);
+      if (!result.data.user) return result;
+
       const authSessionId = getJwtSessionId(sessionToken);
       if (!authSessionId) return { ...result, data: { ...result.data, user: null } } as typeof result;
 
