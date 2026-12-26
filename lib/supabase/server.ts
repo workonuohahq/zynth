@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config";
 import { createSupabaseBearerClient, getBearerToken } from "./request";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { hashPwaToken } from "@/lib/pwa/server";
 
 type ServerClientOptions = { skipSingleDeviceCheck?: boolean };
 
@@ -64,7 +65,18 @@ export async function createSupabaseServerClient(options: ServerClientOptions = 
 
       // Deploy the app and database migration as a coordinated release. Until
       // the migration exists, preserve legacy access rather than locking out all users.
-      if (isMissingSessionRpc(error)) return result;
+      if (isMissingSessionRpc(error)) {
+        if (pwaToken) {
+          const tokenHash = await hashPwaToken(pwaToken);
+          const { data: credential, error: credentialError } = await client.from("zynth_pwa_devices")
+            .select("id").eq("user_id", result.data.user.id).eq("token_hash", tokenHash)
+            .is("revoked_at", null).maybeSingle();
+          if (credentialError || !credential) {
+            return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
+          }
+        }
+        return result;
+      }
       if (error || active !== true) {
         return { ...result, data: { ...result.data, user: null }, error: { message: "SESSION_REPLACED" } as unknown as typeof result.error } as typeof result;
       }
