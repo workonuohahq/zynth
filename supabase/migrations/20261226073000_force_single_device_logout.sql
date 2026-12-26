@@ -1,17 +1,12 @@
--- Atomically revoke every previous installed-app credential/device when a
--- newer device claims the single active ZYNTH session. The currently
--- registering credential is the only one retained.
-CREATE OR REPLACE FUNCTION public.zynth_security_register_session_v2(
-  p_session_key text,
-  p_device_id uuid,
-  p_auth_session_id uuid,
-  p_user_agent text DEFAULT NULL::text,
-  p_expires_at timestamp with time zone DEFAULT NULL::timestamp with time zone
-)
-RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO 'public', 'extensions', 'pg_temp'
+-- Atomically revoke the previous device record when a newer device claims
+-- the single active ZYNTH session. Keep the PWA credential row available so
+-- older installed clients can receive an inactive heartbeat and complete
+-- their forced local sign-out. The active-session check still blocks access.
+CREATE OR REPLACE FUNCTION public.zynth_security_register_session_v2(p_session_key text, p_device_id uuid, p_auth_session_id uuid, p_user_agent text DEFAULT NULL::text, p_expires_at timestamp with time zone DEFAULT NULL::timestamp with time zone)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 declare
   v_user uuid := auth.uid();
@@ -67,14 +62,8 @@ begin
     raise exception 'STALE_LOGIN_SESSION';
   end if;
 
-  -- Revoke every previous install credential and old device record in the
-  -- same transaction as session replacement. Keep only the credential being
-  -- registered now; no stale install can pass the PWA gate afterward.
-  update public.zynth_pwa_devices
-  set revoked_at = now()
-  where user_id = v_user
-    and revoked_at is null
-    and token_hash <> v_hash;
+  -- Keep the previous PWA credential readable by heartbeat so older
+  -- clients can receive active=false and complete their forced local sign-out.
 
   update public.zynth_security_devices d
   set revoked_at = now()
@@ -192,4 +181,5 @@ begin
 
   return v_id;
 end;
-$function$;
+$function$
+
