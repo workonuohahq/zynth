@@ -1,6 +1,6 @@
 import { randomBytes } from "crypto";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { hashPwaToken } from "@/lib/pwa/server";
+import { hashPwaToken, isStaleLoginSession } from "@/lib/pwa/server";
 import { NextResponse } from "next/server";
 
 function logActivationFailure(stage: string, error?: unknown) {
@@ -28,6 +28,7 @@ export async function POST(request: Request) {
       status: 401, headers: { "Cache-Control": "private, no-store" }
     });
 
+    const { data: { session } } = await supabase.auth.getSession();
     const token = randomBytes(32).toString("base64url");
     const tokenHash = await hashPwaToken(token);
     const { error: credentialError } = await supabase.from("zynth_pwa_devices").insert({
@@ -52,7 +53,11 @@ export async function POST(request: Request) {
     let sessionId: string | null = null;
     let registrationFailure: "DEVICE_REGISTRATION_FAILED" | "SESSION_REGISTRATION_FAILED" | "SESSION_REPLACED" | null = null;
 
-    if (nativePlatform) {
+    if (nativePlatform && await isStaleLoginSession(supabase, user.id, session?.access_token)) {
+      registrationFailure = "SESSION_REPLACED";
+    }
+
+    if (nativePlatform && !registrationFailure) {
       const { data: registeredDeviceId, error: deviceError } = await supabase.rpc("zynth_security_register_device", {
         p_device_key: token,
         p_device_name: `ZYNTH ${nativePlatform === "ios" ? "iOS" : "Android"} app`,
@@ -90,6 +95,12 @@ export async function POST(request: Request) {
           logActivationFailure("SESSION_REGISTRATION", sessionError);
         } else if (registeredSessionId) {
           sessionId = String(registeredSessionId);
+          const { error: revokeError } = await supabase.rpc("zynth_security_revoke_all_other_sessions", { p_current_session_id: registeredSessionId });
+          if (revokeError) {
+            registrationFailure = "SESSION_REGISTRATION_FAILED";
+            sessionId = null;
+            logActivationFailure("REVOKE_PREVIOUS_SESSIONS", revokeError);
+          }
         } else {
           registrationFailure = "SESSION_REGISTRATION_FAILED";
           logActivationFailure("SESSION_REGISTRATION_NO_ID");
