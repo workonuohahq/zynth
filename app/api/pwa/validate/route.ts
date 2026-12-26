@@ -30,12 +30,29 @@ export async function GET(request: Request) {
   const authSessionId = getJwtSessionId(session?.access_token);
   if (!authSessionId) return NextResponse.json({ error: "Authentication session unavailable." }, { status: 401 });
 
-  const { data: active, error: validationError } = await supabase.rpc("zynth_security_validate_auth_session", {
+  let { data: active, error: validationError } = await supabase.rpc("zynth_security_validate_auth_session", {
     p_auth_session_id: authSessionId,
     p_session_key: token
   });
   if (validationError && !isMissingRpc(validationError, "zynth_security_validate_auth_session")) {
     return NextResponse.json({ error: "Unable to verify this device session." }, { status: 503 });
+  }
+
+  if (validationError && isMissingRpc(validationError, "zynth_security_validate_auth_session")) {
+    const legacyHeartbeat = await supabase.rpc("zynth_security_heartbeat", { p_session_key: token });
+    if (!legacyHeartbeat.error && legacyHeartbeat.data === true) {
+      const { data: center, error: centerError } = await supabase.rpc("zynth_security_center");
+      const currentSession = Array.isArray(center?.sessions)
+        ? center.sessions.find((item: any) => item?.current === true && !item?.revoked_at)
+        : null;
+      if (centerError || !currentSession?.id) {
+        return NextResponse.json({ error: "Unable to confirm the active device session." }, { status: 503 });
+      }
+      const revoke = await supabase.rpc("zynth_security_revoke_all_other_sessions", { p_current_session_id: currentSession.id });
+      if (revoke.error) return NextResponse.json({ error: "Unable to enforce single-device access." }, { status: 503 });
+      active = true;
+      validationError = null;
+    }
   }
 
   if (validationError && isMissingRpc(validationError, "zynth_security_validate_auth_session")
