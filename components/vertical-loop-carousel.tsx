@@ -50,7 +50,7 @@ export default function VerticalLoopCarousel({children,label,interval=6500,class
  const current=index===count?0:index;
  return <div className={`vertical-loop ${className}`} onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)} onFocusCapture={()=>setPaused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setPaused(false);}}>
   <div className="vertical-loop-viewport" style={{height:height?height+"px":undefined}} aria-label={label}>
-   <div className="vertical-loop-track" style={{transform:`translateY(-${index*100}%)`,transition:transitioning&&!reducedMotion?"transform 560ms cubic-bezier(.22,.75,.25,1)":"none"}}>
+   <div className="vertical-loop-track" style={{transform:`translateY(-${index*(height||0)}px)`,transition:transitioning&&!reducedMotion?"transform 560ms cubic-bezier(.22,.75,.25,1)":"none"}}>
     {slides.map((slide,i)=><div className="vertical-loop-slide" key={i} ref={i===current?activeRef:undefined} aria-hidden={i!==current}>{slide}</div>)}
     {canSlide&&<div className="vertical-loop-slide" aria-hidden="true">{slides[0]}</div>}
    </div>
