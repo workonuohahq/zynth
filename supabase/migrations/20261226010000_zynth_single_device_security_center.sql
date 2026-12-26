@@ -122,6 +122,12 @@ begin
   end if;
 
   if v_existing_id is not null then
+    -- Revoke the previous device before reactivating a retained device row.
+    update public.zynth_security_sessions
+    set revoked_at = now(), current = false, revoke_reason = 'replaced_by_new_device_login'
+    where user_id = v_user and revoked_at is null and id <> v_existing_id;
+    get diagnostics v_replaced = row_count;
+
     -- Reuse the persistent device row on a fresh login from that same device.
     update public.zynth_security_sessions
     set session_key_hash = v_hash,
@@ -129,16 +135,12 @@ begin
         device_id = p_device_id,
         user_agent = left(p_user_agent, 500),
         expires_at = p_expires_at,
+        created_at = now(),
         last_seen_at = now(),
         revoked_at = null,
         revoke_reason = null,
         current = true
     where id = v_existing_id and user_id = v_user;
-
-    update public.zynth_security_sessions
-    set revoked_at = now(), current = false, revoke_reason = 'replaced_by_new_device_login'
-    where user_id = v_user and revoked_at is null and id <> v_existing_id;
-    get diagnostics v_replaced = row_count;
 
     v_id := v_existing_id;
   else
