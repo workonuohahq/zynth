@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { ArrowLeft, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { getPublicSiteContent } from "@/lib/public-site-server";
 import "./public-info-page.css";
+import PrivacySettingsLink from "@/components/privacy-settings-link";
 
 const SITE_URL = "https://zynth.devs.surf";
 const PAGE_LINKS = [
@@ -61,6 +62,7 @@ export default async function PublicInfoPage({ slug }: { slug: string }) {
         {page.description && <p>{page.description}</p>}
       </section>
       <article className="zynth-public-article">
+        {slug === "privacy" && <PrivacySettingsLink/>}
         {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
         {slug === "contact" && (brand.supportEmail || brand.supportPhone || brand.businessAddress) && <div className="zynth-public-contact">
           {brand.supportEmail && <div><small>SUPPORT EMAIL</small><a href={`mailto:${brand.supportEmail}`}>{brand.supportEmail}</a></div>}
