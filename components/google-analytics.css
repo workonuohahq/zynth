@@ -8,17 +8,18 @@
 @media(min-width:780px){.zynth-analytics-consent{left:20px;right:auto;bottom:20px}.zynth-analytics-privacy{left:16px;bottom:16px}}
 @media(max-width:560px){.zynth-analytics-consent{grid-template-columns:30px minmax(0,1fr) 24px;gap:9px;padding:13px;border-radius:15px}.zynth-analytics-consent-icon{width:30px;height:30px}.zynth-analytics-consent-actions{grid-column:2/4;display:grid;grid-template-columns:1fr 1fr;min-width:0}.zynth-analytics-close{grid-column:3;grid-row:1}.zynth-analytics-consent-copy p{font-size:11px}.zynth-analytics-consent-actions button{min-height:40px}.zynth-analytics-privacy{min-height:38px}}
 
-/* Keep the persistent privacy shortcut clear of the fixed dashboard tab bar. */
+/* Keep the privacy shortcut on the left, clear of the customer-service control. */
 @media(max-width:800px){
   body:has(.mobile-nav) .zynth-analytics-privacy{
-    left:auto;
-    right:12px;
+    left:12px;
+    right:auto;
     bottom:calc(86px + env(safe-area-inset-bottom));
   }
 }
 @media(max-width:430px){
   body:has(.mobile-nav) .zynth-analytics-privacy{
-    right:10px;
+    left:10px;
+    right:auto;
     bottom:calc(82px + env(safe-area-inset-bottom));
   }
 }
