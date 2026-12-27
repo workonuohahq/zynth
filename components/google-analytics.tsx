@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ShieldCheck, CheckCircle2, X, SlidersHorizontal } from "lucide-react";
+import "./google-analytics.css";
 
 type ConsentChoice = "granted" | "denied" | "unknown";
 
@@ -23,6 +24,15 @@ function safePagePath(pathname: string) {
     return part;
   });
   return parts.join("/") || "/";
+}
+
+function clearAnalyticsCookies() {
+  document.cookie.split(";").forEach((part) => {
+    const name = part.split("=")[0]?.trim();
+    if (name && (name === "_ga" || name.startsWith("_ga_") || name === "_gid")) {
+      document.cookie = name + "=; Max-Age=0; path=/; SameSite=Lax; Secure";
+    }
+  });
 }
 
 function updateConsent(granted: boolean) {
@@ -65,12 +75,18 @@ export default function GoogleAnalytics() {
         }
       })
       .catch(() => {});
-    return () => { active = false; };
+    const configUpdated = (event: Event) => {
+      const nextId = (event as CustomEvent<{ measurementId?: string }>).detail?.measurementId;
+      if (typeof nextId === "string") setMeasurementId(nextId);
+    };
+    window.addEventListener("zynth-analytics-config-updated", configUpdated);
+    return () => { active = false; window.removeEventListener("zynth-analytics-config-updated", configUpdated); };
   }, []);
 
   useEffect(() => {
     if (!measurementId || consent !== "granted") {
-      if (consent === "denied") updateConsent(false);
+      if (window.gtag) updateConsent(false);
+      if (consent === "denied" || !measurementId) clearAnalyticsCookies();
       setScriptReady(false);
       return;
     }
@@ -140,7 +156,7 @@ export default function GoogleAnalytics() {
 
   return (
     <>
-      {(showChoices || consent === "unknown") && (
+      {showChoices && (
         <section className="zynth-analytics-consent" role="dialog" aria-modal="false" aria-label="Analytics privacy choices">
           <div className="zynth-analytics-consent-icon"><ShieldCheck size={19}/></div>
           <div className="zynth-analytics-consent-copy">
@@ -155,7 +171,7 @@ export default function GoogleAnalytics() {
           <button type="button" className="zynth-analytics-close" aria-label="Close privacy choices" onClick={() => setShowChoices(false)}><X size={16}/></button>
         </section>
       )}
-      {consent !== "unknown" && !showChoices && (
+      {!showChoices && (
         <button type="button" className="zynth-analytics-privacy" onClick={() => setShowChoices(true)} aria-label="Open privacy choices">
           <SlidersHorizontal size={14}/> Privacy choices
         </button>

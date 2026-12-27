@@ -47,6 +47,7 @@ export default function AdminAnalyticsSettings() {
       if (!response.ok) throw new Error(result.error || "Unable to save analytics settings.");
       setMeasurementId(result.settings.measurementId || "");
       setUpdatedAt(result.settings.updatedAt || null);
+      window.dispatchEvent(new CustomEvent("zynth-analytics-config-updated", { detail: { measurementId: result.settings.measurementId || "" } }));
       setMessage(result.settings.measurementId ? "Google Analytics is configured. Tracking will start for visitors who accept analytics." : "Google Analytics has been disabled.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to save analytics settings.");
