@@ -102,12 +102,31 @@ export default function ZynthNotifications() {
 
     const originalFetch = window.fetch.bind(window);
     const monitored = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+    // Only surface failures from ZYNTH's own API. Third-party analytics,
+    // payment widgets, and browser opaque responses must never look like
+    // failed ZYNTH actions (opaque responses report status 0 by design).
+    const isZynthApiMutation = (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = input instanceof Request ? input : null;
+      const method = String(init?.method || request?.method || "GET").toUpperCase();
+      if (!monitored.has(method)) return false;
+
+      try {
+        const rawUrl = input instanceof Request ? input.url : input instanceof URL ? input.href : String(input);
+        const url = new URL(rawUrl, window.location.href);
+        return url.origin === window.location.origin && url.pathname.startsWith("/api/");
+      } catch {
+        return false;
+      }
+    };
+
     window.fetch = (async (...args: Parameters<typeof fetch>) => {
-      const init = args[1];
-      const method = String(init?.method || (args[0] instanceof Request ? args[0].method : "GET")).toUpperCase();
+      const shouldMonitor = isZynthApiMutation(args[0], args[1]);
       try {
         const response = await originalFetch(...args);
-        if (!response.ok && monitored.has(method)) {
+        // Opaque/no-CORS responses have no readable HTTP status. They are not
+        // evidence that a ZYNTH API action failed.
+        if (shouldMonitor && !response.ok && response.type !== "opaque" && response.status > 0) {
           const payload = await response.clone().json().catch(() => ({}));
           const data = payload && typeof payload === "object" ? payload as Record<string, unknown> : {};
           const message = cleanMessage(data.error) || cleanMessage(data.message) || `ZYNTH could not complete that request (HTTP ${response.status}).`;
@@ -115,7 +134,7 @@ export default function ZynthNotifications() {
         }
         return response;
       } catch (error) {
-        if (monitored.has(method)) push({ type: "error", title: "Connection problem", message: cleanMessage(error instanceof Error ? error.message : "") || "ZYNTH could not reach the service. Please try again." });
+        if (shouldMonitor) push({ type: "error", title: "Connection problem", message: cleanMessage(error instanceof Error ? error.message : "") || "ZYNTH could not reach the service. Please try again." });
         throw error;
       }
     }) as typeof window.fetch;
