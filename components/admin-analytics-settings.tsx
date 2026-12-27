@@ -80,7 +80,7 @@ export default function AdminAnalyticsSettings() {
       </section>
 
       <div className="zga-info"><ShieldCheck size={17}/><div><b>Privacy-first collection</b><p>Analytics does not load before consent. Visitors can accept or reject analytics and reopen their privacy choices later. ZYNTH sends page-view events only; it does not send names, email addresses, account IDs, form values, payment data or investment details.</p></div></div>
-      <div className="zga-note">After saving, Google Analytics may take some time to show incoming data. Use the GA4 Realtime report to verify activity after accepting analytics on the live site. For accurate single-page-app counts, turn off “Page changes based on browser history events” in the web stream’s Enhanced Measurement settings; ZYNTH sends its own privacy-safe page views.</div>
+      <div className="zga-note">After saving, Google Analytics may take some time to show incoming data. Use the GA4 Realtime report to verify activity after accepting analytics on the live site. For accurate single-page-app counts, turn off “Page changes based on browser history events” in the web stream’s Enhanced Measurement settings; ZYNTH sends its own privacy-safe page views. Before enabling, ensure the published Privacy Policy explains GA4, analytics cookies, Google’s processing and how visitors can withdraw consent.</div>
     </div>
   );
 }

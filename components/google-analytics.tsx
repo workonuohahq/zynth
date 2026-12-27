@@ -139,6 +139,7 @@ export default function GoogleAnalytics() {
   useEffect(() => {
     if (consent !== "granted" || !measurementId || !scriptReady || !window.gtag) return;
     const pagePath = safePagePath(pathname || "/");
+    if (pagePath === "/admin" || pagePath.startsWith("/admin/")) return;
     window.gtag("event", "page_view", {
       send_to: measurementId,
       page_path: pagePath,
