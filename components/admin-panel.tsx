@@ -22,6 +22,7 @@ import AdminMemberDeactivation from "@/components/admin-member-deactivation";
 import AdminPwa from "@/components/admin-pwa";
 import AdminChristmasExperience from "@/components/admin-christmas-experience";
 import AdminPublicSiteSettings from "@/components/admin-public-site-settings";
+import AdminTrafficIntelligence from "@/components/admin-traffic-intelligence";
 
 const money=(n:any)=>`₦${Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 const pct=(n:any)=>`${Number(n||0).toFixed(2)}%`;
@@ -94,7 +95,8 @@ const closePreview=()=>setPreview(null);
         {k:"broadcasts",l:"Messaging Broadcast",d:"Audience announcements",i:Send,tone:"transaction"},
         {k:"support",l:"Customer Service",d:"Support inbox",i:Headphones,b:Number(data.support_unread_count||0),tone:"withdrawal"}
       ]},
-      {id:"growth",label:"Growth & Referrals",tag:"GROWTH",Icon:Gift,active:["referrals","zpa"].includes(tab),items:[
+      {id:"growth",label:"Growth & Referrals",tag:"GROWTH",Icon:Gift,active:["referrals","zpa","traffic"].includes(tab),items:[
+        {k:"traffic",l:"Traffic Intelligence",d:"Google discovery & audience analytics",i:Activity,tone:"redemption"},
         {k:"referrals",l:"Referrals",d:"Referral programme",i:Gift,tone:"deposit"},
         {k:"zpa",l:"ZPA",d:"Acquisition partners",i:Target,tone:"redemption"}
       ]},
@@ -128,10 +130,11 @@ const closePreview=()=>setPreview(null);
    <div className="admin-sidebar-bottom"><span className="admin-session"><i/>Online</span><div className="admin-identity"><span className="avatar">A</span><span><b>Administrator</b><small>{adminEmail}</small></span></div><form action="/auth/signout" method="post" className="admin-signout-form"><button className="admin-signout" type="submit"><LogOut size={14}/><span>Sign out</span></button></form></div>
   </aside>
   <main className="admin-main">
-    <header className="admin-topbar"><div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / ADMIN</span><span className="live-dot"><i/> CONTROL ONLINE</span></div><h1>{tab==="overview"?"Control center":tab==="pwa"?"PWA":tab==="christmas"?"Christmas Experience":tab==="public-site"?"Public Identity & SEO":tab.charAt(0).toUpperCase()+tab.slice(1)}</h1><p>{tab==="public-site"?"Manage verified business identity, public pages, legal drafts and search appearance.":"Portfolio operations, strategy settlement and investor controls."}</p></div><div className="admin-top-actions"><AdminNotificationBell/><ThemeSwitcher/><form action="/auth/signout" method="post"><button className="ghost admin-signout-top" type="submit"><LogOut size={14}/> Sign out</button></form><button className="ghost admin-refresh" onClick={refreshData} disabled={refreshing}><RefreshCw size={15} className={refreshing?"spin":""}/> {refreshing?"Refreshing…":"Refresh data"}</button></div></header>
+    <header className="admin-topbar"><div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / ADMIN</span><span className="live-dot"><i/> CONTROL ONLINE</span></div><h1>{tab==="overview"?"Control center":tab==="pwa"?"PWA":tab==="christmas"?"Christmas Experience":tab==="public-site"?"Public Identity & SEO":tab==="traffic"?"Traffic Intelligence":tab.charAt(0).toUpperCase()+tab.slice(1)}</h1><p>{tab==="public-site"?"Manage verified business identity, public pages, legal drafts and search appearance.":tab==="traffic"?"Measure genuine public traffic, monitor Google Search performance and configure discovery targets.":"Portfolio operations, strategy settlement and investor controls."}</p></div><div className="admin-top-actions"><AdminNotificationBell/><ThemeSwitcher/><form action="/auth/signout" method="post"><button className="ghost admin-signout-top" type="submit"><LogOut size={14}/> Sign out</button></form><button className="ghost admin-refresh" onClick={refreshData} disabled={refreshing}><RefreshCw size={15} className={refreshing?"spin":""}/> {refreshing?"Refreshing…":"Refresh data"}</button></div></header>
    {notice&&<div className="admin-notice">{notice}</div>}
 
    {tab==="public-site"&&<section className="admin-section"><AdminPublicSiteSettings/></section>}
+   {tab==="traffic"&&<section className="admin-section"><AdminTrafficIntelligence/></section>}
    {tab==="member-deactivation"&&<AdminMemberDeactivation/>}
    {tab==="christmas"&&<section className="admin-section"><AdminChristmasExperience/></section>}
    {tab==="pwa"&&<AdminPwa/>}
