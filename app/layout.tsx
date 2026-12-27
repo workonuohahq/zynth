@@ -8,7 +8,6 @@ import "./zynth-notifications.css";
 import "./../components/security-center.css";
 import "./strategy-intelligence.css";
 import ZynthNotifications from "@/components/zynth-notifications";
-import ZynthTrafficTracker from "@/components/zynth-traffic-tracker";
 import ZynthChristmasExperience from "@/components/zynth-christmas-experience";
 import PwaServiceWorker from "@/components/pwa-service-worker";
 import type { Metadata, Viewport } from "next";
@@ -62,5 +61,5 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" suppressHydrationWarning><head><Script id="zynth-theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{__html:'try{var savedTheme=localStorage.getItem("zynth-theme");document.documentElement.dataset.theme=savedTheme==="light"?"light":"dark"}catch(_){document.documentElement.dataset.theme="dark"}'}} /></head><body>{children}<ZynthTrafficTracker /><ZynthChristmasExperience /><PwaServiceWorker /><ZynthNotifications /></body></html>;
+  return <html lang="en" suppressHydrationWarning><head><Script id="zynth-theme-init" strategy="beforeInteractive" dangerouslySetInnerHTML={{__html:'try{var savedTheme=localStorage.getItem("zynth-theme");document.documentElement.dataset.theme=savedTheme==="light"?"light":"dark"}catch(_){document.documentElement.dataset.theme="dark"}'}} /></head><body>{children}<ZynthChristmasExperience /><PwaServiceWorker /><ZynthNotifications /></body></html>;
 }
