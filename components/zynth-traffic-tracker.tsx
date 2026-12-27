@@ -57,7 +57,8 @@ export default function ZynthTrafficTracker() {
     setConsent(value);
   }
 
-  if (consent !== "pending") return null;
+  if (!pathname || !publicPath(pathname)) return null;
+  if (consent !== "pending") return <button type="button" className={styles.privacy} onClick={() => setConsent("pending")}>Privacy choices</button>;
   return (
     <aside className={styles.consent} aria-label="Analytics preference">
       <div>

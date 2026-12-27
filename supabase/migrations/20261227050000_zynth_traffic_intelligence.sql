@@ -32,7 +32,7 @@ create table if not exists public.zynth_traffic_settings (
   id boolean primary key default true check (id),
   tracking_enabled boolean not null default true,
   target_keywords text[] not null default '{}',
-  monitored_pages text[] not null default '{/}',
+  monitored_pages text[] not null default '{*}',
   search_console_property text not null default 'sc-domain:zynth.devs.surf',
   updated_by uuid references auth.users(id) on delete set null,
   updated_at timestamptz not null default now()

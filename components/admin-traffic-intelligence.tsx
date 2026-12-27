@@ -36,7 +36,7 @@ const sourceName: Record<string, string> = {
 export default function AdminTrafficIntelligence() {
   const [data, setData] = useState<TrafficData | null>(null);
   const [keywords, setKeywords] = useState("");
-  const [pages, setPages] = useState("/");
+  const [pages, setPages] = useState("*");
   const [enabled, setEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -51,7 +51,7 @@ export default function AdminTrafficIntelligence() {
       if (!response.ok) throw new Error(result.error || "Unable to load traffic intelligence.");
       setData(result);
       setKeywords((result.settings.targetKeywords || []).join("\n"));
-      setPages((result.settings.monitoredPages || ["/"]).join("\n"));
+      setPages((result.settings.monitoredPages || ["*"]).join("\n"));
       setEnabled(result.settings.trackingEnabled !== false);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to load traffic intelligence.");
@@ -182,7 +182,7 @@ export default function AdminTrafficIntelligence() {
               <label className={styles.toggle}><span><b>Anonymous public analytics</b><small>Pause or resume first-party traffic collection. Visitors must opt in through the public-site consent prompt.</small></span><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} /></label>
               <div className={styles.columns}>
                 <div className={styles.field}><label htmlFor="zynth-traffic-keywords">Target Google keywords</label><textarea id="zynth-traffic-keywords" value={keywords} onChange={(event) => setKeywords(event.target.value)} placeholder={"investment education\nstructured savings\nportfolio management"} /><small>One keyword or phrase per line. Search Console query rows are filtered against these terms when syncing. Up to 100 targets.</small></div>
-                <div className={styles.field}><label htmlFor="zynth-traffic-pages">Public pages to monitor</label><textarea id="zynth-traffic-pages" value={pages} onChange={(event) => setPages(event.target.value)} placeholder={"/\n/about\n/how-it-works"} /><small>One relative public path per line. Private app and admin paths are excluded automatically.</small></div>
+                <div className={styles.field}><label htmlFor="zynth-traffic-pages">Public pages in reporting scope</label><textarea id="zynth-traffic-pages" value={pages} onChange={(event) => setPages(event.target.value)} placeholder={"/\n/about\n/how-it-works"} /><small>Use * to include every public page, or list selected paths (one per line). Private app and admin paths are always excluded.</small></div>
               </div>
               <div className={styles.actions}><button className={styles.button + " " + styles.primary} onClick={() => void saveSettings()} disabled={saving}>{saving ? "Saving…" : "Save discovery settings"}</button></div>
             </div>

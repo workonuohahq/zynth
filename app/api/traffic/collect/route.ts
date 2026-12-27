@@ -44,8 +44,10 @@ export async function POST(request: Request) {
     }
 
     const client = createSupabaseAdminClient();
-    const { data: settings } = await client.from("zynth_traffic_settings").select("tracking_enabled").eq("id", true).maybeSingle();
+    const { data: settings } = await client.from("zynth_traffic_settings").select("tracking_enabled,monitored_pages").eq("id", true).maybeSingle();
     if (settings?.tracking_enabled === false) return new NextResponse(null, { status: 204 });
+    const monitoredPages = settings?.monitored_pages || ["*"];
+    if (!monitoredPages.includes("*") && !monitoredPages.includes(pagePath)) return new NextResponse(null, { status: 204 });
 
     const referrer = typeof body?.referrer === "string" ? body.referrer.slice(0, 1000) : "";
     const utmSource = typeof body?.utmSource === "string" ? body.utmSource.slice(0, 100) : "";

@@ -66,7 +66,9 @@ export async function GET() {
       pages.set(event.page_path, (pages.get(event.page_path) || 0) + 1);
       days.set(event.event_day, (days.get(event.event_day) || 0) + 1);
     }
-    const searchRows = searchResult.data || [];
+    const allSearchRows = searchResult.data || [];
+    const latestRangeEnd = allSearchRows[0]?.range_end;
+    const searchRows = latestRangeEnd ? allSearchRows.filter((row) => row.range_end === latestRangeEnd) : [];
     const search = searchRows.reduce((acc, row) => ({
       clicks: acc.clicks + Number(row.clicks || 0),
       impressions: acc.impressions + Number(row.impressions || 0),
@@ -95,7 +97,7 @@ export async function GET() {
       settings: {
         trackingEnabled: settings.tracking_enabled !== false,
         targetKeywords: settings.target_keywords || [],
-        monitoredPages: settings.monitored_pages || ["/"],
+        monitoredPages: settings.monitored_pages || ["*"],
         property: settings.search_console_property || PROPERTY_DEFAULT,
         updatedAt: settings.updated_at || null
       },
@@ -121,7 +123,7 @@ export async function POST(request: Request) {
 
   if (body.action === "save-settings") {
     const keywords = cleanLines(body.targetKeywords, 100).map((item) => item.slice(0, 120));
-    const pages = cleanLines(body.monitoredPages, 100).filter((item) => item.startsWith("/") && !item.startsWith("//") && !item.includes("..")).map((item) => item.slice(0, 300));
+    const pages = cleanLines(body.monitoredPages, 100).filter((item) => item === "*" || (item.startsWith("/") && !item.startsWith("//") && !item.includes("..") && !["/admin","/dashboard","/trader","/api","/auth","/login","/register","/install"].some((prefix) => item === prefix || item.startsWith(prefix + "/")))).map((item) => item.slice(0, 300));
     if (!pages.length) return NextResponse.json({ error: "Add at least one valid public page path." }, { status: 400 });
     const { error } = await db.from("zynth_traffic_settings").upsert({
       id: true,
