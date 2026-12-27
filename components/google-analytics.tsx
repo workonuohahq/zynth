@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ShieldCheck, CheckCircle2, X, SlidersHorizontal } from "lucide-react";
 import "./google-analytics.css";
@@ -31,6 +31,7 @@ function clearAnalyticsCookies() {
     const name = part.split("=")[0]?.trim();
     if (name && (name === "_ga" || name.startsWith("_ga_") || name === "_gid")) {
       document.cookie = name + "=; Max-Age=0; path=/; SameSite=Lax; Secure";
+      document.cookie = name + "=; Max-Age=0; path=/; domain=.devs.surf; SameSite=Lax; Secure";
     }
   });
 }
@@ -49,6 +50,7 @@ function updateConsent(granted: boolean) {
 
 export default function GoogleAnalytics() {
   const pathname = usePathname();
+  const previousPage = useRef<string | null>(null);
   const [measurementId, setMeasurementId] = useState("");
   const [consent, setConsent] = useState<ConsentChoice>("unknown");
   const [showChoices, setShowChoices] = useState(false);
@@ -140,12 +142,19 @@ export default function GoogleAnalytics() {
     if (consent !== "granted" || !measurementId || !scriptReady || !window.gtag) return;
     const pagePath = safePagePath(pathname || "/");
     if (pagePath === "/admin" || pagePath.startsWith("/admin/")) return;
+    const pageLocation = window.location.origin + pagePath;
+    let pageReferrer = previousPage.current;
+    if (!pageReferrer && document.referrer) {
+      try { pageReferrer = new URL(document.referrer).origin; } catch { pageReferrer = null; }
+    }
     window.gtag("event", "page_view", {
       send_to: measurementId,
       page_path: pagePath,
-      page_location: window.location.origin + pagePath,
+      page_location: pageLocation,
       page_title: "ZYNTH",
+      ...(pageReferrer ? { page_referrer: pageReferrer } : {}),
     });
+    previousPage.current = pageLocation;
   }, [pathname, consent, measurementId, scriptReady]);
 
   function chooseConsent(choice: "granted" | "denied") {
