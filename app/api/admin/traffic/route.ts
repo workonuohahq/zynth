@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSign } from "node:crypto";
 import { getAdminContext } from "@/lib/admin/auth";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -51,10 +50,9 @@ async function getSearchConsoleToken() {
 }
 
 export async function GET() {
-  const { user } = await getAdminContext();
+  const { supabase: db, user } = await getAdminContext();
   if (!user) return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   try {
-    const db = createSupabaseAdminClient();
     const since = new Date(Date.now() - 30 * 86400000).toISOString();
     const [eventsResult, searchResult, settingsResult] = await Promise.all([
       db.from("zynth_traffic_events").select("visitor_key,page_path,source,event_day,occurred_at").gte("occurred_at", since).order("occurred_at", { ascending: false }).limit(10000),
@@ -127,11 +125,10 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { user } = await getAdminContext();
+  const { supabase: db, user } = await getAdminContext();
   if (!user) return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid request." }, { status: 400 });
-  const db = createSupabaseAdminClient();
 
   if (body.action === "save-settings") {
     const keywords = cleanLines(body.targetKeywords, 100).map((item) => item.slice(0, 120));

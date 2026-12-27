@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       return new NextResponse(null, { status: 204 });
     }
 
-    const client = createSupabaseAdminClient();
+    const client = await createSupabaseServerClient({ skipSingleDeviceCheck: true });
     const { data: settings } = await client.from("zynth_traffic_settings").select("tracking_enabled,monitored_pages").eq("id", true).maybeSingle();
     if (settings?.tracking_enabled === false) return new NextResponse(null, { status: 204 });
     const monitoredPages = settings?.monitored_pages || ["*"];
