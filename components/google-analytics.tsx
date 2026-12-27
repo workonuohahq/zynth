@@ -59,12 +59,8 @@ export default function GoogleAnalytics() {
       const saved = window.localStorage.getItem(CONSENT_KEY);
       if (saved === "granted" || saved === "denied") {
         setConsent(saved);
-      } else {
-        setShowChoices(true);
       }
-    } catch {
-      setShowChoices(true);
-    }
+    } catch {}
 
     let active = true;
     fetch("/api/analytics/config", { cache: "no-store" })
@@ -82,6 +78,10 @@ export default function GoogleAnalytics() {
     window.addEventListener("zynth-analytics-config-updated", configUpdated);
     return () => { active = false; window.removeEventListener("zynth-analytics-config-updated", configUpdated); };
   }, []);
+
+  useEffect(() => {
+    if (measurementId && consent === "unknown") setShowChoices(true);
+  }, [measurementId, consent]);
 
   useEffect(() => {
     if (!measurementId || consent !== "granted") {
@@ -171,7 +171,7 @@ export default function GoogleAnalytics() {
           <button type="button" className="zynth-analytics-close" aria-label="Close privacy choices" onClick={() => setShowChoices(false)}><X size={16}/></button>
         </section>
       )}
-      {!showChoices && (
+      {measurementId && !showChoices && (
         <button type="button" className="zynth-analytics-privacy" onClick={() => setShowChoices(true)} aria-label="Open privacy choices">
           <SlidersHorizontal size={14}/> Privacy choices
         </button>
