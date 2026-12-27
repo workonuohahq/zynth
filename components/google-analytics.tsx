@@ -19,8 +19,10 @@ const CONSENT_KEY = "zynth-analytics-consent-v1";
 function safePagePath(pathname: string) {
   const parts = pathname.split("/").map((part) => {
     if (!part) return "";
-    if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(part) || /^\d+$/.test(part)) return ":id";
-    if (part.length > 64) return ":page";
+    let decoded = part;
+    try { decoded = decodeURIComponent(part); } catch {}
+    if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(decoded) || /^\d+$/.test(decoded) || decoded.includes("@")) return ":id";
+    if (decoded.length > 64) return ":page";
     return part;
   });
   return parts.join("/") || "/";
