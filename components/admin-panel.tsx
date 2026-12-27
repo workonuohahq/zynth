@@ -97,6 +97,11 @@ const closePreview=()=>setPreview(null);
       {id:"growth",label:"Growth & Referrals",tag:"GROWTH",Icon:Gift,active:["referrals","zpa"].includes(tab),items:[
         {k:"referrals",l:"Referrals",d:"Referral programme",i:Gift,tone:"deposit"},
         {k:"zpa",l:"ZPA",d:"Acquisition partners",i:Target,tone:"redemption"}
+      ]},
+      {id:"extras",label:"Extras",tag:"MORE",Icon:Zap,active:["pwa","christmas","public-site"].includes(tab),items:[
+        {k:"pwa",l:"PWA",d:"App installation & experience",i:Smartphone,tone:"deposit"},
+        {k:"christmas",l:"Christmas Experience",d:"Seasonal app experience",i:Snowflake,tone:"redemption"},
+        {k:"public-site",l:"Public Identity & SEO",d:"Brand presence & discovery",i:Globe2,tone:"transaction"}
       ]}
     ].map((group:any)=>{
       const GroupIcon=group.Icon;
@@ -118,10 +123,7 @@ const closePreview=()=>setPreview(null);
         </div>}
       </div>
     })}
-    <button className={tab==="pwa"?"admin-list-item active":"admin-list-item"} onClick={()=>{setTab("pwa");setOpenNav("")}}><span className="admin-list-icon"><Smartphone size={16}/></span><span className="admin-list-label">PWA</span><span className="admin-money-meta">APP</span></button>
-    <button className={tab==="christmas"?"admin-list-item active":"admin-list-item"} onClick={()=>{setTab("christmas");setOpenNav("")}}><span className="admin-list-icon"><Snowflake size={16}/></span><span className="admin-list-label">Christmas Experience</span><span className="admin-money-meta">SEASONAL</span></button>
     <button className={tab==="settings"?"admin-list-item active":"admin-list-item"} onClick={()=>{setTab("settings");setOpenNav("")}}><span className="admin-list-icon"><Settings2 size={16}/></span><span className="admin-list-label">Settings</span></button>
-    <button className={tab==="public-site"?"admin-list-item active":"admin-list-item"} onClick={()=>{setTab("public-site");setOpenNav("")}}><span className="admin-list-icon"><Globe2 size={16}/></span><span className="admin-list-label">Public Identity & SEO</span><span className="admin-money-meta">WEB</span></button>
    </nav>
    <div className="admin-sidebar-bottom"><span className="admin-session"><i/>Online</span><div className="admin-identity"><span className="avatar">A</span><span><b>Administrator</b><small>{adminEmail}</small></span></div><form action="/auth/signout" method="post" className="admin-signout-form"><button className="admin-signout" type="submit"><LogOut size={14}/><span>Sign out</span></button></form></div>
   </aside>
