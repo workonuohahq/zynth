@@ -22,6 +22,7 @@ import AdminMemberDeactivation from "@/components/admin-member-deactivation";
 import AdminPwa from "@/components/admin-pwa";
 import AdminChristmasExperience from "@/components/admin-christmas-experience";
 import AdminPublicSiteSettings from "@/components/admin-public-site-settings";
+import AdminAnalyticsSettings from "@/components/admin-analytics-settings";
 
 const money=(n:any)=>`₦${Number(n||0).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 const pct=(n:any)=>`${Number(n||0).toFixed(2)}%`;
@@ -98,10 +99,11 @@ const closePreview=()=>setPreview(null);
         {k:"referrals",l:"Referrals",d:"Referral programme",i:Gift,tone:"deposit"},
         {k:"zpa",l:"ZPA",d:"Acquisition partners",i:Target,tone:"redemption"}
       ]},
-      {id:"extras",label:"Extras",tag:"MORE",Icon:Zap,active:["pwa","christmas","public-site"].includes(tab),items:[
+      {id:"extras",label:"Extras",tag:"MORE",Icon:Zap,active:["pwa","christmas","public-site","analytics"].includes(tab),items:[
         {k:"pwa",l:"PWA",d:"App installation & experience",i:Smartphone,tone:"deposit"},
         {k:"christmas",l:"Christmas Experience",d:"Seasonal app experience",i:Snowflake,tone:"redemption"},
-        {k:"public-site",l:"Public Identity & SEO",d:"Brand presence & discovery",i:Globe2,tone:"transaction"}
+        {k:"public-site",l:"Public Identity & SEO",d:"Brand presence & discovery",i:Globe2,tone:"transaction"},
+        {k:"analytics",l:"Google Analytics",d:"Traffic & page measurement",i:Activity,tone:"deposit"}
       ]}
     ].map((group:any)=>{
       const GroupIcon=group.Icon;
@@ -132,6 +134,7 @@ const closePreview=()=>setPreview(null);
    {notice&&<div className="admin-notice">{notice}</div>}
 
    {tab==="public-site"&&<section className="admin-section"><AdminPublicSiteSettings/></section>}
+   {tab==="analytics"&&<section className="admin-section"><AdminAnalyticsSettings/></section>}
    {tab==="member-deactivation"&&<AdminMemberDeactivation/>}
    {tab==="christmas"&&<section className="admin-section"><AdminChristmasExperience/></section>}
    {tab==="pwa"&&<AdminPwa/>}
