@@ -3842,3 +3842,62 @@ html[data-theme="light"] .support-search{background:#fff}
  .security-tabs{width:100%}
  .security-tabs button{flex:1;padding:8px 7px}
 }
+
+/* Admin customer support — refreshed command desk */
+.support-admin-head.support-page-head{align-items:flex-end;margin-bottom:18px}
+.support-admin-head h1{font-size:clamp(29px,4vw,45px);line-height:1.06;letter-spacing:-.055em;margin:10px 0 8px}
+.support-admin-refresh{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border-radius:11px;white-space:nowrap}
+.support-admin-refresh:disabled{opacity:.65;cursor:wait}
+.support-admin-notice{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.support-admin-notice button{display:grid;place-items:center;border:0;background:transparent;color:inherit;cursor:pointer}
+.support-admin-shell.support-shell{grid-template-columns:minmax(270px,330px) minmax(0,1fr);min-height:clamp(620px,74vh,820px);border-radius:21px}
+.support-admin-list.support-inbox{background:var(--panel);min-width:0}
+.support-admin-list .support-inbox-head{min-height:76px}
+.support-inbox-live{display:inline-flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:8px;font-weight:900;letter-spacing:.1em}
+.support-inbox-live i{width:6px;height:6px;border-radius:50%;background:#38b879;box-shadow:0 0 0 3px #38b87920}
+.support-admin-list .support-inbox-tools{padding:12px 13px;gap:10px}
+.support-admin-list .support-filter-tabs{padding:0;border:0;gap:5px}
+.support-admin-list .support-filter-tabs button{padding:7px 9px;font-size:8px}
+.support-admin-ticket-list{flex:1;min-height:0;overflow:auto}
+.support-admin-list .support-admin-ticket{min-height:76px;padding:14px 13px}
+.support-admin-list .support-preview-copy b{font-size:11px}
+.support-admin-list .support-preview-copy small{font-size:8px}
+.support-inbox-foot{display:flex;justify-content:space-between;gap:8px;padding:11px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:8px}
+.support-admin-chat.support-chat{background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--gold) 5%,transparent),transparent 48%),var(--bg)}
+.support-admin-chat .admin-chat-head{flex-wrap:wrap;padding:14px 17px}
+.support-admin-controls select{min-width:116px;max-width:150px;border-radius:9px}
+.support-admin-body{grid-template-columns:minmax(0,1fr) 245px}
+.support-admin-conversation .support-messages{min-height:300px}
+.support-customer-context{background:var(--panel)}
+.support-customer-context .support-context-grid b{overflow-wrap:anywhere}
+.support-customer-context .support-context-note{font-size:8px}
+.support-admin-shell .support-empty{padding:30px 18px}
+.support-admin-shell .support-no-chat{min-height:500px}
+.support-admin-shell .support-composer textarea{font-size:12px}
+@media(max-width:1050px){.support-admin-shell.support-shell{grid-template-columns:285px minmax(0,1fr)}.support-admin-body{grid-template-columns:1fr}.support-customer-context{display:none}}
+@media(max-width:800px){
+ .support-admin-head.support-page-head{align-items:flex-start;flex-direction:column}
+ .support-admin-refresh{width:100%}
+ .support-admin-shell.support-shell{display:block;min-height:calc(100vh - 210px);border-radius:16px}
+ .support-admin-list.support-inbox{display:flex;min-height:620px;border-right:0}
+ .support-admin-shell.chat-mode .support-admin-list{display:none}
+ .support-admin-shell.list-mode .support-admin-chat{display:none}
+ .support-admin-chat.support-chat{min-height:calc(100vh - 210px)}
+ .support-admin-chat .support-chat-head{align-items:flex-start;flex-wrap:wrap}
+ .support-admin-chat .support-chat-title{flex:1 1 100%}
+ .support-admin-controls{width:100%}
+ .support-admin-controls select{flex:1;max-width:none;min-width:0}
+ .support-admin-chat .support-messages{padding:18px 14px}
+ .support-admin-chat .support-bubble{max-width:88%}
+ .support-admin-chat .support-composer{padding:11px}
+ .support-admin-chat .support-composer textarea{min-width:0}
+}
+@media(max-width:430px){
+ .support-admin-list .support-inbox-head{padding:16px 14px}
+ .support-admin-list .support-filter-tabs{overflow-x:auto}
+ .support-admin-list .support-filter-tabs button{flex:0 0 auto}
+ .support-inbox-foot{font-size:7px}
+ .support-admin-chat .support-chat-head{padding:12px}
+ .support-admin-chat .support-chat-title b{font-size:12px}
+ .support-admin-chat .support-chat-title small{font-size:8px}
+}
