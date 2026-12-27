@@ -73,7 +73,7 @@ const closePreview=()=>setPreview(null);
         {k:"redemptions",l:"Redemptions",d:"Investor exits",i:ArrowLeftRight,tone:"redemption"},
         {k:"transactions",l:"Transactions",d:"Master ledger",i:Activity,tone:"transaction"}
       ]},
-      {id:"portfolio",label:"Portfolio Operations",tag:"PORTFOLIO",Icon:TrendingUp,active:["settlements","strategies"].includes(tab),badge:Number(data.pending_reports||0),items:[
+      {id:"strategy-operations",label:"Strategy Operations",tag:"STRATEGY",Icon:TrendingUp,active:["settlements","strategies"].includes(tab),badge:Number(data.pending_reports||0),items:[
         {k:"settlements",l:"Settlements",d:"Verify trader reports",i:Clock3,b:Number(data.pending_reports||0),tone:"transaction"},
         {k:"strategies",l:"Strategies",d:"Strategy book & setup",i:TrendingUp,b:Number(data.strategies||0),tone:"redemption"}
       ]},
