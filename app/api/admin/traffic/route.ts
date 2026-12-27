@@ -6,9 +6,15 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 
 const PROPERTY_DEFAULT = "sc-domain:zynth.devs.surf";
-const cleanLines = (value: unknown, max: number) => {
-  const source = Array.isArray(value) ? value : typeof value === "string" ? value.split(/\r?\n/) : [];
-  return [...new Set(source.map((item) => String(item).trim()).filter(Boolean))].slice(0, max);
+const cleanLines = (value: unknown, max: number): string[] => {
+  const source: unknown[] = Array.isArray(value) ? value : typeof value === "string" ? value.split(/\r?\n/) : [];
+  const unique: string[] = [];
+  for (const item of source) {
+    const cleaned = String(item).trim();
+    if (cleaned && !unique.includes(cleaned)) unique.push(cleaned);
+    if (unique.length >= max) break;
+  }
+  return unique;
 };
 
 function b64url(value: string | Buffer) {
@@ -75,7 +81,13 @@ export async function GET() {
       weightedPosition: acc.weightedPosition + Number(row.position || 0) * Number(row.impressions || 0),
       weight: acc.weight + Number(row.impressions || 0)
     }), { clicks: 0, impressions: 0, weightedPosition: 0, weight: 0 });
-    const settings = settingsResult.data || {};
+    const settings: any = settingsResult.data || {};
+    const sourceBreakdown: { source: string; count: number }[] = [];
+    sources.forEach((count, source) => sourceBreakdown.push({ source, count }));
+    const topPages: { page: string; count: number }[] = [];
+    pages.forEach((count, page) => topPages.push({ page, count }));
+    const daily: { day: string; count: number }[] = [];
+    days.forEach((count, day) => daily.push({ day, count }));
     return NextResponse.json({
       analytics: {
         pageVisits: events.length,
@@ -83,9 +95,9 @@ export async function GET() {
         googleVisits: (sources.get("google") || 0) + (sources.get("google_ads") || 0),
         googleOrganicVisits: sources.get("google") || 0,
         googleAdsVisits: sources.get("google_ads") || 0,
-        sourceBreakdown: [...sources.entries()].map(([source, count]) => ({ source, count })).sort((a, b) => b.count - a.count),
-        topPages: [...pages.entries()].map(([page, count]) => ({ page, count })).sort((a, b) => b.count - a.count).slice(0, 10),
-        daily: [...days.entries()].map(([day, count]) => ({ day, count })).sort((a, b) => a.day.localeCompare(b.day)),
+        sourceBreakdown: sourceBreakdown.sort((a, b) => b.count - a.count),
+        topPages: topPages.sort((a, b) => b.count - a.count).slice(0, 10),
+        daily: daily.sort((a, b) => a.day.localeCompare(b.day)),
         search: {
           clicks: search.clicks,
           impressions: search.impressions,
