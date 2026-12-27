@@ -1,18 +1,16 @@
 import { NextResponse } from "next/server";
 import { getAdminContext } from "@/lib/admin/auth";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
 const MEASUREMENT_ID_PATTERN = /^G-[A-Z0-9]{10}$/;
 
 export async function GET() {
-  const { user } = await getAdminContext();
+  const { user, supabase } = await getAdminContext();
   if (!user) return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
 
   try {
-    const admin = createSupabaseAdminClient();
-    const { data, error } = await admin
+    const { data, error } = await supabase
       .from("zynth_analytics_config")
       .select("measurement_id, updated_at")
       .eq("id", true)
@@ -23,15 +21,15 @@ export async function GET() {
         measurementId: data?.measurement_id || "",
         updatedAt: data?.updated_at || null,
       },
-    });
+    }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
     console.error("Admin analytics settings read failed", error);
-    return NextResponse.json({ error: "Unable to load analytics settings." }, { status: 503 });
+    return NextResponse.json({ error: "Unable to load analytics settings. Please retry." }, { status: 503 });
   }
 }
 
 export async function PATCH(request: Request) {
-  const { user } = await getAdminContext();
+  const { user, supabase } = await getAdminContext();
   if (!user) return NextResponse.json({ error: "Administrator access required." }, { status: 403 });
 
   const body = await request.json().catch(() => null);
@@ -46,8 +44,7 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const admin = createSupabaseAdminClient();
-    const { data, error } = await admin
+    const { data, error } = await supabase
       .from("zynth_analytics_config")
       .upsert({
         id: true,
@@ -58,16 +55,24 @@ export async function PATCH(request: Request) {
       .select("measurement_id, updated_at")
       .single();
 
-    if (error) throw error;
+    if (error) {
+      console.error("Admin analytics settings database operation failed", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+      return NextResponse.json({ error: "The database rejected this analytics setting. Please retry or contact support." }, { status: 503 });
+    }
     return NextResponse.json({
       ok: true,
       settings: {
         measurementId: data.measurement_id || "",
         updatedAt: data.updated_at,
       },
-    });
+    }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
     console.error("Admin analytics settings update failed", error);
-    return NextResponse.json({ error: "Unable to save analytics settings. Please try again." }, { status: 503 });
+    return NextResponse.json({ error: "Unable to save analytics settings. Please retry." }, { status: 503 });
   }
 }
