@@ -80,7 +80,9 @@ export default function GoogleAnalytics() {
       if (typeof nextId === "string") setMeasurementId(nextId);
     };
     window.addEventListener("zynth-analytics-config-updated", configUpdated);
-    return () => { active = false; window.removeEventListener("zynth-analytics-config-updated", configUpdated); };
+    const openPrivacySettings = () => setShowChoices(true);
+    window.addEventListener("zynth-open-privacy-settings", openPrivacySettings);
+    return () => { active = false; window.removeEventListener("zynth-analytics-config-updated", configUpdated); window.removeEventListener("zynth-open-privacy-settings", openPrivacySettings); };
   }, []);
 
   useEffect(() => {
@@ -178,12 +180,12 @@ export default function GoogleAnalytics() {
           </div>
           <div className="zynth-analytics-consent-actions">
             <button type="button" className="zynth-analytics-accept" onClick={() => chooseConsent("granted")}><CheckCircle2 size={14}/> Accept analytics</button>
-            <button type="button" className="zynth-analytics-reject" onClick={() => chooseConsent("denied")}>Reject</button>
+            <button type="button" className="zynth-analytics-reject" onClick={() => chooseConsent("denied")}>Decline analytics</button>
           </div>
           <button type="button" className="zynth-analytics-close" aria-label="Close privacy choices" onClick={() => setShowChoices(false)}><X size={16}/></button>
         </section>
       )}
-      {measurementId && !showChoices && (
+      {measurementId && consent === "unknown" && !showChoices && (
         <button type="button" className="zynth-analytics-privacy" onClick={() => setShowChoices(true)} aria-label="Open privacy choices">
           <SlidersHorizontal size={14}/> Privacy choices
         </button>
