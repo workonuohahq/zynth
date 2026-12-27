@@ -134,12 +134,14 @@ export async function POST(request: Request) {
     const keywords = cleanLines(body.targetKeywords, 100).map((item) => item.slice(0, 120));
     const pages = cleanLines(body.monitoredPages, 100).filter((item) => item === "*" || (item.startsWith("/") && !item.startsWith("//") && !item.includes("..") && !["/admin","/dashboard","/trader","/api","/auth","/login","/register","/install"].some((prefix) => item === prefix || item.startsWith(prefix + "/")))).map((item) => item.slice(0, 300));
     if (!pages.length) return NextResponse.json({ error: "Add at least one valid public page path." }, { status: 400 });
+    const property = typeof body.searchConsoleProperty === "string" ? body.searchConsoleProperty.trim() : PROPERTY_DEFAULT;
+    if (!/^(sc-domain:[a-z0-9.-]+|https:\/\/zynth\.devs\.surf\/?$)/i.test(property)) return NextResponse.json({ error: "Use the ZYNTH Search Console property, such as sc-domain:zynth.devs.surf or https://zynth.devs.surf/." }, { status: 400 });
     const { error } = await db.from("zynth_traffic_settings").upsert({
       id: true,
       tracking_enabled: body.trackingEnabled === true,
       target_keywords: keywords,
       monitored_pages: pages,
-      search_console_property: PROPERTY_DEFAULT,
+      search_console_property: property,
       updated_by: user.id,
       updated_at: new Date().toISOString()
     }, { onConflict: "id" });

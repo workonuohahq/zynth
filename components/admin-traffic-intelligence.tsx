@@ -37,6 +37,7 @@ export default function AdminTrafficIntelligence() {
   const [data, setData] = useState<TrafficData | null>(null);
   const [keywords, setKeywords] = useState("");
   const [pages, setPages] = useState("*");
+  const [property, setProperty] = useState("sc-domain:zynth.devs.surf");
   const [enabled, setEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -52,6 +53,7 @@ export default function AdminTrafficIntelligence() {
       setData(result);
       setKeywords((result.settings.targetKeywords || []).join("\n"));
       setPages((result.settings.monitoredPages || ["*"]).join("\n"));
+      setProperty(result.settings.property || "sc-domain:zynth.devs.surf");
       setEnabled(result.settings.trackingEnabled !== false);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to load traffic intelligence.");
@@ -79,7 +81,8 @@ export default function AdminTrafficIntelligence() {
           action: "save-settings",
           trackingEnabled: enabled,
           targetKeywords: keywords.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
-          monitoredPages: pages.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)
+          monitoredPages: pages.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
+          searchConsoleProperty: property
         })
       });
       const result = await response.json();
@@ -167,7 +170,7 @@ export default function AdminTrafficIntelligence() {
               {!data.searchConsole.configured && <div className={styles.warning}>Google Search Console is not connected yet. Configure a Google service account in Vercel production environment variables: <b>GOOGLE_SEARCH_CONSOLE_CLIENT_EMAIL</b> and <b>GOOGLE_SEARCH_CONSOLE_PRIVATE_KEY</b>. Then grant that service account access to the <b>{data.searchConsole.property}</b> property. No credentials belong in this dashboard or database.</div>}
               {data.searchConsole.configured && !search?.impressions && <div className={styles.warning}>Connection credentials are present. Run a sync to retrieve available Search Console data. Google may delay recent query data by several days.</div>}
               <div className={styles.list} style={{ marginTop: 12 }}>
-                {(search?.queries || []).slice(0, 8).map((row: any, index: number) => <div className={styles.listRow} key={row.query + row.page + index}><span>{row.query}<br/><small>{row.page}</small></span><b>{number(row.clicks)} clicks · {number(row.impressions)} impr.</b></div>)}
+                {(search?.queries || []).slice(0, 8).map((row: any, index: number) => <div className={styles.listRow} key={row.query + row.page + index}><span>{row.query}<br/><small>{row.page}</small></span><b>{number(row.clicks)} clicks · {number(row.impressions)} impr. · pos. {Number(row.position || 0).toFixed(1)}</b></div>)}
               </div>
             </div>
             <div className={styles.card}>
@@ -180,6 +183,7 @@ export default function AdminTrafficIntelligence() {
             <div className={styles.cardHead}><div><h3>Discovery engine settings</h3><p>Configure the keyword portfolio and public pages to monitor. Search ranking data comes from Search Console, not automated search clicks.</p></div><Settings2 size={17}/></div>
             <div className={styles.form}>
               <label className={styles.toggle}><span><b>Anonymous public analytics</b><small>Pause or resume first-party traffic collection. Visitors must opt in through the public-site consent prompt.</small></span><input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} /></label>
+              <div className={styles.field}><label htmlFor="zynth-search-console-property">Google Search Console property</label><input id="zynth-search-console-property" value={property} onChange={(event) => setProperty(event.target.value)} placeholder="sc-domain:zynth.devs.surf" /><small>Enter the exact Search Console property. URL-prefix properties such as https://zynth.devs.surf/ are supported.</small></div>
               <div className={styles.columns}>
                 <div className={styles.field}><label htmlFor="zynth-traffic-keywords">Target Google keywords</label><textarea id="zynth-traffic-keywords" value={keywords} onChange={(event) => setKeywords(event.target.value)} placeholder={"investment education\nstructured savings\nportfolio management"} /><small>One keyword or phrase per line. Search Console query rows are filtered against these terms when syncing. Up to 100 targets.</small></div>
                 <div className={styles.field}><label htmlFor="zynth-traffic-pages">Public pages in reporting scope</label><textarea id="zynth-traffic-pages" value={pages} onChange={(event) => setPages(event.target.value)} placeholder={"/\n/about\n/how-it-works"} /><small>Use * to include every public page, or list selected paths (one per line). Private app and admin paths are always excluded.</small></div>
