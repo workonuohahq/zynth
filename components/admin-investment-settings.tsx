@@ -284,7 +284,6 @@ export default function AdminInvestmentSettings({ refreshKey }: { refreshKey?: n
                 </div>
               )}
 
-        }
             </div>
           </div>
         </section>
