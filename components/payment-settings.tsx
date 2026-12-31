@@ -7,6 +7,32 @@ import "./payment-settings.css";
 
 type Settings = Record<string, any>;
 
+function PaymentSection({ icon: Icon, eyebrow, title, description, children, defaultOpen = false, trailing }: any) {
+  return (
+    <details className="ps-section" defaultOpen={defaultOpen}>
+      <summary className="ps-summary">
+        <span className="ps-icon"><Icon size={18} /></span>
+        <span className="ps-summary-copy"><small>{eyebrow}</small><b>{title}</b><span>{description}</span></span>
+        {trailing}
+        <ChevronDown className="ps-chevron" size={17} />
+      </summary>
+      <div className="ps-content">{children}</div>
+    </details>
+  );
+}
+
+function PaymentField({ form, set, k, label, area = false, hint }: { form: Settings; set: (key: string, value: any) => void; k: string; label: string; area?: boolean; hint?: string }) {
+  return (
+    <label className="ps-field">
+      <span>{label}</span>
+      {area
+        ? <textarea value={form[k] || ""} onChange={event => set(k, event.target.value)} rows={4} />
+        : <input value={form[k] || ""} onChange={event => set(k, event.target.value)} />}
+      {hint && <small>{hint}</small>}
+    </label>
+  );
+}
+
 export default function PaymentSettings({ initialData }: { initialData: Settings }) {
   const [form, setForm] = useState({ ...initialData });
   const [busy, setBusy] = useState(false);
@@ -122,27 +148,7 @@ export default function PaymentSettings({ initialData }: { initialData: Settings
     setCryptoForm((current: Settings) => ({ ...current, zynth_enabled_currencies: Array.from(selected) }));
   };
 
-  const Field = ({ k, label, area = false, hint }: { k: string; label: string; area?: boolean; hint?: string }) => (
-    <label className="ps-field">
-      <span>{label}</span>
-      {area
-        ? <textarea value={form[k] || ""} onChange={event => set(k, event.target.value)} rows={4} />
-        : <input value={form[k] || ""} onChange={event => set(k, event.target.value)} />}
-      {hint && <small>{hint}</small>}
-    </label>
-  );
 
-  const Section = ({ icon: Icon, eyebrow, title, description, children, defaultOpen = false, trailing }: any) => (
-    <details className="ps-section" open={defaultOpen}>
-      <summary className="ps-summary">
-        <span className="ps-icon"><Icon size={18} /></span>
-        <span className="ps-summary-copy"><small>{eyebrow}</small><b>{title}</b><span>{description}</span></span>
-        {trailing}
-        <ChevronDown className="ps-chevron" size={17} />
-      </summary>
-      <div className="ps-content">{children}</div>
-    </details>
-  );
 
   return (
     <main className="admin-main payment-settings-page">
@@ -164,7 +170,7 @@ export default function PaymentSettings({ initialData }: { initialData: Settings
       {notice && <div className="ps-feedback" role="status">{notice}</div>}
 
       <div className="ps-sections">
-        <Section icon={Coins} eyebrow="AUTOMATED CRYPTO FUNDING" title="NOWPayments" description="Provider connection, merchant assets and automatic checkout pricing." defaultOpen>
+        <PaymentSection icon={Coins} eyebrow="AUTOMATED CRYPTO FUNDING" title="NOWPayments" description="Provider connection, merchant assets and automatic checkout pricing." defaultOpen>
           <div className="ps-provider-head">
             <div><b>Crypto deposits</b><span>Only assets enabled by your NOWPayments merchant account can be offered.</span></div>
             <button className="ghost ps-sync" onClick={syncCrypto} disabled={cryptoBusy}><RefreshCw size={14} /> Sync assets</button>
@@ -190,46 +196,46 @@ export default function PaymentSettings({ initialData }: { initialData: Settings
           </div>
           <div className="ps-provider-foot"><span><ShieldCheck size={14} /> Secrets are stored encrypted. Leave a secret blank to keep the current value.</span><button className="primary" onClick={saveCrypto} disabled={cryptoBusy}>{cryptoBusy ? "Saving…" : <><Save size={15} /> Save crypto settings</>}</button></div>
           <p className="ps-footnote">FX is automatic. ZYNTH snapshots the live USD/NGN rate and checks provider minimums before creating each payment.</p>
-        </Section>
+        </PaymentSection>
 
-        <Section icon={FileText} eyebrow="CUSTOMER-FACING CONTENT" title="Payment page & instructions" description="The heading, notices and guidance customers see when funding their account.">
+        <PaymentSection icon={FileText} eyebrow="CUSTOMER-FACING CONTENT" title="Payment page & instructions" description="The heading, notices and guidance customers see when funding their account.">
           <div className="ps-form-grid">
-            <Field k="deposit_page_title" label="Page title" />
-            <Field k="deposit_page_subtitle" label="Short description" />
-            <Field k="deposit_page_notice" label="Important payment notice" area hint="Keep this concise and explain any action the customer must take." />
-            <Field k="deposit_instructions" label="Payment instructions" area hint="Use clear steps. These instructions appear on the customer funding page." />
+            <PaymentField form={form} set={set} k="deposit_page_title" label="Page title" />
+            <PaymentField form={form} set={set} k="deposit_page_subtitle" label="Short description" />
+            <PaymentField form={form} set={set} k="deposit_page_notice" label="Important payment notice" area hint="Keep this concise and explain any action the customer must take." />
+            <PaymentField form={form} set={set} k="deposit_instructions" label="Payment instructions" area hint="Use clear steps. These instructions appear on the customer funding page." />
           </div>
-        </Section>
+        </PaymentSection>
 
-        <Section icon={Landmark} eyebrow="MANUAL PAYMENT METHODS" title="Bank transfer channels" description="Optional manual transfer details shown to customers. These are not live gateway integrations.">
+        <PaymentSection icon={Landmark} eyebrow="MANUAL PAYMENT METHODS" title="Bank transfer channels" description="Optional manual transfer details shown to customers. These are not live gateway integrations.">
           <div className="ps-manual-note">Only enable a method when its account details are current and monitored by your operations team.</div>
           <div className="ps-channel">
             <label className="ps-switch-row"><span><b>Manual channel 1</b><small>Currently labelled: {form.flutterwave_title || "Flutterwave"}</small></span><input type="checkbox" checked={Boolean(form.flutterwave_enabled)} onChange={event => set("flutterwave_enabled", event.target.checked)} /></label>
             <div className="ps-form-grid">
-              <Field k="flutterwave_title" label="Customer-facing method name" />
-              <Field k="flutterwave_account_name" label="Account name" />
-              <Field k="flutterwave_account_number" label="Account / wallet number" />
-              <Field k="flutterwave_bank_name" label="Bank / channel" />
-              <Field k="flutterwave_extra" label="Additional instructions" area />
+              <PaymentField form={form} set={set} k="flutterwave_title" label="Customer-facing method name" />
+              <PaymentField form={form} set={set} k="flutterwave_account_name" label="Account name" />
+              <PaymentField form={form} set={set} k="flutterwave_account_number" label="Account / wallet number" />
+              <PaymentField form={form} set={set} k="flutterwave_bank_name" label="Bank / channel" />
+              <PaymentField form={form} set={set} k="flutterwave_extra" label="Additional instructions" area />
             </div>
           </div>
           <div className="ps-channel">
             <label className="ps-switch-row"><span><b>Manual channel 2</b><small>Currently labelled: {form.paystack_title || "Paystack"}</small></span><input type="checkbox" checked={Boolean(form.paystack_enabled)} onChange={event => set("paystack_enabled", event.target.checked)} /></label>
             <div className="ps-form-grid">
-              <Field k="paystack_title" label="Customer-facing method name" />
-              <Field k="paystack_account_name" label="Account name" />
-              <Field k="paystack_account_number" label="Account / wallet number" />
-              <Field k="paystack_bank_name" label="Bank / channel" />
-              <Field k="paystack_extra" label="Additional instructions" area />
+              <PaymentField form={form} set={set} k="paystack_title" label="Customer-facing method name" />
+              <PaymentField form={form} set={set} k="paystack_account_name" label="Account name" />
+              <PaymentField form={form} set={set} k="paystack_account_number" label="Account / wallet number" />
+              <PaymentField form={form} set={set} k="paystack_bank_name" label="Bank / channel" />
+              <PaymentField form={form} set={set} k="paystack_extra" label="Additional instructions" area />
             </div>
           </div>
-        </Section>
+        </PaymentSection>
 
-        <Section icon={Gift} eyebrow="CUSTOMER PROMOTIONS" title="Deposit Boost campaigns" description="Create and manage qualifying deposit bonuses.">
+        <PaymentSection icon={Gift} eyebrow="CUSTOMER PROMOTIONS" title="Deposit Boost campaigns" description="Create and manage qualifying deposit bonuses.">
           <AdminDepositBoost />
-        </Section>
+        </PaymentSection>
 
-        <Section icon={SlidersHorizontal} eyebrow="FUNDING GUARDRAILS" title="Deposit controls" description="Set the minimum amount and control whether new deposits can be initiated." defaultOpen>
+        <PaymentSection icon={SlidersHorizontal} eyebrow="FUNDING GUARDRAILS" title="Deposit controls" description="Set the minimum amount and control whether new deposits can be initiated." defaultOpen>
           <div className="ps-form-grid ps-compact-grid">
             <label className="ps-field"><span>Minimum deposit (NGN)</span><input type="number" min="1" step="1" value={form.global_min_deposit ?? ""} onChange={event => set("global_min_deposit", event.target.value)} /></label>
           </div>
@@ -237,7 +243,7 @@ export default function PaymentSettings({ initialData }: { initialData: Settings
             <span><b>Accept new deposits</b><small>Turn this off to stop customers from creating new funding requests.</small></span>
             <input type="checkbox" checked={Boolean(form.deposits_enabled)} onChange={event => set("deposits_enabled", event.target.checked)} />
           </label>
-        </Section>
+        </PaymentSection>
       </div>
 
       <div className="ps-savebar">
