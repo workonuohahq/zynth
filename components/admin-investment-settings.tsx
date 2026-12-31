@@ -64,9 +64,7 @@ const groups: any[] = [
       ["t", "investment_enabled", "Investment engine", "Master switch for investor positions."],
       ["t", "strategy_entry_enabled", "Strategy entry", "Allow new strategy positions."],
       ["t", "strategy_exit_enabled", "Strategy exit", "Allow investor redemptions."],
-      ["t", "deposits_enabled", "Deposits", "Allow wallet funding requests."],
       ["t", "withdrawals_enabled", "Withdrawals", "Allow withdrawal requests."],
-      ["n", "global_min_deposit", "Minimum deposit", "NGN"],
       ["n", "global_min_withdrawal", "Minimum withdrawal", "NGN"],
     ],
   ],
@@ -106,17 +104,7 @@ const groups: any[] = [
       ["t", "require_flat_trading_day", "Require flat day", "Require positions to be closed at cutoff."],
     ],
   ],
-  [
-    "Deposit experience",
-    "User-facing funding page content.",
-    WalletCards,
-    [
-      ["x", "deposit_page_title", "Page title", ""],
-      ["x", "deposit_page_subtitle", "Subtitle", ""],
-      ["x", "deposit_page_notice", "Payment notice", ""],
-      ["x", "deposit_instructions", "Payment instructions", ""],
-    ],
-  ],
+
 
   [
     "Withdrawal operations",
