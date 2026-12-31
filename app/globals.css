@@ -3984,7 +3984,7 @@ html[data-theme="light"] .admin-settings-nav .admin-money-subnav button.active{
 @media(max-width:800px){
   .admin-settings-nav .admin-money-subnav{
     position:fixed;
-    top:calc(100% + 7px);
+    top:68px;
     left:10px;
     right:10px;
     z-index:11002;
