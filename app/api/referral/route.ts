@@ -6,12 +6,12 @@ export async function GET() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
-  const { data: isInvestor, error: roleError } = await supabase.rpc("zynth_has_role", {
+  const { data: roles, error: roleError } = await supabase.rpc("zynth_get_my_roles", {
     p_user_id: user.id,
-    p_role_key: "investor",
   });
-  if (roleError || !isInvestor) {
-    return NextResponse.json({ error: "Investor access is required." }, { status: 403 });
+  const roleKeys: string[] = Array.isArray(roles) ? roles : [];
+  if (roleError || !roleKeys.includes("investor") || roleKeys.includes("zpa")) {
+    return NextResponse.json({ error: "Personal investor referrals are not available for this account." }, { status: 403 });
   }
 
   const { data, error } = await supabase.rpc("zynth_referral_dashboard", { p_user_id: user.id });
