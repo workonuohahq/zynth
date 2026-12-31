@@ -6,9 +6,6 @@ import {
   Banknote,
   ChevronDown,
   Clock3,
-  CreditCard,
-  KeyRound,
-  RefreshCw,
   Save,
   Settings2,
   ShieldCheck,
@@ -171,36 +168,6 @@ export default function AdminInvestmentSettings({ refreshKey }: { refreshKey?: n
   const [dirty, setDirty] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
-  const [crypto, setCrypto] = useState<any>(null);
-  const [cryptoOpen, setCryptoOpen] = useState(false);
-  const [cryptoKey, setCryptoKey] = useState("");
-  const [cryptoSecret, setCryptoSecret] = useState("");
-  const [cryptoBusy, setCryptoBusy] = useState(false);
-  const [cryptoMessage, setCryptoMessage] = useState("");
-  const [cryptoError, setCryptoError] = useState("");
-  const [cryptoCurrencies, setCryptoCurrencies] = useState<any[]>([]);
-  const [cryptoSearch, setCryptoSearch] = useState("");
-  const [cryptoSyncing, setCryptoSyncing] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/admin/payment-provider", { cache: "no-store" })
-      .then(async (r) => {
-        const data = await r.json();
-        if (!r.ok) throw new Error(data.error || "Unable to load NOWPayments settings.");
-        setCrypto(data.settings || null);
-        setCryptoCurrencies(Array.isArray(data.currencies) ? data.currencies : []);
-      })
-      .catch((e) => setCryptoError(e.message));
-  }, []);
-
-  useEffect(() => {
-    if (!crypto?.api_key_configured) return;
-    const syncedAt = crypto.currency_catalog_synced_at ? Date.parse(crypto.currency_catalog_synced_at) : 0;
-    if (!syncedAt || Date.now() - syncedAt > 6 * 60 * 60 * 1000) {
-      testCrypto();
-    }
-  }, [crypto?.api_key_configured, crypto?.currency_catalog_synced_at]);
-
   useEffect(() => {
     fetch("/api/admin/investment-settings", { cache: "no-store" })
       .then(async (r) => {
@@ -239,69 +206,6 @@ export default function AdminInvestmentSettings({ refreshKey }: { refreshKey?: n
       setError(e.message);
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function testCrypto() {
-    setCryptoBusy(true);
-    setCryptoSyncing(true);
-    setCryptoMessage("");
-    setCryptoError("");
-    try {
-      const r = await fetch("/api/admin/payment-provider", { method: "POST" });
-      const data = await r.json();
-      if (Array.isArray(data.available)) {
-        setCryptoCurrencies(data.available.map((code: string) => ({
-          currency_code: String(code).toLowerCase(),
-          symbol: String(code).toUpperCase(),
-          provider_available: true,
-          zynth_enabled: Array.isArray(data.selected) && data.selected.includes(String(code).toLowerCase())
-        })));
-      }
-      if (!r.ok) throw new Error(data.error || data.message || "NOWPayments synchronization failed.");
-      setCryptoMessage(data.message || "NOWPayments catalog synchronized.");
-      const refresh = await fetch("/api/admin/payment-provider", { cache: "no-store" });
-      const refreshed = await refresh.json();
-      if (refresh.ok) {
-        setCrypto(refreshed.settings || crypto);
-        setCryptoCurrencies(Array.isArray(refreshed.currencies) ? refreshed.currencies : []);
-      }
-    } catch (e: any) {
-      setCryptoError(e.message);
-    } finally {
-      setCryptoBusy(false);
-      setCryptoSyncing(false);
-    }
-  }
-
-  async function saveCrypto() {
-    setCryptoBusy(true);
-    setCryptoMessage("");
-    setCryptoError("");
-    try {
-      const selected = cryptoCurrencies.filter((x: any) => x.provider_available && x.zynth_enabled).map((x: any) => String(x.currency_code).toLowerCase());
-      if (crypto?.enabled && !selected.length) throw new Error("Select at least one currently available asset before enabling crypto deposits.");
-      const r = await fetch("/api/admin/payment-provider", {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          ...crypto,
-          zynth_enabled_currencies: selected,
-          api_key: cryptoKey,
-          ipn_secret: cryptoSecret
-        }),
-      });
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.error || "Unable to save crypto settings.");
-      setCrypto(data.settings || crypto);
-      setCryptoCurrencies(Array.isArray(data.currencies) ? data.currencies : cryptoCurrencies);
-      setCryptoKey("");
-      setCryptoSecret("");
-      setCryptoMessage("NOWPayments settings saved securely.");
-    } catch (e: any) {
-      setCryptoError(e.message);
-    } finally {
-      setCryptoBusy(false);
     }
   }
 
