@@ -7,11 +7,13 @@ export default async function ReferralsPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: isInvestor, error } = await supabase.rpc("zynth_has_role", {
+  const { data: roles, error } = await supabase.rpc("zynth_get_my_roles", {
     p_user_id: user.id,
-    p_role_key: "investor",
   });
 
-  if (error || !isInvestor) redirect("/dashboard");
+  // ZPA acquisition is the authoritative referral pathway for users assigned the ZPA role.
+  if (error || !Array.isArray(roles) || !roles.includes("investor") || roles.includes("zpa")) {
+    redirect("/dashboard");
+  }
   return <ReferralPage />;
 }
