@@ -74,14 +74,16 @@ test("Investor role is derived from an active ZPA-qualified investment", () => {
   assert.match(migration, /zynth-investor-role-sync/);
 });
 
-test("Referral entry points require the automatically qualified Investor role", () => {
+test("Referral entry points require qualified Investor access and exclude ZPA accounts", () => {
   const dashboard = readProjectFile("../../app/dashboard/page.tsx");
   const page = readProjectFile("../../app/dashboard/referrals/page.tsx");
   const api = readProjectFile("../../app/api/referral/route.ts");
-  assert.match(dashboard, /data\.roles\?\.includes\("investor"\).*?href="\/dashboard\/referrals"/s);
-  assert.match(page, /p_role_key:\s*"investor"/);
-  assert.match(page, /if\s*\(error\s*\|\|\s*!isInvestor\)\s*redirect\("\/dashboard"\)/);
-  assert.match(api, /p_role_key:\s*"investor"/);
+  assert.match(dashboard, /roles\.includes\("investor"\) && !isZpa/);
+  assert.match(dashboard, /canUsePersonalReferrals&&<Link href="\/dashboard\/referrals"/);
+  assert.match(page, /zynth_get_my_roles/);
+  assert.match(page, /!roles\.includes\("investor"\) \|\| roles\.includes\("zpa"\)/);
+  assert.match(api, /zynth_get_my_roles/);
+  assert.match(api, /roleKeys\.includes\("zpa"\)/);
   assert.match(api, /status:\s*403/);
 });
 
