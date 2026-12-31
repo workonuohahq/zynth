@@ -67,11 +67,12 @@ const closePreview=()=>setPreview(null);
    <nav className="admin-list-nav" aria-label="Admin control center">
     <button className={tab==="overview"?"admin-list-item active":"admin-list-item"} onClick={()=>{setTab("overview");setOpenNav("")}}><span className="admin-list-icon"><BarChart3 size={16}/></span><span className="admin-list-label">Overview</span>{Number(data.pending_reports||0)>0&&<em>{data.pending_reports}</em>}</button>
     {[
-      {id:"money",label:"Money Movement",tag:"FLOW",Icon:ArrowLeftRight,active:["deposits","withdrawals","redemptions","transactions"].includes(tab),badge:(Number(data.pending_deposits)||0)+(Number(data.withdrawals_pending)||0),items:[
+      {id:"money",label:"Money Movement",tag:"FLOW",Icon:ArrowLeftRight,active:["deposits","withdrawals","redemptions","transactions","payment-settings"].includes(tab),badge:(Number(data.pending_deposits)||0)+(Number(data.withdrawals_pending)||0),items:[
         {k:"deposits",l:"Deposits",d:"Incoming funds",i:ArrowDownLeft,b:Number(data.pending_deposits||0),tone:"deposit"},
         {k:"withdrawals",l:"Withdrawals",d:"Outgoing funds",i:ArrowUpRight,b:Number(data.withdrawals_pending||0),tone:"withdrawal"},
         {k:"redemptions",l:"Redemptions",d:"Investor exits",i:ArrowLeftRight,tone:"redemption"},
-        {k:"transactions",l:"Transactions",d:"Master ledger",i:Activity,tone:"transaction"}
+        {k:"transactions",l:"Transactions",d:"Master ledger",i:Activity,tone:"transaction"},
+        {k:"payment-settings",l:"Payment settings",d:"Gateways & funding channels",i:Settings2,tone:"transaction"}
       ]},
       {id:"strategy-operations",label:"Strategy Operations",tag:"STRATEGY",Icon:TrendingUp,active:["settlements","strategies"].includes(tab),badge:Number(data.pending_reports||0),items:[
         {k:"settlements",l:"Settlements",d:"Verify trader reports",i:Clock3,b:Number(data.pending_reports||0),tone:"transaction"},
@@ -117,7 +118,7 @@ const closePreview=()=>setPreview(null);
           <div className="admin-money-subnav-head"><span>{group.label.toUpperCase()}</span><small>{group.items.length} destinations</small></div>
           {group.items.map((item:any)=>{
             const ItemIcon=item.i;
-            return <button key={item.k} className={tab===item.k?"active":""} onClick={()=>{setTab(item.k);setOpenNav("")}}>
+            return <button key={item.k} className={tab===item.k?"active":""} onClick={()=>{setOpenNav("");if(item.k==="payment-settings"){window.location.href="/admin/payments";return;}setTab(item.k)}}>
               <span className={"admin-money-subicon "+(item.tone||"transaction")}><ItemIcon size={13}/></span><span><b>{item.l}</b><small>{item.d}</small></span>
               {Number(item.b||0)>0&&<b>{item.b}</b>}
             </button>
