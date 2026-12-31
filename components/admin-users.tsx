@@ -11,6 +11,7 @@ type Row={
   account_status?:string;created_at:string|null;code?:string;zpa_code?:string;
   qualified_count?:number;qualifying_count?:number;qualified_capital?:number;
   team_size?:number;all_time_qualified_count?:number;appointed_at?:string;
+  referral_lineage?:{inviter?:{id:string;full_name:string|null;role?:string}|null;source?:string}|null;
 };
 const money=(value:number)=>`₦${Number(value||0).toLocaleString("en-NG",{maximumFractionDigits:2})}`;
 type Segment="investors"|"members"|"zpas"|"lead-zpas";
@@ -70,7 +71,10 @@ export default function AdminUsers({initialUsers,refreshKey,segment="investors"}
       {rows.map(row=><div className="investor-table-row" role="row" key={row.id}>
         <div className="investor-account-cell" role="cell"><span className="investor-avatar"><UserRound size={17}/></span>
           <span className="investor-account-copy"><b>{row.full_name||"Unnamed account"}</b><small>{row.email||row.id}</small>
-            <em>{roleLabel}</em>{roleKeys(row).map(role=><small key={role}>{role}</small>)}
+            <em>{roleLabel}</em>
+            <small className="admin-inviter-line">Invited by: <b>{row.referral_lineage?.inviter?.full_name|| (row.referral_lineage?.source==="direct_registration"?"Direct registration":"Not recorded")}</b></small>
+            {row.referral_lineage?.inviter?.role&&<small>{row.referral_lineage.inviter.role} · upline</small>}
+            {roleKeys(row).map(role=><small key={role}>{role}</small>)}
           </span>
         </div>
         {isInvestor?<><div className="investor-value-cell" role="cell"><small>Portfolio value</small><b>{money(Number(row.portfolio_value||0))}</b></div>
