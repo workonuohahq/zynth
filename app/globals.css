@@ -3997,3 +3997,21 @@ html[data-theme="light"] .admin-settings-nav .admin-money-subnav button.active{
     min-height:49px;
   }
 }
+
+
+/* SETTINGS DROPDOWN CLARITY — remove translucent/backdrop blur from the menu itself */
+.admin-settings-nav .admin-money-subnav{
+  background:#10110f!important;
+  opacity:1!important;
+  filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  isolation:isolate;
+}
+.admin-settings-nav .admin-money-subnav *{
+  filter:none!important;
+  opacity:1;
+}
+html[data-theme="light"] .admin-settings-nav .admin-money-subnav{
+  background:#fffdf8!important;
+}
