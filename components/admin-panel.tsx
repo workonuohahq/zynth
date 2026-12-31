@@ -105,6 +105,10 @@ const closePreview=()=>setPreview(null);
         {k:"christmas",l:"Christmas Experience",d:"Seasonal app experience",i:Snowflake,tone:"redemption"},
         {k:"public-site",l:"Public Identity & SEO",d:"Brand presence & discovery",i:Globe2,tone:"transaction"},
         {k:"analytics",l:"Google Analytics",d:"Traffic & page measurement",i:Activity,tone:"deposit"}
+      ]},
+      {id:"settings",label:"Settings",tag:"SYSTEM",Icon:Settings2,active:["settings","registration-security"].includes(tab),items:[
+        {k:"settings",l:"Investment & Vault",d:"Engine, liquidity, fees & settlement",i:WalletCards,tone:"deposit"},
+        {k:"registration-security",l:"Registration security",d:"Human verification & abuse controls",i:ShieldCheck,tone:"withdrawal"}
       ]}
     ].map((group:any)=>{
       const GroupIcon=group.Icon;
@@ -118,7 +122,7 @@ const closePreview=()=>setPreview(null);
           <div className="admin-money-subnav-head"><span>{group.label.toUpperCase()}</span><small>{group.items.length} destinations</small></div>
           {group.items.map((item:any)=>{
             const ItemIcon=item.i;
-            return <button key={item.k} className={tab===item.k?"active":""} onClick={()=>{setOpenNav("");if(item.k==="payment-settings"){window.location.href="/admin/payments";return;}setTab(item.k)}}>
+            return <button key={item.k} className={tab===item.k?"active":""} onClick={()=>{setOpenNav(group.id==="settings"?"settings":"");if(item.k==="payment-settings"){window.location.href="/admin/payments";return;}setTab(item.k)}}>
               <span className={"admin-money-subicon "+(item.tone||"transaction")}><ItemIcon size={13}/></span><span><b>{item.l}</b><small>{item.d}</small></span>
               {Number(item.b||0)>0&&<b>{item.b}</b>}
             </button>
@@ -126,12 +130,12 @@ const closePreview=()=>setPreview(null);
         </div>}
       </div>
     })}
-    <button className={tab==="settings"?"admin-list-item active":"admin-list-item"} onClick={()=>{setTab("settings");setOpenNav("")}}><span className="admin-list-icon"><Settings2 size={16}/></span><span className="admin-list-label">Settings</span></button>
+
    </nav>
    <div className="admin-sidebar-bottom"><span className="admin-session"><i/>Online</span><div className="admin-identity"><span className="avatar">A</span><span><b>Administrator</b><small>{adminEmail}</small></span></div><form action="/auth/signout" method="post" className="admin-signout-form"><button className="admin-signout" type="submit"><LogOut size={14}/><span>Sign out</span></button></form></div>
   </aside>
   <main className="admin-main">
-    <header className="admin-topbar"><div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / ADMIN</span><span className="live-dot"><i/> CONTROL ONLINE</span></div><h1>{tab==="overview"?"Control center":tab==="pwa"?"PWA":tab==="christmas"?"Christmas Experience":tab==="public-site"?"Public Identity & SEO":tab.charAt(0).toUpperCase()+tab.slice(1)}</h1><p>{tab==="public-site"?"Manage verified business identity, public pages, legal drafts and search appearance.":"Portfolio operations, strategy settlement and investor controls."}</p></div><div className="admin-top-actions"><AdminNotificationBell/><ThemeSwitcher/><form action="/auth/signout" method="post"><button className="ghost admin-signout-top" type="submit"><LogOut size={14}/> Sign out</button></form><button className="ghost admin-refresh" onClick={refreshData} disabled={refreshing}><RefreshCw size={15} className={refreshing?"spin":""}/> {refreshing?"Refreshing…":"Refresh data"}</button></div></header>
+    <header className="admin-topbar"><div><div className="eyebrow-row"><span className="eyebrow">ZYNTH / ADMIN</span><span className="live-dot"><i/> CONTROL ONLINE</span></div><h1>{tab==="overview"?"Control center":tab==="pwa"?"PWA":tab==="christmas"?"Christmas Experience":tab==="public-site"?"Public Identity & SEO":tab==="settings"?"Investment & Vault":tab==="registration-security"?"Registration security":tab.charAt(0).toUpperCase()+tab.slice(1)}</h1><p>{tab==="public-site"?"Manage verified business identity, public pages, legal drafts and search appearance.":tab==="settings"?"Manage investment engine, liquidity, transaction fees and daily settlement rules.":tab==="registration-security"?"Control registration verification and automated abuse prevention.":"Portfolio operations, strategy settlement and investor controls."}</p></div><div className="admin-top-actions"><AdminNotificationBell/><ThemeSwitcher/><form action="/auth/signout" method="post"><button className="ghost admin-signout-top" type="submit"><LogOut size={14}/> Sign out</button></form><button className="ghost admin-refresh" onClick={refreshData} disabled={refreshing}><RefreshCw size={15} className={refreshing?"spin":""}/> {refreshing?"Refreshing…":"Refresh data"}</button></div></header>
    {notice&&<div className="admin-notice">{notice}</div>}
 
    {tab==="public-site"&&<section className="admin-section"><AdminPublicSiteSettings/></section>}
@@ -189,7 +193,8 @@ const closePreview=()=>setPreview(null);
    {tab==="withdrawals"&&<section className="admin-section"><section className="admin-card"><div className="admin-card-head"><div><span className="muted">MONEY MOVEMENT</span><h2>Withdrawal operations</h2><p>Existing withdrawal controls remain available while profit eligibility is enforced by the Vault layer.</p></div><Link className="text-action" href="/admin/withdrawals">Open queue <ChevronRight size={13}/></Link></div></section></section>}
    {tab==="redemptions"&&<section className="admin-section"><section className="admin-card"><div className="admin-card-head"><div><span className="muted">INVESTMENT LIQUIDITY</span><h2>Investor exits</h2><p>Redemptions are unit-based, NAV-priced and released only after the configured approval and delay rules.</p></div><Link className="text-action" href="/admin/redemptions">Open redemption control <ChevronRight size={13}/></Link></div></section></section>}
 
-   {tab==="settings"&&<section className="admin-section"><section className="admin-card settings-card"><div className="admin-card-head"><div><span className="muted">SYSTEM RULES</span><h2>Settlement & Vault controls</h2><p>Configure the investor engine, profit lock and operating thresholds. Changes are audited.</p></div></div><AdminInvestmentSettings refreshKey={refreshKey}/><div className="admin-settings-subsection"><div className="admin-settings-subsection-head"><span className="muted">ACCOUNT ACCESS & ABUSE PREVENTION</span><h3>Registration security</h3><p>Controls for new-account access, human verification and automated abuse protection.</p></div><AdminRegistrationSecurity/></div></section></section>}
+   {tab==="settings"&&<section className="admin-section"><section className="admin-card settings-card"><div className="admin-card-head"><div><span className="muted">INVESTMENT SYSTEM</span><h2>Investment & Vault controls</h2><p>Manage the investment engine, liquidity, transaction fees and daily settlement. Changes are audited.</p></div><span className="admin-count">CORE SETTINGS</span></div><AdminInvestmentSettings refreshKey={refreshKey}/></section></section>}
+   {tab==="registration-security"&&<section className="admin-section"><section className="admin-card settings-card admin-registration-settings-card"><div className="admin-card-head"><div><span className="muted">ACCOUNT ACCESS & ABUSE PREVENTION</span><h2>Registration security</h2><p>Control human verification for new accounts and protect registration from automated abuse.</p></div><span className="admin-count">SECURITY</span></div><AdminRegistrationSecurity/></section></section>}
    {tab==="notifications"&&<AdminNotificationCenter initialTemplates={notificationTemplates} refreshKey={refreshKey}/>}
    {tab==="broadcasts"&&<AdminBroadcastCenter/>}
    {tab==="support"&&<AdminSupportCenter refreshKey={refreshKey}/>}
