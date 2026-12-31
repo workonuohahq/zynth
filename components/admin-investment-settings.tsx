@@ -259,13 +259,6 @@ export default function AdminInvestmentSettings({ refreshKey }: { refreshKey?: n
                 ))}
               </div>
 
-              {title === "Withdrawal operations" && (
-                <div className="zcall">
-                  <ShieldCheck size={15} />
-                  Withdrawal approval remains admin-controlled money movement.
-                </div>
-              )}
-
             </div>
           </div>
         </section>

@@ -58,6 +58,8 @@ export async function PATCH(req: Request) {
     p_paystack_account_number: String(keep("paystack_account_number")),
     p_paystack_bank_name: String(keep("paystack_bank_name")),
     p_paystack_extra: String(keep("paystack_extra")),
-    p_withdrawal_processing_notice: String(keep("withdrawal_processing_notice")), { status: 400 });
+    p_withdrawal_processing_notice: String(keep("withdrawal_processing_notice")),
+  });
+  if (rpcError) return NextResponse.json({ error: rpcError.message }, { status: 400 });
   return NextResponse.json({ settings: data });
 }
