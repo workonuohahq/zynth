@@ -16,8 +16,11 @@ export async function GET(_request:Request,{params}:{params:Promise<{id:string}>
     ]);
     if(roles.error)throw roles.error;
     if(catalog.error)throw catalog.error;
+    const lineage=await supabase.rpc("zynth_admin_referral_lineage",{p_admin_id:user.id,p_user_ids:[id]});
+    if(lineage.error)throw lineage.error;
     const isProtectedAdmin=id==="22b36cb5-eada-4078-8458-c3abe80fb0cd";
-    return NextResponse.json({...data,roles:roles.data||[],role_catalog:catalog.data||[],isProtectedAdmin});
+    return NextResponse.json({...data,roles:roles.data||[],role_catalog:catalog.data||[],
+      referral_lineage:lineage.data?.[id]||null,isProtectedAdmin});
   }catch(error){
     console.error(error);
     return NextResponse.json({error:"Unable to load this user."},{status:500});
