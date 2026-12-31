@@ -113,7 +113,7 @@ const closePreview=()=>setPreview(null);
     ].map((group:any)=>{
       const GroupIcon=group.Icon;
       const isOpen=openNav===group.id;
-      return <div key={group.id} className={"admin-money-nav "+(isOpen?"open":"")}>
+      return <div key={group.id} className={"admin-money-nav "+(group.id==="settings"?"admin-settings-nav ":"")+(isOpen?"open":"")}>
         <button className={group.active?"admin-list-item active":"admin-list-item"} onClick={()=>setOpenNav(isOpen?"":group.id)} aria-expanded={isOpen} aria-controls={"admin-subnav-"+group.id}>
           <span className="admin-list-icon"><GroupIcon size={16}/></span><span className="admin-list-label">{group.label}</span><span className="admin-money-meta">{group.tag}</span><span className="admin-money-chevron"><ChevronRight size={13}/></span>
           {Number(group.badge||0)>0&&<em>{group.badge}</em>}
