@@ -26,9 +26,13 @@ export async function GET(request:Request){
         if(rr.error)throw rr.error;
         rolesByUser=rr.data||{};
       }
+      const lineageResult=ids.length?await supabase.rpc("zynth_admin_referral_lineage",{p_admin_id:user.id,p_user_ids:ids}):{data:{},error:null};
+      if(lineageResult.error)throw lineageResult.error;
+      const lineageByUser=lineageResult.data||{};
       let items=source.map((x:any)=>({
         ...x,full_name:x.full_name||x.name||null,email:x.email||null,
-        created_at:x.created_at||x.appointed_at||null,roles:rolesByUser[x.id]||[]
+        created_at:x.created_at||x.appointed_at||null,roles:rolesByUser[x.id]||[],
+        referral_lineage:lineageByUser[x.id]||null
       }));
       items=items.filter((x:any)=>{
         const keys=(x.roles||[]).map((r:any)=>String(r.key||"").toLowerCase());
@@ -54,7 +58,12 @@ export async function GET(request:Request){
       if(rr.error)throw rr.error;
       rolesByUser=rr.data||{};
     }
-    return NextResponse.json({...payload,items:(payload.items||[]).map((x:any)=>({...x,roles:rolesByUser[x.id]||[]}))});
+    const lineageResult=ids.length?await supabase.rpc("zynth_admin_referral_lineage",{p_admin_id:user.id,p_user_ids:ids}):{data:{},error:null};
+    if(lineageResult.error)throw lineageResult.error;
+    const lineageByUser=lineageResult.data||{};
+    return NextResponse.json({...payload,items:(payload.items||[]).map((x:any)=>({
+      ...x,roles:rolesByUser[x.id]||[],referral_lineage:lineageByUser[x.id]||null
+    }))});
   }catch(error){
     console.error(error);
     return NextResponse.json({error:"Unable to load users."},{status:500});
