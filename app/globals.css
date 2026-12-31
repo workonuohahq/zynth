@@ -3901,3 +3901,99 @@ html[data-theme="light"] .support-search{background:#fff}
  .support-admin-chat .support-chat-title b{font-size:12px}
  .support-admin-chat .support-chat-title small{font-size:8px}
 }
+
+
+/* ADMIN SETTINGS — focused system-control dropdown */
+.admin-settings-nav>.admin-list-item{
+  background:linear-gradient(105deg,rgba(214,179,106,.055),rgba(214,179,106,.012));
+  border-color:rgba(214,179,106,.10);
+}
+.admin-settings-nav>.admin-list-item.active{
+  background:linear-gradient(105deg,rgba(214,179,106,.14),rgba(214,179,106,.045));
+  border-color:rgba(214,179,106,.24);
+}
+.admin-settings-nav .admin-money-subnav{
+  margin-top:3px;
+  padding:9px;
+  border-radius:13px;
+  border-left:2px solid rgba(214,179,106,.5);
+  background:linear-gradient(145deg,rgba(214,179,106,.075),rgba(13,15,14,.96) 62%);
+}
+.admin-settings-nav .admin-money-subnav-head{
+  padding:2px 7px 8px;
+}
+.admin-settings-nav .admin-money-subnav-head span{
+  color:var(--gold);
+  font-size:7px;
+}
+.admin-settings-nav .admin-money-subnav button{
+  min-height:47px;
+  padding:8px;
+  gap:10px;
+}
+.admin-settings-nav .admin-money-subnav button>span:nth-child(2){
+  display:grid;
+  gap:3px;
+  min-width:0;
+}
+.admin-settings-nav .admin-money-subnav button>span:nth-child(2) b{
+  font-size:9px;
+  line-height:1.25;
+}
+.admin-settings-nav .admin-money-subnav button>span:nth-child(2) small{
+  color:#777d77;
+  font-size:7px;
+  line-height:1.35;
+  white-space:normal;
+}
+.admin-settings-nav .admin-money-subicon{
+  width:29px;
+  height:29px;
+  flex-basis:29px;
+}
+.admin-settings-nav .admin-money-subnav button.active{
+  border-color:rgba(214,179,106,.24);
+  background:linear-gradient(100deg,rgba(214,179,106,.16),rgba(214,179,106,.045));
+}
+.admin-registration-settings-card .admin-registration-security{
+  margin-top:4px;
+}
+html[data-theme="light"] .admin-settings-nav>.admin-list-item{
+  background:linear-gradient(105deg,rgba(146,112,49,.075),rgba(146,112,49,.02));
+  border-color:rgba(146,112,49,.14);
+  color:#65502b;
+}
+html[data-theme="light"] .admin-settings-nav .admin-money-subnav{
+  background:linear-gradient(145deg,#fbf6eb,#fff 72%);
+  border-color:rgba(146,112,49,.18);
+}
+html[data-theme="light"] .admin-settings-nav .admin-money-subnav-head span{
+  color:#8c682e;
+}
+html[data-theme="light"] .admin-settings-nav .admin-money-subnav button{
+  color:#655f55;
+}
+html[data-theme="light"] .admin-settings-nav .admin-money-subnav button>span:nth-child(2) small{
+  color:#777168;
+}
+html[data-theme="light"] .admin-settings-nav .admin-money-subnav button.active{
+  color:#3c2c12;
+  background:linear-gradient(100deg,rgba(146,112,49,.13),rgba(146,112,49,.035));
+  border-color:rgba(146,112,49,.2);
+}
+@media(max-width:800px){
+  .admin-settings-nav .admin-money-subnav{
+    position:fixed;
+    top:calc(100% + 7px);
+    left:10px;
+    right:10px;
+    z-index:11002;
+    width:min(360px,calc(100vw - 20px));
+    max-width:calc(100vw - 20px);
+    margin:0;
+    box-shadow:0 18px 48px rgba(0,0,0,.42);
+  }
+  .admin-settings-nav .admin-money-subnav button{
+    min-height:49px;
+  }
+}
