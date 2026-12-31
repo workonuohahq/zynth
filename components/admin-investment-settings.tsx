@@ -120,25 +120,7 @@ const groups: any[] = [
       ["x", "deposit_instructions", "Payment instructions", ""],
     ],
   ],
-  [
-    "Payment channels",
-    "Operational payment instructions shown to users.",
-    CreditCard,
-    [
-      ["t", "flutterwave_enabled", "Flutterwave enabled", "Show this funding channel."],
-      ["x", "flutterwave_title", "Flutterwave display name", ""],
-      ["x", "flutterwave_account_name", "Flutterwave account name", ""],
-      ["x", "flutterwave_account_number", "Flutterwave account number", ""],
-      ["x", "flutterwave_bank_name", "Flutterwave bank name", ""],
-      ["x", "flutterwave_extra", "Flutterwave extra instructions", ""],
-      ["t", "paystack_enabled", "Paystack enabled", "Show this funding channel."],
-      ["x", "paystack_title", "Paystack display name", ""],
-      ["x", "paystack_account_name", "Paystack account name", ""],
-      ["x", "paystack_account_number", "Paystack account number", ""],
-      ["x", "paystack_bank_name", "Paystack bank name", ""],
-      ["x", "paystack_extra", "Paystack extra instructions", ""],
-    ],
-  ],
+
   [
     "Withdrawal operations",
     "Rules and messaging for manual withdrawal processing.",
@@ -398,167 +380,11 @@ export default function AdminInvestmentSettings({ refreshKey }: { refreshKey?: n
                 </div>
               )}
 
-              {title === "Payment channels" && (
-                <div className="zcall">Do not store payment API secrets in these fields.</div>
-              )}
+        }
             </div>
           </div>
         </section>
       ))}
-
-      <section className={"zss" + (cryptoOpen ? " is-open" : "")}>
-        <button type="button" className="ztrigger" aria-expanded={cryptoOpen} onClick={() => setCryptoOpen((v) => !v)}>
-          <span className="ztrigger-copy">
-            <i><KeyRound size={17} /></i>
-            <span>
-              <h3>NOWPayments crypto rail</h3>
-              <p>Secure cryptocurrency funding for investor deposits and top-ups.</p>
-            </span>
-          </span>
-          <ChevronDown size={18} className="zchevron" />
-        </button>
-
-        <div className={"zpanel" + (cryptoOpen ? " is-open" : "")}>
-          <div className="zsb">
-            {cryptoError && (
-              <div className="zcall warning">
-                <AlertTriangle size={15} />
-                <span>{cryptoError}</span>
-                <button className="ghost" onClick={() => window.location.reload()}>
-                  <RefreshCw size={13} /> Retry
-                </button>
-              </div>
-            )}
-
-            {!crypto && !cryptoError && (
-              <div className="admin-empty">
-                <ShieldCheck size={20} />
-                <p>Loading NOWPayments configuration…</p>
-              </div>
-            )}
-
-            {crypto && (
-              <div className="zg">
-                <label className="zst">
-                  <span>
-                    <b>Enable crypto deposits</b>
-                    <small>Allow investors to choose cryptocurrency funding.</small>
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={!!crypto.enabled}
-                    onChange={(e) => setCrypto({ ...crypto, enabled: e.target.checked })}
-                  />
-                </label>
-
-                <div className="zcall">
-                  <ShieldCheck size={15} />
-                  <span>Provider credentials are encrypted server-side and never returned to the browser.</span>
-                </div>
-
-                <label className="zsf">
-                  <span>NOWPAYMENTS_API_KEY</span>
-                  <small>{crypto.api_key_configured ? "Configured · enter a new key only to rotate it." : "Not configured."}</small>
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    value={cryptoKey}
-                    onChange={(e) => setCryptoKey(e.target.value)}
-                    placeholder={crypto.api_key_configured ? "••••••••••••" : "Paste API key"}
-                  />
-                </label>
-
-                <label className="zsf">
-                  <span>NOWPAYMENTS_IPN_SECRET</span>
-                  <small>{crypto.ipn_secret_configured ? "Configured · enter a new secret only to rotate it." : "Not configured."}</small>
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    value={cryptoSecret}
-                    onChange={(e) => setCryptoSecret(e.target.value)}
-                    placeholder={crypto.ipn_secret_configured ? "••••••••••••" : "Paste IPN secret"}
-                  />
-                </label>
-
-                <div className="zsf">
-                  <span>NOWPayments merchant assets</span>
-                  <small>
-                    ZYNTH only shows assets currently enabled for this merchant by NOWPayments. New assets remain off until you enable them.
-                  </small>
-                  <div className="crypto-catalog-toolbar">
-                    <input
-                      value={cryptoSearch}
-                      onChange={(e) => setCryptoSearch(e.target.value)}
-                      placeholder="Search asset or network"
-                      aria-label="Search NOWPayments assets"
-                    />
-                    <span>{cryptoCurrencies.filter((x: any) => x.provider_available).length} available</span>
-                  </div>
-                  {cryptoCurrencies.length ? (
-                    <div className="crypto-catalog">
-                      {cryptoCurrencies
-                        .filter((asset: any) => {
-                          const q = cryptoSearch.trim().toLowerCase();
-                          return !q || [asset.currency_code, asset.symbol, asset.name, asset.network].some((v: any) => String(v || "").toLowerCase().includes(q));
-                        })
-                        .map((asset: any) => (
-                          <label key={asset.currency_code} className={"crypto-option"+(!asset.provider_available ? " unavailable" : "")}>
-                            <span className="crypto-option-copy">
-                              <b>{asset.name || asset.currency_code?.toUpperCase()}</b>
-                              <small>{asset.network || "Network"} · {String(asset.currency_code).toUpperCase()}</small>
-                            </span>
-                            <span className="crypto-option-state">
-                              {asset.provider_available ? "AVAILABLE" : "UNAVAILABLE"}
-                              <input
-                                type="checkbox"
-                                disabled={!asset.provider_available}
-                                checked={!!asset.zynth_enabled}
-                                onChange={(e) =>
-                                  setCryptoCurrencies((current: any[]) =>
-                                    current.map((item) =>
-                                      item.currency_code === asset.currency_code
-                                        ? { ...item, zynth_enabled: e.target.checked }
-                                        : item
-                                    )
-                                  )
-                                }
-                              />
-                            </span>
-                          </label>
-                        ))}
-                    </div>
-                  ) : (
-                    <div className="notice crypto-empty">
-                      No NOWPayments merchant assets have been synchronized yet. Click <b>Sync NOWPayments assets</b> below.
-                    </div>
-                  )}
-                </div>
-
-                <div className="crypto-actions">
-                  <button className="ghost" disabled={cryptoBusy} onClick={testCrypto}>
-                    <RefreshCw size={13} /> {cryptoSyncing ? "Syncing…" : "Sync NOWPayments assets"}
-                  </button>
-                  <button className="primary" disabled={cryptoBusy} onClick={saveCrypto}>
-                    {cryptoBusy ? "Saving…" : "Save crypto settings"}
-                  </button>
-                </div>
-
-                {cryptoMessage && <div className="notice">{cryptoMessage}</div>}
-
-                {crypto.last_test_status && (
-                  <div className="zro">
-                    <small>Last connection test</small>
-                    <b>
-                      {crypto.last_test_status === "success" ? "Verified" : "Needs attention"}
-                      {crypto.last_test_message ? " · " + crypto.last_test_message : ""}
-                    </b>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
 
       <section className={"zss" + (openGroups["Operational safeguards"] ? " is-open" : "")}>
         <button
