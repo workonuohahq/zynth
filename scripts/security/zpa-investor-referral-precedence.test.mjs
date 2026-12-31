@@ -30,5 +30,4 @@ test("Incoming referral-code claims remain available to authenticated users", ()
   const route = read("../../app/api/referral/route.ts");
   assert.match(route, /export async function POST/);
   assert.match(route, /zynth_claim_referral/);
-  assert.doesNotMatch(route, /roleKeys\.includes\("zpa"\).*zynth_claim_referral/s);
-});
+  const postHandler = route.slice(route.indexOf("export async function POST"));\n  assert.doesNotMatch(postHandler, /roleKeys\\.includes\\("zpa"\\)/);\n});
