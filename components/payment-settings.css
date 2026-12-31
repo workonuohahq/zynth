@@ -98,3 +98,23 @@
  .ps-content{padding:12px}
  .ps-channel .ps-form-grid{grid-template-columns:1fr}
 }
+
+
+/* Dedicated payment-page navigation: compact, horizontally scrollable on phones. */
+.payment-admin-sidebar{min-width:0}
+@media(max-width:800px){
+ .payment-admin-sidebar{display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px;min-height:58px!important;height:58px!important;padding:8px 12px!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap;scrollbar-width:none}
+ .payment-admin-sidebar::-webkit-scrollbar{display:none}
+ .payment-admin-sidebar .brand{display:flex!important;flex:0 0 auto;margin:0!important;padding:0 6px 0 0!important;height:auto!important}
+ .payment-admin-sidebar .brand span:last-child{display:inline!important}
+ .payment-admin-sidebar .admin-caption,.payment-admin-sidebar .admin-sidebar-bottom{display:none!important}
+ .payment-admin-sidebar .admin-nav-group{display:flex!important;flex:0 0 auto;align-items:center;gap:4px;margin:0!important}
+ .payment-admin-sidebar .admin-nav-group>span{display:none!important}
+ .payment-admin-sidebar .admin-nav{display:flex!important;flex:0 0 auto;min-height:36px;width:auto!important;padding:8px 10px!important;white-space:nowrap;font-size:10px}
+ .payment-settings-page{padding-top:18px}
+}
+@media(max-width:480px){
+ .payment-admin-sidebar{gap:7px;padding:8px 10px!important}
+ .payment-admin-sidebar .brand{font-size:12px;letter-spacing:.1em}
+ .payment-admin-sidebar .admin-nav{padding:8px!important;font-size:9px}
+}

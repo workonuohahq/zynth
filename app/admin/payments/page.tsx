@@ -14,7 +14,7 @@ export default async function AdminPaymentSettingsPage(){
   if(error || !data?.settings) throw new Error("Unable to load payment settings.");
 
   return <div className="admin-frame">
-    <aside className="admin-sidebar">
+    <aside className="admin-sidebar payment-admin-sidebar">
       <a className="brand" href="/admin"><span className="brand-mark">Z</span><span>ZYNTH</span></a>
       <div className="admin-caption">CONTROL PLANE</div>
       <nav className="admin-nav-group">

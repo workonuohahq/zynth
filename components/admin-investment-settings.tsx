@@ -45,7 +45,6 @@ const DEF: any = {
   paystack_account_number: "",
   paystack_bank_name: "",
   paystack_extra: "",
-  withdrawal_processing_notice: "Withdrawals are reviewed manually.",
   exit_minimum_amount: 1000,
   exit_allow_partial: true,
   topup_enabled: true,
@@ -106,12 +105,7 @@ const groups: any[] = [
   ],
 
 
-  [
-    "Withdrawal operations",
-    "Rules and messaging for manual withdrawal processing.",
-    Banknote,
-    [["x", "withdrawal_processing_notice", "Processing notice", "Shown to investors during withdrawal."]],
-  ],
+
 ];
 
 function Field({ f, s, update }: { f: any; s: any; update: (key: string, value: any) => void }) {
