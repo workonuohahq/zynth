@@ -18,9 +18,13 @@ export default async function AdminPaymentSettingsPage(){
       <a className="brand" href="/admin"><span className="brand-mark">Z</span><span>ZYNTH</span></a>
       <div className="admin-caption">CONTROL PLANE</div>
       <nav className="admin-nav-group">
-        <span>OPERATIONS</span>
+        <span>ADMINISTRATION</span>
         <a className="admin-nav" href="/admin">Admin overview</a>
+      </nav>
+      <nav className="admin-nav-group">
+        <span>MONEY MOVEMENT</span>
         <a className="admin-nav" href="/admin/deposits">Deposits</a>
+        <a className="admin-nav" href="/admin/withdrawals">Withdrawals</a>
         <a className="admin-nav active" href="/admin/payments">Payment settings</a>
       </nav>
       <div className="admin-sidebar-bottom">
