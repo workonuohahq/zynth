@@ -4015,3 +4015,64 @@ html[data-theme="light"] .admin-settings-nav .admin-money-subnav button.active{
 html[data-theme="light"] .admin-settings-nav .admin-money-subnav{
   background:#fffdf8!important;
 }
+
+
+/* SETTLEMENTS — refined operations workspace */
+.admin-section:has(.settlement-history-card){gap:16px}
+.admin-section:has(.settlement-history-card)>.admin-card{
+  position:relative;overflow:hidden;border-radius:20px;padding:clamp(16px,2.2vw,25px);
+  background:linear-gradient(145deg,rgba(23,25,23,.98),rgba(13,15,14,.98));
+  border:1px solid rgba(214,179,106,.13);box-shadow:0 16px 42px rgba(0,0,0,.16);
+}
+.admin-section:has(.settlement-history-card)>.admin-card:first-child:before{
+  content:"";position:absolute;inset:0 0 auto;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(214,179,106,.72),transparent);pointer-events:none;
+}
+.admin-section:has(.settlement-history-card) .admin-card-head{align-items:center;margin-bottom:18px;gap:14px}
+.admin-section:has(.settlement-history-card) .admin-card-head h2{font-size:clamp(19px,2vw,24px);letter-spacing:-.04em;margin:6px 0}
+.admin-section:has(.settlement-history-card) .admin-card-head p{font-size:11px;line-height:1.6;color:#858981}
+.admin-section:has(.settlement-history-card) .admin-count{background:rgba(214,179,106,.08);border-color:rgba(214,179,106,.2);color:#d6b36a;padding:7px 11px;font-weight:800}
+.admin-section:has(.settlement-history-card) .admin-table{border:0;display:grid;gap:8px}
+.admin-section:has(.settlement-history-card) .settlement-row{
+  position:relative;display:grid;grid-template-columns:minmax(160px,1.35fr) minmax(105px,.7fr) minmax(105px,.7fr) minmax(65px,.45fr) auto;
+  gap:12px;align-items:center;padding:13px 14px;border:1px solid rgba(255,255,255,.055);border-radius:13px;
+  background:linear-gradient(110deg,rgba(255,255,255,.035),rgba(255,255,255,.012));color:#a9aaa3;
+  transition:border-color .18s ease,background .18s ease,transform .18s ease;
+}
+.admin-section:has(.settlement-history-card) .settlement-row:hover{border-color:rgba(214,179,106,.2);background:rgba(214,179,106,.045);transform:translateY(-1px)}
+.admin-section:has(.settlement-history-card) .settlement-row .avatar{width:35px;height:35px;flex:0 0 35px;border-radius:11px;background:rgba(214,179,106,.11);border:1px solid rgba(214,179,106,.16);color:#d6b36a;display:grid;place-items:center;font-weight:850}
+.admin-section:has(.settlement-history-card) .settlement-row .admin-person{gap:10px}
+.admin-section:has(.settlement-history-card) .settlement-row .admin-person b{font-size:11px;color:#f0eee8}
+.admin-section:has(.settlement-history-card) .settlement-row .admin-person small{font-size:9px;color:#777d76;margin-top:4px}
+.admin-section:has(.settlement-history-card) .settlement-row>strong{font-size:11px;color:#d6b36a;font-variant-numeric:tabular-nums}
+.admin-section:has(.settlement-history-card) .settlement-row>span{font-size:10px;font-variant-numeric:tabular-nums;color:#a3a69f}
+.admin-section:has(.settlement-history-card) .settlement-row .row-actions{gap:6px;flex-wrap:wrap}
+.admin-section:has(.settlement-history-card) .settlement-row button{min-height:34px;border-radius:9px;padding:7px 10px;font-size:9px;font-weight:800;transition:all .18s ease}
+.admin-section:has(.settlement-history-card) .settlement-row .details{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.035);color:#c5c7c0}
+.admin-section:has(.settlement-history-card) .settlement-row .details:hover{border-color:rgba(214,179,106,.3);color:#e1c17f}
+.admin-section:has(.settlement-history-card) .settlement-row .approve{background:rgba(82,119,83,.13);border-color:rgba(111,160,112,.25);color:#a8d3a8}
+.admin-section:has(.settlement-history-card) .settlement-row .reject{background:rgba(145,72,72,.1);border-color:rgba(180,91,91,.2)}
+.admin-section:has(.settlement-history-card) .settlement-history-card .settlement-row{grid-template-columns:minmax(160px,1.2fr) minmax(145px,1fr) minmax(65px,.4fr) minmax(80px,.5fr) auto}
+.admin-section:has(.settlement-history-card) .status-settled,.admin-section:has(.settlement-history-card) .status-reversed{display:inline-flex;width:max-content;padding:5px 8px;border-radius:99px;font-size:8px;font-weight:900;letter-spacing:.06em}
+.admin-section:has(.settlement-history-card) .status-settled{background:rgba(86,139,91,.12);color:#9bc99e}
+.admin-section:has(.settlement-history-card) .status-reversed{background:rgba(170,94,94,.12);color:#d99b9b}
+.admin-section:has(.settlement-history-card) .admin-empty{min-height:130px;border:1px dashed rgba(214,179,106,.16);border-radius:13px;background:rgba(214,179,106,.025);color:#8d9189}
+html[data-theme="light"] .admin-section:has(.settlement-history-card)>.admin-card{background:linear-gradient(145deg,#fffdf8,#f8f5ee);border-color:#e8dfce;box-shadow:0 14px 35px rgba(81,67,43,.07)}
+html[data-theme="light"] .admin-section:has(.settlement-history-card) .settlement-row{background:linear-gradient(110deg,#fff,#faf8f2);border-color:#eee8dc;color:#6d7069}
+html[data-theme="light"] .admin-section:has(.settlement-history-card) .settlement-row .admin-person b{color:#292b27}
+html[data-theme="light"] .admin-section:has(.settlement-history-card) .settlement-row>span{color:#686d65}
+html[data-theme="light"] .admin-section:has(.settlement-history-card) .admin-card-head p{color:#77776f}
+@media(max-width:900px){
+ .admin-section:has(.settlement-history-card) .settlement-row,
+ .admin-section:has(.settlement-history-card) .settlement-history-card .settlement-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+ .admin-section:has(.settlement-history-card) .settlement-row .admin-person{grid-column:1/-1}
+ .admin-section:has(.settlement-history-card) .settlement-row .row-actions{grid-column:1/-1;justify-content:flex-start;padding-top:8px;border-top:1px solid rgba(255,255,255,.06)}
+}
+@media(max-width:520px){
+ .admin-section:has(.settlement-history-card)>.admin-card{padding:15px;border-radius:16px}
+ .admin-section:has(.settlement-history-card) .admin-card-head{align-items:flex-start}
+ .admin-section:has(.settlement-history-card) .settlement-row{padding:12px;gap:9px}
+ .admin-section:has(.settlement-history-card) .settlement-row .row-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-section:has(.settlement-history-card) .settlement-row .row-actions button{justify-content:center}
+}
+html[data-theme="light"] .admin-section:has(.settlement-history-card) .settlement-row .row-actions{border-color:#eee8dc}
