@@ -8,8 +8,9 @@ import "./payment-settings.css";
 type Settings = Record<string, any>;
 
 function PaymentSection({ icon: Icon, eyebrow, title, description, children, defaultOpen = false, trailing }: any) {
+  const [isOpen, setIsOpen] = useState(Boolean(defaultOpen));
   return (
-    <details className="ps-section" defaultOpen={defaultOpen}>
+    <details className="ps-section" open={isOpen} onToggle={event => setIsOpen(event.currentTarget.open)}>
       <summary className="ps-summary">
         <span className="ps-icon"><Icon size={18} /></span>
         <span className="ps-summary-copy"><small>{eyebrow}</small><b>{title}</b><span>{description}</span></span>
